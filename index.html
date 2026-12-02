@@ -1744,9 +1744,9 @@
   <script src="./assets/pomodoro-planning.js?v=20261127-1"></script>
   <script src="./assets/android-widgets.js?v=2"></script>
   <script src="./assets/notifications.js?v=20261202-2"></script>
-  <link rel="stylesheet" href="./assets/video-learning.css?v=20261202-3">
+  <link rel="stylesheet" href="./assets/video-learning.css?v=20261202-4">
   <link rel="stylesheet" href="./assets/media-feed.css?v=20261202-1">
-  <script src="./assets/video-learning.js?v=20261202-3"></script>
+  <script src="./assets/video-learning.js?v=20261202-4"></script>
   <script src="./assets/media-feed.js?v=20261202-1"></script>
   <script src="./assets/local-messages.js?v=2"></script>
   <script src="./assets/group-messages-ui.js?v=3"></script>
@@ -35226,7 +35226,8 @@ Nënshkrimi: _____________________`;
         React.createElement(window.FakultetiVideoLearning.Hub, {
           videos: learningVideoItems, sourceOf: getTopicVideoSource,
           onOpen: (id, mode, queueIds) => openCourseVideoFeed(courseVideoFeed.findIndex(item => item.id === id), mode, queueIds),
-          onAdd: openCourseVideoComposer
+          onAdd: openCourseVideoComposer,
+          onBack: () => { setCourseVideoComposerOpen(false); goBackOr('home'); }
         }),
         /* Video Composer Form Modal / Inline */
         courseVideoComposerOpen && /*#__PURE__*/React.createElement("form", {
@@ -35910,24 +35911,9 @@ Nënshkrimi: _____________________`;
   }) : profileInitials))), /*#__PURE__*/React.createElement("main", {
     className: "app-main flex-1 min-w-0 overflow-x-hidden",
     "data-view": view
-  }, getStudentServicePreview(view) ? renderStudentServicePending() : view === 'course' ? renderCourseStudyView() : view === 'home' ? renderNewHome() : view === 'library' ? renderKnowledgeLibrary() : view === 'videos' ? /*#__PURE__*/React.createElement("div", {
-    className: "p-4 sm:p-6 lg:p-8 w-full max-w-5xl mx-auto space-y-5 anim-fade-up pb-24"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between gap-3 pb-2 border-b border-default"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "min-w-0"
-  }, /*#__PURE__*/React.createElement("h1", {
-    className: "text-xl sm:text-2xl font-black text-primary tracking-tight"
-  }, "Video mësimore"), /*#__PURE__*/React.createElement("p", {
-    className: "text-[10px] sm:text-xs text-secondary mt-1"
-  }, "Shpjegime me video sipas lëndës dhe temës.")), /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: () => {
-      setCourseVideoComposerOpen(false);
-      goBackOr('home');
-    },
-    className: "min-h-10 px-3 rounded-xl input-bg border border-default text-[10px] font-bold text-secondary hover:text-primary hover:border-brand-400 transition-colors shrink-0"
-  }, "← Kreu")), renderCourseVideoHub()) : view === 'courses' ? /*#__PURE__*/React.createElement("div", {
+  }, getStudentServicePreview(view) ? renderStudentServicePending() : view === 'course' ? renderCourseStudyView() : view === 'home' ? renderNewHome() : view === 'library' ? renderKnowledgeLibrary() : view === 'videos' ? React.createElement("div", {
+    className: "p-4 sm:p-6 lg:p-8 w-full max-w-5xl mx-auto anim-fade-up pb-24"
+  }, renderCourseVideoHub()) : view === 'courses' ? /*#__PURE__*/React.createElement("div", {
 
     className: "p-3 sm:p-6 lg:p-8 w-full max-w-7xl 2xl:max-w-[1680px] mx-auto space-y-5 anim-fade-up pb-24"
 

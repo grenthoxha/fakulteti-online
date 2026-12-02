@@ -137,13 +137,13 @@
   }
   function weekGroups(videos){const map=new Map();for(const video of videos){const week=Number(video.week)>0?Number(video.week):null,label=week?'Java '+week:'Ligjërata të tjera';if(!map.has(label))map.set(label,{label,week,videos:[]});map.get(label).videos.push(video);}return [...map.values()].sort((a,b)=>(a.week||999)-(b.week||999));}
   function seriesProgress(videos){return Math.round(videos.reduce((sum,v)=>{const state=entry(v);return sum+(state.completed?1:state.duration>0?Math.min(1,state.position/state.duration):0);},0)/Math.max(1,videos.length)*100);}
-  function Hub({videos,sourceOf,onOpen,onAdd}){
+  function Hub({videos,sourceOf,onOpen,onAdd,onBack}){
     useUpdates();const {useState}=root.React,[query,setQuery]=useState(''),[course,setCourse]=useState('all'),[section,setSection]=useState('lectures'),[selected,setSelected]=useState(null),all=groups(videos);
     const inventory=videos.filter(v=>section==='clips'?isClip(v):!isClip(v));
     const filtered=inventory.filter(v=>(course==='all'||String(v.courseId||v.category||'other')===course)&&fold([v.title,v.courseTitle,v.topicTitle,v.summary].join(' ')).includes(fold(query))),sections=groups(filtered),chosen=selected&&sections.find(g=>g.id===selected);
     const continuing=inventory.filter(v=>resume(v)>0).sort((a,b)=>entry(b).updatedAt-entry(a).updatedAt)[0];
     const open=id=>onOpen(id,section==='clips'?'scroll':'study',filtered.map(v=>v.id));
-    return h('div',{className:'lv-hub'},h('header',{className:'lv-hub-heading'},h('div',null,h('h1',null,'Video mësimore'),h('p',null,'Mëso me ritmin tënd. Vazhdo aty ku mbete.')),onAdd&&h('button',{type:'button',className:'lv-add',onClick:onAdd,'aria-label':'Shto video mësimore'},'+')),
+    return h('div',{className:'lv-hub'},h('header',{className:'lv-hub-heading'},onBack&&h('button',{type:'button',className:'lv-hub-back',onClick:onBack,'aria-label':'Kthehu'},icon('back')),h('div',null,h('h1',null,'Video mësimore'),h('p',null,'Mëso me ritmin tënd. Vazhdo aty ku mbete.')),onAdd&&h('button',{type:'button',className:'lv-add',onClick:onAdd,'aria-label':'Shto video mësimore'},'+')),
       h('div',{className:'lv-library-tabs',role:'tablist','aria-label':'Lloji i videove'},[['lectures','Ligjërata'],['clips','Klipe']].map(([id,label])=>h('button',{key:id,type:'button',role:'tab','aria-selected':section===id,'aria-controls':'lv-library-results',id:'lv-library-'+id,onClick:()=>{setSection(id);setSelected(null);}},label))),
       h('div',{className:'lv-filters'},h('input',{type:'search',value:query,onChange:e=>{setQuery(e.target.value);setSelected(null);},placeholder:'Kërko video ose kapitull','aria-label':'Kërko video ose kapitull'}),h('select',{value:course,onChange:e=>{setCourse(e.target.value);setSelected(null);},'aria-label':'Filtro sipas lëndës'},h('option',{value:'all'},'Të gjitha lëndët'),all.map(g=>h('option',{key:g.id,value:g.id},g.title)))),
       h('div',{id:'lv-library-results',role:'tabpanel','aria-labelledby':'lv-library-'+section},
