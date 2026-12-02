@@ -76,6 +76,76 @@
     const proxy={get offsetLeft(){return content.offsetLeft;},get offsetTop(){return content.offsetTop;},style:{setProperty(name,value){if(name==='--cm-zoom')content.style.setProperty('zoom',String(Number(value)/initial));}}};
     const cleanup=bindZoom(node,proxy,commit,initial);return()=>{cleanup();content.style.removeProperty('zoom');};
   }
+  // The book has fixed layout dimensions. Gestures only move its compositor layer;
+  // PDF resolution is refreshed after release, never while fingers are moving.
+  function bindBookZoom(node, content, { initial = 1, onCommit = () => {}, onLock = () => {} } = {}) {
+    let scale = Math.max(1, clampZoom(initial)), x = 0, y = 0, committed = scale, pinch = null, pan = null, tap = null, suppressTap = 0;
+    let pending = null, motion = null, wheelTimer, destroyed = false;
+    const previousTouchAction = node.style.touchAction;
+    const stop = event => { if (event.cancelable) event.preventDefault(); event.stopPropagation(); };
+    const point = event => { const rect = node.getBoundingClientRect(); return { x: event.clientX - rect.left, y: event.clientY - rect.top }; };
+    const middle = touches => point({ clientX: (touches[0].clientX + touches[1].clientX) / 2, clientY: (touches[0].clientY + touches[1].clientY) / 2 });
+    const distance = touches => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+    const bounds = (z, tx, ty) => ({ x: Math.min(0, Math.max(node.clientWidth - Math.max(node.clientWidth, content.offsetWidth || 0) * z, tx)), y: Math.min(0, Math.max(node.clientHeight - Math.max(node.clientHeight, content.offsetHeight || 0) * z, ty)) });
+    const draw = () => { pending = null; if (destroyed) return; content.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale})`; content.style.setProperty('--br-scale', String(scale)); node.style.touchAction = scale > 1.01 ? 'none' : 'pan-x'; };
+    const paint = () => { if (pending === null && !destroyed) pending = frame(draw); };
+    const cancelMotion = () => { if (motion !== null) global.cancelAnimationFrame(motion); motion = null; };
+    const lock = active => { content.style.willChange = active ? 'transform' : ''; onLock(active || scale > 1.01); };
+    const finish = () => { lock(false); if (Math.abs(committed - scale) > .001) { committed = scale; onCommit(scale); } };
+    const position = (z, tx, ty) => { scale = Math.min(4, Math.max(1, Number(z) || 1)); ({ x, y } = bounds(scale, tx, ty)); paint(); };
+    const zoomAt = (z, at = { x: node.clientWidth / 2, y: node.clientHeight / 2 }, animate = true) => {
+      cancelMotion(); const targetScale = Math.min(4, Math.max(1, Number(z) || 1)), anchor = { x: (at.x - x) / scale, y: (at.y - y) / scale }, target = bounds(targetScale, at.x - anchor.x * targetScale, at.y - anchor.y * targetScale);
+      if (!animate || global.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { position(targetScale, target.x, target.y); finish(); return; }
+      const from = { x, y, scale }, began = Date.now(); lock(true);
+      const step = () => { const t = Math.min(1, (Date.now() - began) / 190), eased = 1 - (1 - t) ** 3; position(from.scale + (targetScale - from.scale) * eased, from.x + (target.x - from.x) * eased, from.y + (target.y - from.y) * eased); if (t < 1) motion = frame(step); else { motion = null; finish(); } }; motion = frame(step);
+    };
+    const inertia = velocity => {
+      cancelMotion(); let vx = velocity?.x || 0, vy = velocity?.y || 0, last = Date.now(), elapsed = 0;
+      if (Math.hypot(vx, vy) < .04) return finish(); lock(true);
+      const step = () => { const now = Date.now(), dt = Math.max(8, Math.min(32, now - last)); last = now; elapsed += dt; const before = { x, y }, next = bounds(scale, x + vx * dt, y + vy * dt); position(scale, next.x, next.y); vx = before.x === next.x ? 0 : vx * Math.pow(.9, dt / 16); vy = before.y === next.y ? 0 : vy * Math.pow(.9, dt / 16); if (elapsed < 650 && Math.hypot(vx, vy) > .02) motion = frame(step); else { motion = null; finish(); } }; motion = frame(step);
+    };
+    const beginPan = at => ({ at, x, y, moved: false, time: Date.now(), last: { x, y, time: Date.now() }, velocity: { x: 0, y: 0 } });
+    const movePan = (event, at) => {
+      if (!pan) return; const dx = at.x - pan.at.x, dy = at.y - pan.at.y;
+      if (!pan.moved && Math.hypot(dx, dy) <= 6) return;
+      if (scale <= 1.01 && Math.abs(dx) >= Math.abs(dy)) { pan = null; return; } // Native horizontal page swipe.
+      stop(event); pan.moved = true; tap = null; lock(true); position(scale, scale > 1.01 ? pan.x + dx : 0, pan.y + dy);
+      const now = Date.now(), dt = Math.max(8, now - pan.last.time); pan.velocity = { x: Math.max(-3, Math.min(3, (x - pan.last.x) / dt)), y: Math.max(-3, Math.min(3, (y - pan.last.y) / dt)) }; pan.last = { x, y, time: now };
+    };
+    const touchStart = event => {
+      cancelMotion();
+      if (event.touches.length === 2) { stop(event); const at = middle(event.touches); pinch = { scale, distance: Math.max(1, distance(event.touches)), anchor: { x: (at.x - x) / scale, y: (at.y - y) / scale } }; pan = tap = null; lock(true); }
+      else if (event.touches.length === 1) pan = beginPan(point(event.touches[0]));
+    };
+    const touchMove = event => {
+      if (pinch && event.touches.length >= 2) { stop(event); const at = middle(event.touches), z = Math.min(4, Math.max(1, pinch.scale * distance(event.touches) / pinch.distance)); position(z, at.x - pinch.anchor.x * z, at.y - pinch.anchor.y * z); }
+      else if (event.touches.length === 1) movePan(event, point(event.touches[0]));
+    };
+    const touchEnd = event => {
+      if (pinch) { stop(event); if (event.touches.length < 2) { pinch = null; suppressTap = Date.now() + 450; finish(); pan = event.touches.length ? beginPan(point(event.touches[0])) : null; } return; }
+      if (event.touches.length || !pan) return; const ended = pan; pan = null;
+      if (ended.moved) { suppressTap = Date.now() + 350; inertia(Date.now() - ended.last.time < 90 ? ended.velocity : null); return; }
+      finish(); if (Date.now() < suppressTap || Date.now() - ended.time > 300) return;
+      if (tap && Date.now() - tap.time < 320 && Math.hypot(ended.at.x - tap.x, ended.at.y - tap.y) < 32) { stop(event); tap = null; zoomAt(scale > 1.01 ? 1 : 2.3, ended.at); } else tap = { ...ended.at, time: Date.now() };
+    };
+    const cancel = () => { pinch = pan = tap = null; cancelMotion(); finish(); };
+    const wheel = event => {
+      if (!event.ctrlKey && scale <= 1.01 && Math.abs(event.deltaX || 0) > Math.abs(event.deltaY || 0)) return;
+      stop(event); cancelMotion(); lock(true);
+      if (event.ctrlKey) { const at = point(event), z = Math.min(4, Math.max(1, scale * Math.exp(-event.deltaY * .008))); position(z, at.x - (at.x - x) / scale * z, at.y - (at.y - y) / scale * z); }
+      else position(scale, x - (event.deltaX || 0), y - (event.deltaY || 0));
+      clearTimeout(wheelTimer); wheelTimer = setTimeout(finish, 140);
+    };
+    const mouseDown = event => { if (event.pointerType !== 'mouse' || event.button !== 0 || scale <= 1.01) return; cancelMotion(); pan = { ...beginPan(point(event)), pointer: event.pointerId }; node.setPointerCapture?.(event.pointerId); };
+    const mouseMove = event => { if (event.pointerType === 'mouse' && pan?.pointer === event.pointerId) movePan(event, point(event)); };
+    const mouseUp = event => { if (event.pointerType !== 'mouse' || pan?.pointer !== event.pointerId) return; const ended = pan; pan = null; node.releasePointerCapture?.(event.pointerId); if (ended.moved) inertia(ended.velocity); else finish(); };
+    const key = event => { if (event.target !== node) return; if (['ArrowUp','ArrowDown'].includes(event.key) || scale > 1.01 && ['ArrowLeft','ArrowRight','PageUp','PageDown'].includes(event.key)) { stop(event); cancelMotion(); position(scale,x+(event.key==='ArrowLeft'?40:event.key==='ArrowRight'?-40:0),y+(event.key==='ArrowUp'?40:event.key==='ArrowDown'?-40:event.key==='PageUp'?node.clientHeight*.8:event.key==='PageDown'?-node.clientHeight*.8:0)); return; } if (!['+', '=', '-', '0'].includes(event.key)) return; stop(event); zoomAt(event.key === '0' ? 1 : scale * (event.key === '-' ? 1 / 1.2 : 1.2)); };
+    const listeners = { touchstart: touchStart, touchmove: touchMove, touchend: touchEnd, touchcancel: cancel, pointerdown: mouseDown, pointermove: mouseMove, pointerup: mouseUp, pointercancel: event => { if (event.pointerType === 'mouse') cancel(); }, dblclick: event => { stop(event); zoomAt(scale > 1.01 ? 1 : 2.3, point(event)); }, wheel, keydown: key };
+    Object.entries(listeners).forEach(([name, fn]) => node.addEventListener(name, fn, { passive: false }));
+    const resize = () => { position(scale, x, y); };
+    const observer = global.ResizeObserver ? new global.ResizeObserver(resize) : null; observer?.observe(node); observer?.observe(content); draw(); lock(false);
+    return { setScale(value) { if (Math.abs(value - scale) > .001) zoomAt(value); else if (motion !== null && !pinch && !pan) { cancelMotion(); finish(); } }, getState: () => ({ scale, x, y }), destroy() { destroyed = true; cancelMotion(); if (pending !== null) global.cancelAnimationFrame(pending); clearTimeout(wheelTimer); observer?.disconnect(); Object.entries(listeners).forEach(([name, fn]) => node.removeEventListener(name, fn)); content.style.removeProperty('transform'); content.style.removeProperty('will-change'); content.style.removeProperty('--br-scale'); node.style.touchAction = previousTouchAction; } };
+  }
   function useDocumentZoom(holder, stack, onCommit) {
     React.useEffect(() => { if (holder.current && stack.current) return bindZoom(holder.current, stack.current, onCommit); }, []);
   }
@@ -155,7 +225,7 @@
   function BookPages({ count, start = 1, jumpToken = 0, ratio = .7071, zoom = 1, onZoom, onPage, renderPage, textMode = false, reflowKey = 0 }) {
     const bound = value => Math.max(1, Math.min(count, Math.round(Number(value) || 1)));
     const [page, setPage] = React.useState(() => bound(start)), [size, setSize] = React.useState({ w: 375, h: 600 }), [ratios, setRatios] = React.useState({}), [warm, setWarm] = React.useState(false);
-    const deck = React.useRef(null), viewport = React.useRef(null), paper = React.useRef(null), state = React.useRef({ locked: zoom > 1.01, touching: false, centering: false, timer: null, frame: null });
+    const deck = React.useRef(null), viewport = React.useRef(null), paper = React.useRef(null), controller = React.useRef(null), state = React.useRef({ locked: zoom > 1.01, touching: false, centering: false, timer: null, frame: null });
     const callbacks = React.useRef(null); callbacks.current = { onPage, onZoom };
     const numbers = [page - 1, page, page + 1].filter(number => number >= 1 && number <= count), index = numbers.indexOf(page);
     React.useLayoutEffect(() => { const next = bound(start); if (next !== page) { setPage(next); callbacks.current.onZoom?.(1); } }, [start, jumpToken, count]);
@@ -177,10 +247,10 @@
     React.useEffect(() => {
       const node = deck.current; if (!node) return;
       const current = state.current;
-      const lock = value => { current.locked = value; node.style.overflowX = value ? 'hidden' : 'auto'; if (viewport.current) viewport.current.style.overscrollBehaviorX = value ? 'contain' : 'auto'; };
-      lock(zoom > 1.01);
-      if (viewport.current && paper.current) return bindZoom(viewport.current, paper.current, value => { lock(value > 1.01); callbacks.current.onZoom?.(value); }, zoom, { min: 1, batch: true, onChange: value => lock(value > 1.01), onGesture: active => { if (!active) current.touching = false; lock(active || zoom > 1.01); } });
-    }, [page, zoom, textMode]);
+      const lock = value => { current.locked = value; if (!value) current.touching = false; node.style.overflowX = value ? 'hidden' : 'auto'; };
+      if (viewport.current && paper.current) { const zoomer = controller.current = bindBookZoom(viewport.current, paper.current, { initial: zoom, onCommit: value => callbacks.current.onZoom?.(value), onLock: lock }); return () => { zoomer.destroy(); controller.current = null; }; }
+    }, [page, textMode]);
+    React.useEffect(() => { controller.current?.setScale(zoom); }, [zoom]);
     React.useEffect(() => () => { clearTimeout(state.current.timer); if (state.current.frame !== null) global.cancelAnimationFrame(state.current.frame); }, []);
     const settle = () => {
       const current = state.current, node = deck.current; clearTimeout(current.timer);
@@ -194,30 +264,31 @@
       onTouchStart: () => { state.current.touching = true; }, onTouchEnd: event => { state.current.touching = event.touches.length > 0; scroll(); }, onTouchCancel: () => { state.current.touching = false; scroll(); },
       onKeyDown: event => { if (event.defaultPrevented || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(event.target.tagName) || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(event.key) || state.current.locked) return; event.preventDefault(); event.stopPropagation(); const next = bound(page + (['ArrowRight', 'PageDown'].includes(event.key) ? 1 : -1)); if (next !== page) deck.current.scrollTo({ left: numbers.indexOf(next) * size.w, behavior: global.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); } },
       numbers.map(number => {
-        const active = number === page, aspect = ratios[number] || ratio, fit = Math.max(1, textMode ? Math.min(680, size.w - 16) : Math.min(size.w - 16, Math.max(1, size.h - 84) * aspect)), scale = active ? zoom : 1;
+        const active = number === page, aspect = ratios[number] || ratio, fit = Math.max(1, size.w), scale = active ? zoom : 1;
         return h('div', { key: number, className: 'br-page-slot', 'data-book-page': number, 'aria-hidden': !active, inert: active ? undefined : true },
           h('div', { ref: active ? viewport : undefined, className: 'br-page-viewport', tabIndex: active ? 0 : -1, 'aria-label': 'Faqja ' + number },
-            h('div', { ref: active ? paper : undefined, className: 'br-page-paper' + (textMode ? ' is-text' : ''), style: { '--br-fit': fit + 'px', '--cm-zoom': scale, aspectRatio: textMode ? undefined : aspect } },
-              active || warm ? renderPage(number, fit * scale, changeRatio) : h('span', { className: 'cm-page-placeholder' }, number))));
+            h('div', { ref: active ? paper : undefined, className: 'br-page-paper' + (textMode ? ' is-text' : ''), style: { '--br-fit': fit + 'px', aspectRatio: textMode ? undefined : aspect } },
+              active || warm ? renderPage(number, fit, changeRatio, scale) : h('span', { className: 'cm-page-placeholder' }, number))));
       }));
   }
-  function PdfPage({ pdf, number, width, rotation, textMode, onRatio }) {
-    const paper = React.useRef(null), canvas = React.useRef(null), layer = React.useRef(null), [busy, setBusy] = React.useState(true), [error, setError] = React.useState(false), [text, setText] = React.useState(''), [retry, setRetry] = React.useState(0);
+  function PdfPage({ pdf, number, width, rotation, textMode, onRatio, renderScale = 1 }) {
+    const paper = React.useRef(null), canvas = React.useRef(null), layer = React.useRef(null), painted = React.useRef(false), [busy, setBusy] = React.useState(true), [error, setError] = React.useState(false), [text, setText] = React.useState(''), [retry, setRetry] = React.useState(0);
     React.useEffect(() => {
-      let active = true, rendering, textLayer, textTimer;
+      let active = true, rendering, textLayer, textTimer, buffer;
       setBusy(true); setError(false);
       pdf.getPage(number).then(async page => {
         if (!active) return;
         const natural = page.getViewport({ scale: 1, rotation: page.rotate }), viewport = page.getViewport({ scale: width / (rotation % 180 ? natural.height : natural.width), rotation: (page.rotate + rotation) % 360 });
         onRatio(number, natural.width / natural.height);
         if (textMode) {
-          const value = await page.getTextContent(); if (active) { setText(value.items.map(item => item.str + (item.hasEOL ? '\n' : ' ')).join('')); setBusy(false); } return;
+          const value = await page.getTextContent(); if (active) { painted.current = true; setText(value.items.map(item => item.str + (item.hasEOL ? '\n' : ' ')).join('')); setBusy(false); } return;
         }
-        const node = canvas.current, ratio = Math.min(global.devicePixelRatio || 1, 1.8, Math.sqrt(3500000 / (viewport.width * viewport.height)));
-        node.width = Math.max(1, Math.floor(viewport.width * ratio)); node.height = Math.max(1, Math.floor(viewport.height * ratio));
+        const node = canvas.current, ratio = Math.min(Math.min(global.devicePixelRatio || 1, 1.8) * renderScale, Math.sqrt(3500000 / (viewport.width * viewport.height)));
+        buffer = document.createElement('canvas'); buffer.width = Math.max(1, Math.floor(viewport.width * ratio)); buffer.height = Math.max(1, Math.floor(viewport.height * ratio));
         paper.current.style.setProperty('--scale-factor', viewport.scale); paper.current.style.setProperty('--total-scale-factor', viewport.scale);
-        rendering = page.render({ canvasContext: node.getContext('2d', { alpha: false }), canvas: node, viewport, transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0] });
-        await rendering.promise; if (!active) return; setBusy(false);
+        rendering = page.render({ canvasContext: buffer.getContext('2d', { alpha: false }), canvas: buffer, viewport, transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0] });
+        await rendering.promise; if (!active) return;
+        node.width = buffer.width; node.height = buffer.height; node.getContext('2d', { alpha: false }).drawImage(buffer, 0, 0); buffer.width = buffer.height = 0; painted.current = true; setBusy(false);
         // Show the page first; selectable text must not delay the first paint.
         textTimer = setTimeout(async () => {
           try { const value = await page.getTextContent(); if (!active || !layer.current) return;
@@ -225,11 +296,12 @@
             layer.current.replaceChildren(); textLayer = new lib.TextLayer({ textContentSource: value, container: layer.current, viewport }); await textLayer.render();
           } catch { if (active) layer.current?.replaceChildren(); }
         }, 180);
-      }).catch(value => { if (active && value.name !== 'RenderingCancelledException' && value.name !== 'AbortException') { setError(true); setBusy(false); } });
-      return () => { active = false; clearTimeout(textTimer); rendering?.cancel(); textLayer?.cancel(); const node = canvas.current; if (node) { node.width = 0; node.height = 0; } };
-    }, [pdf, number, width, rotation, textMode, retry, onRatio]);
+      }).catch(value => { if (active && value.name !== 'RenderingCancelledException' && value.name !== 'AbortException') { setError(!painted.current); setBusy(false); } });
+      return () => { active = false; clearTimeout(textTimer); rendering?.cancel(); textLayer?.cancel(); if (buffer) buffer.width = buffer.height = 0; };
+    }, [pdf, number, width, rotation, textMode, retry, onRatio, renderScale]);
+    React.useEffect(() => { const node = canvas.current; return () => { if (node) node.width = node.height = 0; }; }, [textMode]);
     return h('div', { className: 'cm-pdf-paper' + (textMode ? ' is-text' : ''), ref: paper, 'aria-busy': busy },
-      busy && h('div', { className: 'cm-reader-status', role: 'status' }, 'Duke hapur faqen…'),
+      busy && !painted.current && h('div', { className: 'cm-reader-status', role: 'status' }, 'Duke hapur faqen…'),
       error ? h('div', { className: 'cm-reader-error', role: 'alert' }, 'Faqja nuk u shfaq.', button('Provo përsëri', 'Provo përsëri', { onClick: () => setRetry(value => value + 1) }))
         : textMode ? h('article', { className: 'cm-reading-text' }, text || (!busy && 'Kjo faqe është fotografi e skanuar. Përdor pamjen e faqes për ta lexuar.'))
           : h(React.Fragment, null, h('canvas', { ref: canvas, draggable: false, 'aria-label': 'Faqja ' + number }), h('div', { ref: layer, className: 'cm-text-layer textLayer' })));
@@ -250,8 +322,8 @@
     const move=event=>{if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>8)start=null;};
     const up=event=>{fingers.delete(event.pointerId);const touch=start;start=null;if(!touch||fingers.size||Date.now()<suppress||Date.now()-touch.at>350||Math.hypot(event.clientX-touch.x,event.clientY-touch.y)>8)return;if(global.getSelection?.()?.isCollapsed===false)return;if(lastTap&&Date.now()-lastTap<340){lastTap=0;clear();return;}lastTap=Date.now();timer=setTimeout(()=>{timer=null;lastTap=0;onTap();},340);};
     const cancel=()=>{clear();start=null;fingers.clear();};
-    const listeners={pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,scroll:clear};for(const[name,fn]of Object.entries(listeners))node.addEventListener(name,fn,{passive:true,capture:name==='scroll'});
-    return()=>{cancel();for(const[name,fn]of Object.entries(listeners))node.removeEventListener(name,fn,{capture:name==='scroll'});};
+    const listeners={pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,scroll:clear};for(const[name,fn]of Object.entries(listeners))node.addEventListener(name,fn,{passive:true,capture:name==='scroll'||name==='pointermove'});
+    return()=>{cancel();for(const[name,fn]of Object.entries(listeners))node.removeEventListener(name,fn,{capture:name==='scroll'||name==='pointermove'});};
   }
   let readerNavigation=0;
   function useReaderNavigation(open,onClose){React.useEffect(()=>{if(!open||!global.history?.pushState)return;const marker='reader-'+Date.now()+'-'+(++readerNavigation);global.history.pushState({...global.history.state,fakultetiReader:marker},'',global.location.href);const back=()=>{if(global.history.state?.fakultetiReader!==marker)onClose();};global.addEventListener('popstate',back);return()=>{global.removeEventListener('popstate',back);if(global.history.state?.fakultetiReader===marker)global.history.back();};},[open]);}
@@ -259,7 +331,7 @@
     const label=String(title||'Libri').replace(/\.(pdf|epub)$/i,'').replace(/[ _-]+\d{9,}\b/g,'').trim();
     return h(React.Fragment,null,
       h('header',{className:'br-chrome br-top',hidden:!visible},button('Mbyll librin',bookIcon('back'),{onClick:onClose}),h('div',{className:'br-title'},h('strong',null,label),subtitle&&h('small',null,subtitle)),button('Mjetet e leximit',bookIcon('more'),{'aria-haspopup':'dialog',onClick:onTools})),
-      button('Shko te faqja',page+' / '+(total||'…'),{className:'br-page-badge',disabled:!ready,'aria-haspopup':'dialog',onClick:onTools}),
+      button('Shko te faqja',page+' / '+(total||'…'),{className:'br-page-badge',hidden:!visible,disabled:!ready,'aria-haspopup':'dialog',onClick:onTools}),
       !visible&&onReveal&&button('Shfaq kontrollet e leximit','Shfaq kontrollet',{className:'sr-only br-reveal',onClick:onReveal}));
   }
   function BookTools({page,total,ready=!!total,marked,onMark,onJump,onContents,onAppearance,onFullscreen,fullscreen}){
@@ -287,7 +359,6 @@
     const [preferences,setPreferences]=React.useState(()=>bookPreferences(storage)),[controls,setControls]=React.useState(true),[panel,setPanel]=React.useState(null),[marks,setMarks]=React.useState(()=>bookMarks(storage,file.id)),[outline,setOutline]=React.useState(null),[outlineError,setOutlineError]=React.useState(false),[notice,setNotice]=React.useState(''),readerRef=React.useRef(null),owner=React.useRef(accountId());
     const [zoom, setZoom] = React.useState(1), [rotation, setRotation] = React.useState(0), [textMode, setTextMode] = React.useState(book&&preferences.text), [error, setError] = React.useState(false), [retry, setRetry] = React.useState(0), [loadStage, setLoadStage] = React.useState('Duke përgatitur lexuesin…');
     React.useEffect(()=>{if(book&&readerRef.current)return bindReadingTap(readerRef.current,()=>setControls(value=>!value));},[book]);
-    React.useEffect(()=>{if(!book||!controls||panel||!loaded)return;const timer=setTimeout(()=>{if(!document.activeElement?.closest?.('.br-chrome'))setControls(false);},5000);return()=>clearTimeout(timer);},[book,controls,panel,loaded]);
     React.useEffect(()=>{if(panel!=='contents'||!loaded||outline!==null)return;let active=true;setOutlineError(false);readOutline(loaded.pdf).then(value=>{if(active)setOutline(value);}).catch(()=>{if(active)setOutlineError(true);});return()=>{active=false;};},[panel,loaded,outline]);
     const appearance=value=>{setPreferences(value);setTextMode(value.text);setNotice(saveBookPreferences(storage,value,owner.current)?'':'Cilësimet nuk u ruajtën në këtë pajisje.');};
     const mark=()=>{const next=marks.includes(page)?marks.filter(n=>n!==page):[...marks,page];if(saveBookMarks(storage,file.id,next,owner.current)){setMarks(bookMarks(storage,file.id));setNotice('');}else setNotice('Faqja nuk u ruajt. Kontrollo hapësirën e pajisjes.');};
@@ -311,7 +382,7 @@
     const currentPage = React.useRef(null);
     const visible = React.useCallback(value => { if (currentPage.current !== value) { currentPage.current = value; setPage(value); if(canWrite(owner.current)) savePosition(storage, file.id, value); } }, [file.id, storage]);
     const go = value => { if (loaded) setJump(previous => ({ page: Math.min(loaded.pdf.numPages, Math.max(1, Math.round(Number(value) || 1))), token: previous.token + 1 })); };
-    return h('div', { className: 'cm-reader' + (book ? ' br-reader' : ''), ref:readerRef, 'data-book-reader':book||undefined, 'data-theme':book?preferences.theme:undefined, style:book?{'--br-font':preferences.font+'px'}:undefined, onFocusCapture:()=>{if(book)setControls(true);}, onKeyDown:event=>{if(book&&event.key==='Escape'&&!panel){event.stopPropagation();onClose?.();}} },
+    return h('div', { className: 'cm-reader' + (book ? ' br-reader' : ''), ref:readerRef, 'data-book-reader':book||undefined, 'data-theme':book?preferences.theme:undefined, style:book?{'--br-font':preferences.font+'px'}:undefined, onKeyDown:event=>{if(book&&event.key==='Escape'&&!panel){event.stopPropagation();onClose?.();}} },
       book ? h(BookChrome,{title,visible:controls,page,total:loaded?.pdf.numPages||file.preview.pages||0,onClose,onTools:()=>{setControls(true);setPanel('tools');},ready:!!loaded,onReveal:()=>setControls(true)}) : h('div', { className: 'cm-reader-tools', role: 'toolbar', 'aria-label': 'Leximi i dokumentit' },
         h('label', { className: 'cm-page-number' }, h('span', { className: 'sr-only' }, 'Shko te faqja'), h('input', { key: page, type: 'number', inputMode: 'numeric', min: 1, max: loaded?.pdf.numPages || 1, defaultValue: page, onBlur: event => go(event.target.value), onKeyDown: event => { if (event.key === 'Enter') { go(event.target.value); event.target.blur(); } }, disabled: !loaded }), h('span', null, '/ ' + (loaded?.pdf.numPages || file.preview.pages || '…'))),
         h('span', { className: 'cm-tool-spacer' }),
@@ -319,7 +390,7 @@
         button('Lexo tekstin', 'Aa', { 'aria-pressed': textMode, disabled: !loaded, onClick: () => setTextMode(value => !value) })),
       error ? h('div', { className: 'cm-reader-error', role: 'alert' }, 'Materiali nuk u hap. Kontrollo lidhjen.', button('Provo përsëri', 'Provo përsëri', { onClick: () => setRetry(value => value + 1) }))
         : !loaded ? h('div', { className: 'cm-reader-status cm-opening-status', role: 'status' }, loadStage)
-          : h(book ? BookPages : ContinuousPages, { key: file.id + ':' + retry, count: loaded.pdf.numPages, start: jump.page, jumpToken: jump.token, ratio: loaded.ratio, rotation, textMode, reflowKey:book?preferences.font:0, zoom, onZoom: setZoom, onPage: visible, renderPage: (number, width, onRatio) => h(PdfPage, { key: number, pdf: loaded.pdf, number, width, rotation, textMode, onRatio }) }),
+          : h(book ? BookPages : ContinuousPages, { key: file.id + ':' + retry, count: loaded.pdf.numPages, start: jump.page, jumpToken: jump.token, ratio: loaded.ratio, rotation, textMode, reflowKey:book?preferences.font:0, zoom, onZoom: setZoom, onPage: visible, renderPage: (number, width, onRatio, renderScale = 1) => h(PdfPage, { key: number, pdf: loaded.pdf, number, width, rotation, textMode, onRatio, renderScale }) }),
       book&&notice&&h('p',{className:'br-notice',role:'status'},notice),
       book&&panel&&h(BookPanel,{title:panel==='tools'?'Leximi':panel==='appearance'?'Pamja e leximit':'Përmbajtja e librit',onClose:()=>setPanel(null)},panel==='tools'?h(BookTools,{page,total:loaded?.pdf.numPages||file.preview.pages||0,ready:!!loaded,marked:marks.includes(page),onMark:loaded?()=>{mark();setPanel(null);}:undefined,onJump:value=>{go(value);setPanel(null);},onContents:()=>setPanel('contents'),onAppearance:()=>setPanel('appearance'),onFullscreen:onFullscreen?()=>{onFullscreen();setPanel(null);}:undefined,fullscreen}):panel==='appearance'?h(BookAppearance,{preferences,onChange:appearance,allowText:true}):h(React.Fragment,null,
         h('h3',null,'Faqet e ruajtura'),marks.filter(n=>n<=(loaded?.pdf.numPages||Infinity)).length?marks.filter(n=>n<=(loaded?.pdf.numPages||Infinity)).map(number=>button('Shko te faqja '+number,'Faqja '+number,{key:number,className:'br-outline-row',onClick:()=>{go(number);setPanel(null);}})):h('p',{className:'br-panel-hint'},'Faqet që ruan shfaqen këtu.'),
@@ -362,5 +433,5 @@
     if (file.preview.type === 'image') return h(PhotoReader, { files: files || [file], start: start || 0, onPosition });
     return h(DataReader, { key: file.id, file });
   }
-  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, BookPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, useReaderNavigation, BookChrome, BookTools, BookPanel, BookAppearance, readOutline, warm: () => preparePdf().catch(() => {}) };
+  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, BookPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, bindBookZoom, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, useReaderNavigation, BookChrome, BookTools, BookPanel, BookAppearance, readOutline, warm: () => preparePdf().catch(() => {}) };
 })(window);
