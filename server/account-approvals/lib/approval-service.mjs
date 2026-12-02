@@ -1,6 +1,7 @@
 import { handleCloudAuth, cloudAccount, handleCloudProfile } from './cloud-accounts.mjs';
 import academicCatalog from './academic-catalog.json' with { type: 'json' };
 import {issueAdminAlertToken,revokeAdminAlertToken,readAdminAlerts} from './admin-alerts.mjs';
+import {issueAccountAlertToken,revokeAccountAlertToken,readAccountAlerts} from './account-alerts.mjs';
 export const ADMIN_EMAIL = 'grent@gmail.com';
 export const SECTIONS = ['home', 'schedule', 'courses', 'exams', 'services', 'rooms', 'messages', 'articles'];
 const LANDINGS = ['auto', 'home', 'week', 'courses', 'student', 'studentservices', 'freerooms', 'articles', 'settings'];
@@ -101,6 +102,7 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
     if (!env.DB) fail('SERVICE_UNAVAILABLE', 503);
     const db = env.DB;
     if (url.pathname === '/api/admin/alerts/pending') return finish(json(await readAdminAlerts(request,db,now,cloudAccount,isLinkedAdmin)));
+    if (url.pathname === '/api/account/alerts/status') return finish(json(await readAccountAlerts(request,db,now,cloudAccount)));
     const body = ['POST','PATCH'].includes(request.method) ? await request.text() : '';
     if (utf8.encode(body).length > (url.pathname === '/api/cloud/profile' || url.pathname === '/api/cloud/register' ? 270000 : 8192)) fail('REQUEST_TOO_LARGE', 413);
     let input = {};
@@ -135,6 +137,8 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
     // An unrelated request using the same email never gets a cloud binding.
     const isAdmin = canonical.email === ADMIN_EMAIL && canonical.status === 'approved' && canonical.role === 'admin' && await isLinkedAdmin(db, canonical.id);
     if (url.pathname === '/api/me' && request.method === 'GET') return finish(json({ ...policy(canonical), id, isAdmin }));
+    if (url.pathname === '/api/account/alerts' && request.method === 'POST') return finish(json(await issueAccountAlertToken(db,id,canonical,account,now)));
+    if (url.pathname === '/api/account/alerts' && request.method === 'DELETE') return finish(json(await revokeAccountAlertToken(db,id)));
     if (url.pathname === '/api/admin-link' && request.method === 'POST') {
       if (caller.email !== ADMIN_EMAIL) fail('ADMIN_REQUIRED', 403);
       const token = random();

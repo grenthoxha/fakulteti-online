@@ -62,10 +62,13 @@ public final class AdminApprovalAlerts extends JobService {
         new Thread(()->check(app,AdminApprovalAlerts::fetch,()->true),"Fakulteti-approval-check").start();
     }
     static Reply fetch(String device,String token) throws Exception {
-        HttpsURLConnection connection=(HttpsURLConnection)new URL("https://fakulteti-aprovimet.personalebuds.chatgpt.site/api/admin/alerts/pending").openConnection();
+        return fetchPath("/api/admin/alerts/pending",device,token);
+    }
+    static Reply fetchPath(String path,String device,String token) throws Exception {
+        HttpsURLConnection connection=(HttpsURLConnection)new URL("https://fakulteti-aprovimet.personalebuds.chatgpt.site"+path).openConnection();
         connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(12000);connection.setReadTimeout(12000);
         connection.setRequestProperty("X-Fakulteti-Device",device);connection.setRequestProperty("X-Fakulteti-Alert",token);
-        connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android) Fakulteti/1.0.10");connection.setRequestProperty("Origin","https://grenthoxha.github.io");
+        connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android) Fakulteti/1.0.11");connection.setRequestProperty("Origin","https://grenthoxha.github.io");
         connection.setRequestProperty("Cache-Control","no-store");
         try{
             int status=connection.getResponseCode();InputStream stream=status>=400?connection.getErrorStream():connection.getInputStream();

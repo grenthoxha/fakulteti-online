@@ -15,6 +15,15 @@ self.addEventListener('fetch', event => {
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
   const data=event.notification.data||{};
+  if(data.kind==='account'&&typeof data.scope==='string'){
+    event.waitUntil((async()=>{
+      const pages=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      const page=pages.find(p=>p.url.startsWith(self.registration.scope));
+      if(page){await page.focus();page.postMessage({type:'fakulteti-account-open',scope:data.scope});}
+      else await self.clients.openWindow(new URL('./',self.registration.scope).href);
+    })());
+    return;
+  }
   if(typeof data.id!=='string'||!data.id.startsWith('reminder:'))return;
   event.waitUntil((async()=>{
     const pages=await self.clients.matchAll({type:'window',includeUncontrolled:true});

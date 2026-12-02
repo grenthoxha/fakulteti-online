@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="./assets/phone-entry.css?v=20261128-1">
   <script src="./assets/phone-entry.js?v=20261128-1"></script>
   <script src="./assets/cloud-accounts.js?v=2"></script>
-  <script src="./assets/local-accounts.js?v=20261128-1"></script>
+  <script src="./assets/local-accounts.js?v=20261202-1"></script>
   <script>window.FakultetiOnlineAccountsRequired = true; var unitStorage = window.FakultetiLocalAccounts.storage;</script>
   <link rel="stylesheet" href="./assets/local-auth.css?v=4">
-  <link rel="stylesheet" href="./assets/account-approvals.css?v=20261128-2">
+  <link rel="stylesheet" href="./assets/account-approvals.css?v=20261202-1">
   <link rel="stylesheet" href="./assets/student-support.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/home-reference.css?v=20261126-3">
   <link rel="stylesheet" href="./assets/app-refresh.css?v=20261127-1">
@@ -1734,13 +1734,14 @@
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=13"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
-  <script src="./assets/account-approvals.js?v=20261128-3"></script>
+  <script src="./assets/account-approvals.js?v=20261202-1"></script>
   <script src="./assets/admin-alerts.js?v=20261128-1"></script>
+  <script src="./assets/account-alerts.js?v=20261202-1"></script>
   <script src="./assets/cloud-account-ui.js?v=1"></script>
   <script src="./assets/pomodoro-core.js?v=1"></script>
   <script src="./assets/pomodoro-planning.js?v=20261127-1"></script>
   <script src="./assets/android-widgets.js?v=2"></script>
-  <script src="./assets/notifications.js?v=3"></script>
+  <script src="./assets/notifications.js?v=20261202-1"></script>
   <script src="./assets/local-messages.js?v=2"></script>
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
@@ -11277,7 +11278,7 @@ const getInitialScheduleProgram = (fullName, branchId, yearId, explicitFaculty =
 const getInitialAcademyView = (role, fullName, branchId) => role === 'instructor' ? 'instructor' : prefersFreeRoomsHome(fullName) && (!branchId || getStudentFacultyContext(branchId).hasFreeRooms) ? 'freerooms' : prefersSocialWorkSchedule(fullName) ? 'week' : 'home';
 
 const UNIT_INSTALL_URL = 'https://grenthoxha.github.io/fakulteti-online/?install=1';
-const UNIT_ANDROID_APK = Object.freeze({ version: '1.0.10', url: 'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.10-android-preview/Fakulteti-Online.apk' });
+const UNIT_ANDROID_APK = Object.freeze({ version: '1.0.11', url: 'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.11-android-preview/Fakulteti-Online.apk' });
 const getUnitInstallContext = (nav = navigator) => {
   const ua = String(nav.userAgent || '');
   const ios = /iPhone|iPad|iPod/i.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
@@ -13648,7 +13649,7 @@ function AcademyApp({
   const [editingHomeTasks, setEditingHomeTasks] = useState(false);
   const [todayQuickTask, setTodayQuickTask] = useState({ open: false, title: '', time: '', minutes: 25, priority: 'p4' });
   /* Pomodoro · Detyrat e sotme */
-  const POMO_DEFAULTS = { focus: 25, short: 5, long: 15, every: 4, goal: 4, autoBreak: true, autoFocus: false, sound: true, vibrate: true, notify: false, awake: true, style: 'eklipsi' };
+  const POMO_DEFAULTS = { focus: 25, short: 5, long: 15, every: 4, goal: 4, autoBreak: true, autoFocus: false, sound: true, vibrate: true, notify: true, awake: true, style: 'eklipsi' };
   const [pomoSettings, setPomoSettings] = useState(() => {
     try {
       const saved = JSON.parse(unitStorage.getItem('u_pomo_settings') || '{}');

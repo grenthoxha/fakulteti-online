@@ -111,6 +111,7 @@
     return h('div',{className:'notification-demo-actions',style:{flexWrap:'wrap'}},h('button',{type:'button',onClick:toggle,'aria-pressed':prefs.enabled},prefs.enabled?'Ndali kujtesat':'Aktivizo kujtesat'),
       prefs.enabled&&(native||root.Notification?.permission!=='granted')&&h('button',{type:'button',onClick:allow},'Lejo njoftimet'),
       prefs.enabled&&['exams','deadlines','schedule','routines'].map((key,i)=>h('label',{key,style:{display:'inline-flex',gap:'6px',alignItems:'center',fontSize:'13px'}},h('input',{type:'checkbox',checked:prefs[key],onChange:e=>save({...prefs,[key]:e.target.checked})}),['Provimet','Afatet','Orari','Detyrat'][i])),
+      root.FakultetiAccountAlertsSettings&&h(root.FakultetiAccountAlertsSettings),
       h('small',{style:{flexBasis:'100%',lineHeight:1.4}},root.fakultetiAndroid?.scheduledRemindersSupported||root.fakultetiFlutter?'Kujtesat ruhen në telefon.':'Në browser kujtesat kontrollohen ndërsa app-i është i hapur. Për kujtesa me app-in të mbyllur përdor APK-në.'),notice&&h('small',{role:'status',style:{flexBasis:'100%'}},notice));
   }
   root.FakultetiNotifications=Object.freeze({plan,settings,update,permission,useBridge,Settings,show});

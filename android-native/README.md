@@ -1,6 +1,6 @@
 # Fakulteti Android wrapper
 
-Version: 1.0.10-preview (versionCode 11). Package: io.github.grenthoxha.fakultetionline.
+Version: 1.0.11-preview (versionCode 12). Package: io.github.grenthoxha.fakultetionline.
 
 The APK loads the published GitHub Pages app. An upgrade refreshes WebView resources once, without clearing local accounts or Web Storage. YouTube uses its own controls; fullscreen opens through WebChromeClient and returns with Back. Rotation keeps the current player.
 
@@ -40,6 +40,20 @@ python tests/native-widgets.py
 ```
 
 Run these checks from the full repository checkout. The widget test exercises production snapshot validation, responsive rendering, phase transitions and Java/JavaScript timer parity with JVM doubles. Real Samsung launcher placement and physical-device behaviour are separate checks.
+
+## Personal notifications for registered users
+
+Every registered account, including one still awaiting approval, can enable notifications from the waiting screen. A separate read-only device credential checks only that user's approval/readiness status about every 15 minutes. Approval, assigned academic context becoming ready, rejection and suspension generate a private notification with the app logo; unchanged states and token renewals do not generate duplicate notices. Tapping refreshes only the matching authenticated account. Logout/account switching clears this job. Password recovery revokes old-device credentials, and a suspended/rejected account has its native study reminders/widgets cleared on the next successful check.
+
+Notification permission is shared by the app, so granting it also enables already-configured personal exam, deadline and task reminders to be scheduled. Academic data remains local. Pomodoro notifications default on for new settings; existing explicit settings, including opt-outs, are preserved. **Cilësimet e njoftimeve → Përditësimet e llogarisë** controls personal account alerts independently of study reminders and administrator requests. Older APKs show the 1.0.11 upgrade link. Browser account notices are checked only while the page is running; there is no server Web Push or Firebase.
+
+```sh
+node tests/account-alerts.cjs
+node --test server/account-approvals/tests/account-alerts.test.mjs
+python tests/native-account-alerts.py
+```
+
+Android battery/network restrictions can delay background checks. Reopen the app to renew the 30-day credential. The APK is signed with the existing update key; physical-device delivery remains separate from JVM/build verification.
 
 ## Administrator approval alerts
 

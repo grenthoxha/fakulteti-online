@@ -102,6 +102,7 @@
     adminLink: () => call('/api/admin-link','POST',{}),
     audit: () => call('/api/admin/audit'),
     alertsEnroll:()=>call('/api/admin/alerts','POST',{}),alertsRevoke:()=>call('/api/admin/alerts','DELETE'),
+    accountAlertsEnroll:()=>call('/api/account/alerts','POST',{}),accountAlertsRevoke:()=>call('/api/account/alerts','DELETE'),
     list: () => call('/api/admin/requests'), update: async (id, policy) => {const result=await call('/api/admin/requests/' + id,'PATCH',policy);root.dispatchEvent(new CustomEvent('fakulteti:requests-updated'));return result;} };
 
   const h = React.createElement, {useState,useEffect,useRef} = React;
@@ -138,7 +139,7 @@
       return()=>{alive.current=false;clearInterval(timer);root.removeEventListener('fakulteti:approval',policyChecked);root.removeEventListener('fakulteti:manage-accounts',openManager);root.removeEventListener('online',resume);root.removeEventListener('pageshow',resume);root.document.removeEventListener('visibilitychange',resume);};
     },[]);
     useEffect(()=>{if(policy&&policy.status!=='approved'){root.fakultetiAndroid?.send('notification-clear');root.fakultetiAndroid?.send('widget-clear');root.fakultetiAndroid?.send('focus-unlock');}},[policy?.status]);
-    if(policy?.status==='approved') return h(React.Fragment,null,React.cloneElement(children,{key:JSON.stringify([policy.id,policy.role,Boolean(policy.isAdmin),[...(policy.permissions||[])].sort()])}),root.FakultetiAppRefresh&&h(root.FakultetiAppRefresh,{onRefresh:root.fakultetiRefreshApp}),managerOpen&&api.isAdmin()&&ReactDOM.createPortal(h(root.FakultetiAccessManager,{onClose:()=>setManagerOpen(false)}),root.document.body));
+    if(policy?.status==='approved') return h(React.Fragment,null,React.cloneElement(children,{key:JSON.stringify([policy.id,policy.role,Boolean(policy.isAdmin),[...(policy.permissions||[])].sort()])}),root.FakultetiAccountAlertPrompt&&h(root.FakultetiAccountAlertPrompt),root.FakultetiAppRefresh&&h(root.FakultetiAppRefresh,{onRefresh:root.fakultetiRefreshApp}),managerOpen&&api.isAdmin()&&ReactDOM.createPortal(h(root.FakultetiAccessManager,{onClose:()=>setManagerOpen(false)}),root.document.body));
     // Only cold entry waits behind the logo. Background checks keep the approved tree mounted.
     if(!policy && busy && !needsProfile && !error) return h('main',{className:'approval-launch',role:'status','aria-label':'Po ngarkohet Fakulteti','aria-busy':true},
       h('div',{className:'approval-launch-content','aria-hidden':true},
@@ -155,6 +156,7 @@
         h('button',{type:'submit',className:'approval-primary',disabled:busy},'Dërgo kërkesën për aprovim')),
       error&&h('p',{className:'approval-error',role:'alert'},error),
       !needsProfile&&h('button',{type:'button',className:'approval-primary',disabled:busy,onClick:refresh},busy?'Po kontrollohet…':'Kontrollo aprovimin'),
+      policy&&root.FakultetiAccountAlertPrompt&&h(root.FakultetiAccountAlertPrompt,{inline:true}),
       accounts.current()?.email===ADMIN_EMAIL&&!needsProfile&&policy&&!policy.isAdmin&&h(AdminDeviceLink),
       !accounts.isOnline?.()&&root.FakultetiCloudAccountCard&&h(root.FakultetiCloudAccountCard),
       h('button',{type:'button',className:'approval-text-button',onClick:()=>{accounts.signOut();root.location.reload();}},'Dil nga llogaria')));

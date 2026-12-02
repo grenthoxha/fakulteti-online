@@ -24,6 +24,16 @@ node --test tests/cloud-accounts.test.mjs
 
 The full app checkout also provides `node --test tests/cloud-accounts.mjs` for browser-module integration and local-data preservation. Drizzle migrations are append-only and applied by Sites during deployment. `.openai/hosting.json` retains D1 `DB`, with no R2 file upload binding.
 
+## Personal account alerts
+
+APK 1.0.11 lets pending and approved users subscribe to their own account's status via signed `POST /api/account/alerts`; signed `DELETE` revokes only that device's subscription. The random 256-bit credential is stored server-side only as a hash under a separate `account_alert_device:` setting, expires after 30 days, and is bound to the exact device, canonical account and password/session revision. `GET /api/account/alerts/status` accepts this read-only credential and returns only that user's status, academic-readiness boolean, version and check time. It cannot list other applicants, read private profiles or authorize administrative actions. Administrator and personal credentials are not interchangeable.
+
+The native job persists across restarts and checks about every 15 minutes subject to Android's permissions, battery and connectivity. It notifies on approval/readiness or rejection/suspension changes without repeating unchanged states. It remains able to read its own pending/rejected/suspended state but gains no app privileges from that ability. Password recovery/device revision changes revoke old credentials. Browser notifications use the existing foreground approval checks, never background Web Push. The frontend provides an explicit permission entry point to every registered user and preserves reminder opt-outs.
+
+```sh
+node --test tests/account-alerts.test.mjs
+```
+
 ## Administrator phone alerts
 
 APK 1.0.10 uses a persisted Android JobScheduler check around every 15 minutes. The verified administrator enrolls the current signed device through `POST /api/admin/alerts`; `DELETE` revokes it. The service stores only a SHA-256 hash of its random 256-bit credential in `approval_settings`, bound to the canonical administrator, authenticated device, account revision and a 30-day expiry. The credential is renewed while the app is used. It permits only `GET /api/admin/alerts/pending`, which returns pending request IDs and a count, excluding duplicate login-device requests. Names, emails, profiles and signing keys are not returned. Every poll rechecks verified-owner binding, admin approval and device/session revision. The token cannot approve anyone or call signed administrative APIs. Password recovery, suspension and explicit revocation stop background access.

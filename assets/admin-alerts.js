@@ -53,6 +53,6 @@
     if(!api.isAdmin())return null;
     const toggle=async()=>{setBusy(true);try{await(value.enabled?disable():enable());}finally{setBusy(false);setValue(snapshot());}};
     return h('div',{className:'approval-alert-settings'},h('div',null,h('strong',null,'Njoftimet në telefon'),h('p',null,value.supported?(value.enabled?'Aktive · Kontroll rreth çdo 15 minuta, edhe kur APK-ja është e mbyllur.':'Lejo njoftimet për të marrë kërkesat e reja për aprovim.'):'Për këtë mundësi nevojitet APK-ja 1.0.10 ose më e re.'),value.error&&h('p',{role:'alert',className:'approval-error'},value.error)),
-      value.supported?h('button',{type:'button',className:'approval-secondary',disabled:busy,onClick:toggle,'aria-pressed':value.enabled},busy?'Po lidhet…':value.enabled?'Ndali':'Aktivizo'):h('a',{className:'approval-secondary',href:'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.10-android-preview/Fakulteti-Online.apk'},'Përditëso APK-në'));
+      value.supported?h('button',{type:'button',className:'approval-secondary',disabled:busy,onClick:toggle,'aria-pressed':value.enabled},busy?'Po lidhet…':value.enabled?'Ndali':'Aktivizo'):h('a',{className:'approval-secondary',href:'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.11-android-preview/Fakulteti-Online.apk'},'Përditëso APK-në'));
   };
 })(window);
