@@ -255,22 +255,22 @@
   }
   let readerNavigation=0;
   function useReaderNavigation(open,onClose){React.useEffect(()=>{if(!open||!global.history?.pushState)return;const marker='reader-'+Date.now()+'-'+(++readerNavigation);global.history.pushState({...global.history.state,fakultetiReader:marker},'',global.location.href);const back=()=>{if(global.history.state?.fakultetiReader!==marker)onClose();};global.addEventListener('popstate',back);return()=>{global.removeEventListener('popstate',back);if(global.history.state?.fakultetiReader===marker)global.history.back();};},[open]);}
-  function BookChrome({title,subtitle,visible,page,total,marked,onClose,onMark,onContents,onAppearance,onFullscreen,fullscreen,onJump,onReveal,ready=!!total}){
-    const [tools,setTools]=React.useState(false);
+  function BookChrome({title,subtitle,visible,page,total,onClose,onTools,onReveal,ready=!!total}){
     const label=String(title||'Libri').replace(/\.(pdf|epub)$/i,'').replace(/[ _-]+\d{9,}\b/g,'').trim();
-    const run=action=>()=>{setTools(false);action?.();};
-    const row=(name,icon,action,props={})=>button(name,h(React.Fragment,null,h('span',{className:'br-tool-icon'},icon),h('span',null,name)),{className:'br-tool-row',onClick:run(action),...props});
     return h(React.Fragment,null,
-      h('header',{className:'br-chrome br-top',hidden:!visible},button('Mbyll librin',bookIcon('back'),{onClick:onClose}),h('div',{className:'br-title'},h('strong',null,label),subtitle&&h('small',null,subtitle)),button('Mjetet e leximit',bookIcon('more'),{'aria-haspopup':'dialog','aria-expanded':tools,onClick:()=>setTools(true)})),
-      button('Shko te faqja',page+' / '+(total||'…'),{className:'br-page-badge',disabled:!ready,'aria-haspopup':'dialog',onClick:()=>setTools(true)}),
-      !visible&&onReveal&&button('Shfaq kontrollet e leximit','Shfaq kontrollet',{className:'sr-only br-reveal',onClick:onReveal}),
-      tools&&h(BookPanel,{title:'Leximi',onClose:()=>setTools(false)},
-        h('form',{className:'br-jump',onSubmit:event=>{event.preventDefault();if(ready){onJump(event.currentTarget.elements.page.value);setTools(false);}}},
+      h('header',{className:'br-chrome br-top',hidden:!visible},button('Mbyll librin',bookIcon('back'),{onClick:onClose}),h('div',{className:'br-title'},h('strong',null,label),subtitle&&h('small',null,subtitle)),button('Mjetet e leximit',bookIcon('more'),{'aria-haspopup':'dialog',onClick:onTools})),
+      button('Shko te faqja',page+' / '+(total||'…'),{className:'br-page-badge',disabled:!ready,'aria-haspopup':'dialog',onClick:onTools}),
+      !visible&&onReveal&&button('Shfaq kontrollet e leximit','Shfaq kontrollet',{className:'sr-only br-reveal',onClick:onReveal}));
+  }
+  function BookTools({page,total,ready=!!total,marked,onMark,onJump,onContents,onAppearance,onFullscreen,fullscreen}){
+    const row=(name,icon,action,props={})=>button(name,h(React.Fragment,null,h('span',{className:'br-tool-icon'},icon),h('span',null,name)),{className:'br-tool-row',onClick:action,...props});
+    return h(React.Fragment,null,
+        h('form',{className:'br-jump',onSubmit:event=>{event.preventDefault();if(ready)onJump(event.currentTarget.elements.page.value);}},
           h('label',null,h('span',null,'Shko te faqja'),h('span',{className:'br-jump-input'},h('input',{key:page,name:'page',type:'number',inputMode:'numeric',min:1,max:total||1,defaultValue:page,required:true,disabled:!ready,'aria-label':'Numri i faqes'}),h('span',null,'/ '+(total||'…')))),h('button',{type:'submit',disabled:!ready},'Shko')),
         onContents&&row('Përmbajtja dhe faqet e ruajtura',bookIcon('contents'),onContents),
         onMark&&row(marked?'Hiq faqeshënuesin':'Ruaj faqen',bookIcon('mark'),onMark,{'aria-pressed':!!marked}),
         onAppearance&&row('Pamja e leximit','Aa',onAppearance),
-        onFullscreen&&row(fullscreen?'Dil nga ekrani i plotë':'Ekran i plotë',bookIcon(fullscreen?'shrink':'fullscreen'),onFullscreen)));
+        onFullscreen&&row(fullscreen?'Dil nga ekrani i plotë':'Ekran i plotë',bookIcon(fullscreen?'shrink':'fullscreen'),onFullscreen));
   }
   function BookPanel({title,onClose,children}){
     const panel=React.useRef(null);useReaderNavigation(true,onClose);
@@ -312,7 +312,7 @@
     const visible = React.useCallback(value => { if (currentPage.current !== value) { currentPage.current = value; setPage(value); if(canWrite(owner.current)) savePosition(storage, file.id, value); } }, [file.id, storage]);
     const go = value => { if (loaded) setJump(previous => ({ page: Math.min(loaded.pdf.numPages, Math.max(1, Math.round(Number(value) || 1))), token: previous.token + 1 })); };
     return h('div', { className: 'cm-reader' + (book ? ' br-reader' : ''), ref:readerRef, 'data-book-reader':book||undefined, 'data-theme':book?preferences.theme:undefined, style:book?{'--br-font':preferences.font+'px'}:undefined, onFocusCapture:()=>{if(book)setControls(true);}, onKeyDown:event=>{if(book&&event.key==='Escape'&&!panel){event.stopPropagation();onClose?.();}} },
-      book ? h(BookChrome,{title,visible:controls,page,total:loaded?.pdf.numPages||file.preview.pages||0,marked:marks.includes(page),onClose,onMark:loaded?mark:undefined,onAppearance:()=>{setControls(true);setPanel('appearance');},onContents:()=>{setControls(true);setPanel('contents');},onJump:go,onFullscreen,fullscreen,ready:!!loaded,onReveal:()=>setControls(true)}) : h('div', { className: 'cm-reader-tools', role: 'toolbar', 'aria-label': 'Leximi i dokumentit' },
+      book ? h(BookChrome,{title,visible:controls,page,total:loaded?.pdf.numPages||file.preview.pages||0,onClose,onTools:()=>{setControls(true);setPanel('tools');},ready:!!loaded,onReveal:()=>setControls(true)}) : h('div', { className: 'cm-reader-tools', role: 'toolbar', 'aria-label': 'Leximi i dokumentit' },
         h('label', { className: 'cm-page-number' }, h('span', { className: 'sr-only' }, 'Shko te faqja'), h('input', { key: page, type: 'number', inputMode: 'numeric', min: 1, max: loaded?.pdf.numPages || 1, defaultValue: page, onBlur: event => go(event.target.value), onKeyDown: event => { if (event.key === 'Enter') { go(event.target.value); event.target.blur(); } }, disabled: !loaded }), h('span', null, '/ ' + (loaded?.pdf.numPages || file.preview.pages || '…'))),
         h('span', { className: 'cm-tool-spacer' }),
         button('Rrotullo faqet', '↻', { disabled: textMode || !loaded, onClick: () => setRotation(value => (value + 90) % 360) }),
@@ -321,7 +321,7 @@
         : !loaded ? h('div', { className: 'cm-reader-status cm-opening-status', role: 'status' }, loadStage)
           : h(book ? BookPages : ContinuousPages, { key: file.id + ':' + retry, count: loaded.pdf.numPages, start: jump.page, jumpToken: jump.token, ratio: loaded.ratio, rotation, textMode, reflowKey:book?preferences.font:0, zoom, onZoom: setZoom, onPage: visible, renderPage: (number, width, onRatio) => h(PdfPage, { key: number, pdf: loaded.pdf, number, width, rotation, textMode, onRatio }) }),
       book&&notice&&h('p',{className:'br-notice',role:'status'},notice),
-      book&&panel&&h(BookPanel,{title:panel==='appearance'?'Pamja e leximit':'Përmbajtja e librit',onClose:()=>setPanel(null)},panel==='appearance'?h(BookAppearance,{preferences,onChange:appearance,allowText:true}):h(React.Fragment,null,
+      book&&panel&&h(BookPanel,{title:panel==='tools'?'Leximi':panel==='appearance'?'Pamja e leximit':'Përmbajtja e librit',onClose:()=>setPanel(null)},panel==='tools'?h(BookTools,{page,total:loaded?.pdf.numPages||file.preview.pages||0,ready:!!loaded,marked:marks.includes(page),onMark:loaded?()=>{mark();setPanel(null);}:undefined,onJump:value=>{go(value);setPanel(null);},onContents:()=>setPanel('contents'),onAppearance:()=>setPanel('appearance'),onFullscreen:onFullscreen?()=>{onFullscreen();setPanel(null);}:undefined,fullscreen}):panel==='appearance'?h(BookAppearance,{preferences,onChange:appearance,allowText:true}):h(React.Fragment,null,
         h('h3',null,'Faqet e ruajtura'),marks.filter(n=>n<=(loaded?.pdf.numPages||Infinity)).length?marks.filter(n=>n<=(loaded?.pdf.numPages||Infinity)).map(number=>button('Shko te faqja '+number,'Faqja '+number,{key:number,className:'br-outline-row',onClick:()=>{go(number);setPanel(null);}})):h('p',{className:'br-panel-hint'},'Prek shenjën lart për ta ruajtur faqen ku je.'),
         h('h3',null,'Kapitujt'),!loaded?h('p',{className:'br-panel-hint'},'Libri po hapet…'):outlineError?h('p',{className:'br-panel-hint'},'Përmbajtja nuk u lexua. Përdor numrin e faqes për të kaluar aty ku dëshiron.'):outline===null?h('p',{className:'br-panel-hint'},'Duke lexuar përmbajtjen…'):outline.length?outline.map((item,index)=>button(item.title,h(React.Fragment,null,h('span',null,item.title),h('small',null,item.page)),{key:index,className:'br-outline-row',style:{paddingLeft:16+item.level*12},onClick:()=>{go(item.page);setPanel(null);}})):h('p',{className:'br-panel-hint'},'Ky PDF nuk ka kapituj të shënuar. Mund të kalosh te çdo faqe nga numri poshtë.'))));
   }
@@ -362,5 +362,5 @@
     if (file.preview.type === 'image') return h(PhotoReader, { files: files || [file], start: start || 0, onPosition });
     return h(DataReader, { key: file.id, file });
   }
-  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, BookPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, useReaderNavigation, BookChrome, BookPanel, BookAppearance, readOutline, warm: () => preparePdf().catch(() => {}) };
+  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, BookPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, useReaderNavigation, BookChrome, BookTools, BookPanel, BookAppearance, readOutline, warm: () => preparePdf().catch(() => {}) };
 })(window);

@@ -1722,7 +1722,7 @@
 
   </style>
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261202-1">
-  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-3">
+  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-4">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
   <link rel="stylesheet" href="./assets/course-interior.css?v=20261202-1">
 </head>
@@ -1756,7 +1756,7 @@
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
-  <script src="./assets/course-material-reader.js?v=20261203-3"></script>
+  <script src="./assets/course-material-reader.js?v=20261203-4"></script>
   <script src="./assets/course-materials.js?v=20261202-2"></script>
   <script src="./assets/course-learning-path.js?v=20261125-4"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
@@ -7374,9 +7374,8 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   }, h('option', { value: 'auto' }, 'Automatike'), h('option', { value: 'page' }, 'Një faqe'), h('option', { value: 'spread', disabled: vw < 768 }, 'Dy faqe'), h('option', { value: 'scroll' }, 'Rrjedhje'));
   const topBar = h(bookReading.BookChrome, {
     title, subtitle: currentChapter?.title, visible: controls, page: anchor, total: numPages,
-    marked: isMarked, onClose, onMark: toggleBookmark, onJump: goTo, ready: status === 'ready', onReveal: () => setControls(true),
-    onContents: () => { setControls(true); setPanel({ kind: 'toc', tab: 'toc' }); },
-    onAppearance: () => { setControls(true); setPanel({ kind: 'appearance' }); }
+    onClose, ready: status === 'ready', onReveal: () => setControls(true),
+    onTools: () => { setControls(true); setPanel({ kind: 'tools' }); }
   });
   const bottomBar = null;
 
@@ -7404,6 +7403,10 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const renderPanel = () => {
     if (!panel) return null;
     let content = null;
+    if (panel.kind === 'tools') return h(bookReading.BookPanel, { title: 'Leximi', onClose: closePanel },
+      h(bookReading.BookTools, { page: anchor, total: numPages, ready: status === 'ready', marked: isMarked,
+        onJump: goAndClose, onMark: () => { toggleBookmark(); closePanel(); },
+        onContents: () => setPanel({ kind: 'toc', tab: 'toc' }), onAppearance: () => setPanel({ kind: 'appearance' }) }));
     if (panel.kind === 'appearance') return h(bookReading.BookPanel, { title: 'Pamja e leximit', onClose: closePanel },
       h(bookReading.BookAppearance, { preferences: readingPreferences, onChange: changeReadingPreferences }),
       h('h3', null, 'Paraqitja'), layoutSelect,
