@@ -5,15 +5,21 @@
   const base = new URL('.', document.currentScript.src), READING_KEY = 'u_course_material_reading_v1';
   const pdfBase = base.protocol === 'file:' ? new URL('https://grenthoxha.github.io/fakulteti-online/assets/vendor/pdfjs/') : new URL('vendor/pdfjs/', base);
   const safePreview = file => /^[a-f0-9]{32}\.(?:pdf|jpg|json)$/.test(file?.preview?.path || '') ? 'https://fakulteti-aprovimet.personalebuds.chatgpt.site/api/materials/' + file.preview.path : '';
-  let pdfLibrary, sharedWorker;
+  let pdfLibrary, sharedWorker, workerReady;
   const loadPdf = () => pdfLibrary || (pdfLibrary = import(new URL('pdf.mjs', pdfBase).href).then(lib => {
     lib.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.mjs', pdfBase).href; return lib;
   }).catch(error => { pdfLibrary = null; throw error; }));
   // Warm the module and worker while the material list is open; never download a book here.
   const preparePdf = () => loadPdf().then(async lib => {
-    if (!sharedWorker) sharedWorker = new lib.PDFWorker();
-    try { await sharedWorker.promise; } catch (error) { sharedWorker.destroy(); sharedWorker = null; throw error; }
-    return { lib, worker: sharedWorker };
+    if (!sharedWorker || sharedWorker.destroyed) {
+      const worker = sharedWorker = new lib.PDFWorker();
+      workerReady = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Lexuesi nuk u përgatit. Provo përsëri.')), 12000);
+        worker.promise.then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
+      }).catch(error => { worker.destroy(); if (sharedWorker === worker) { sharedWorker = null; workerReady = null; } throw error; });
+    }
+    const worker = sharedWorker; await workerReady;
+    return { lib, worker };
   });
   const readPosition = (storage, id) => { try { return Math.max(1, Number(JSON.parse(storage?.getItem(READING_KEY) || '{}')[id]) || 1); } catch { return 1; } };
   const savePosition = (storage, id, page) => { try { const saved = JSON.parse(storage?.getItem(READING_KEY) || '{}'); storage?.setItem(READING_KEY, JSON.stringify({ ...saved, [id]: page })); } catch {} };
@@ -266,25 +272,28 @@
   function PdfReader({ file, storage, book = false, title = file.title, onClose, onFullscreen, fullscreen }) {
     const [loaded, setLoaded] = React.useState(null), [page, setPage] = React.useState(() => readPosition(storage, file.id)), [jump, setJump] = React.useState(() => ({ page, token: 0 }));
     const [preferences,setPreferences]=React.useState(()=>bookPreferences(storage)),[controls,setControls]=React.useState(true),[panel,setPanel]=React.useState(null),[marks,setMarks]=React.useState(()=>bookMarks(storage,file.id)),[outline,setOutline]=React.useState(null),[outlineError,setOutlineError]=React.useState(false),[notice,setNotice]=React.useState(''),readerRef=React.useRef(null),owner=React.useRef(accountId());
-    const [zoom, setZoom] = React.useState(1), [rotation, setRotation] = React.useState(0), [textMode, setTextMode] = React.useState(book&&preferences.text), [error, setError] = React.useState(false), [retry, setRetry] = React.useState(0);
+    const [zoom, setZoom] = React.useState(1), [rotation, setRotation] = React.useState(0), [textMode, setTextMode] = React.useState(book&&preferences.text), [error, setError] = React.useState(false), [retry, setRetry] = React.useState(0), [loadStage, setLoadStage] = React.useState('Duke përgatitur lexuesin…');
     React.useEffect(()=>{if(book&&readerRef.current)return bindReadingTap(readerRef.current,()=>setControls(value=>!value));},[book]);
     React.useEffect(()=>{if(!book||!controls||panel||!loaded)return;const timer=setTimeout(()=>{if(!document.activeElement?.closest?.('.br-chrome'))setControls(false);},5000);return()=>clearTimeout(timer);},[book,controls,panel,loaded]);
     React.useEffect(()=>{if(panel!=='contents'||!loaded||outline!==null)return;let active=true;setOutlineError(false);readOutline(loaded.pdf).then(value=>{if(active)setOutline(value);}).catch(()=>{if(active)setOutlineError(true);});return()=>{active=false;};},[panel,loaded,outline]);
     const appearance=value=>{setPreferences(value);setTextMode(value.text);setNotice(saveBookPreferences(storage,value,owner.current)?'':'Cilësimet nuk u ruajtën në këtë pajisje.');};
     const mark=()=>{const next=marks.includes(page)?marks.filter(n=>n!==page):[...marks,page];if(saveBookMarks(storage,file.id,next,owner.current)){setMarks(bookMarks(storage,file.id));setNotice('');}else setNotice('Faqja nuk u ruajt. Kontrollo hapësirën e pajisjes.');};
     React.useEffect(() => {
-      let active = true, task;
-      setError(false); setLoaded(null); setOutline(null);
+      let active = true, finished = false, task, loadTimer;
+      const watch = () => { if (!active || finished) return; clearTimeout(loadTimer); loadTimer = setTimeout(() => { if (active) { active = false; setError(true); task?.destroy().catch(() => {}); } }, 30000); };
+      setError(false); setLoaded(null); setOutline(null); setLoadStage('Duke përgatitur lexuesin…'); watch();
       preparePdf().then(({ lib, worker }) => {
         if (!active) return;
+        setLoadStage('Duke hapur materialin…');
         task = lib.getDocument({ url: safePreview(file), worker, isEvalSupported: false, enableXfa: false, cMapUrl: new URL('cmaps/', pdfBase).href, cMapPacked: true, standardFontDataUrl: new URL('standard_fonts/', pdfBase).href, wasmUrl: new URL('wasm/', pdfBase).href, disableStream: true, disableAutoFetch: true, rangeChunkSize: 262144 });
+        task.onProgress = watch;
         return task.promise;
       }).then(async doc => {
         if (!active || !doc) return;
         const first = Math.min(readPosition(storage, file.id), doc.numPages), current = await doc.getPage(first); if (!active) return;
-        const natural = current.getViewport({ scale: 1 }); setPage(first); setJump({ page: first, token: 0 }); setLoaded({ pdf: doc, ratio: natural.width / natural.height });
-      }).catch(() => { if (active) setError(true); });
-      return () => { active = false; task?.destroy().catch(() => {}); };
+        const natural = current.getViewport({ scale: 1 }); finished = true; clearTimeout(loadTimer); setPage(first); setJump({ page: first, token: 0 }); setLoaded({ pdf: doc, ratio: natural.width / natural.height });
+      }).catch(() => { finished = true; clearTimeout(loadTimer); if (active) setError(true); });
+      return () => { active = false; clearTimeout(loadTimer); task?.destroy().catch(() => {}); };
     }, [file.id, retry]);
     const currentPage = React.useRef(null);
     const visible = React.useCallback(value => { if (currentPage.current !== value) { currentPage.current = value; setPage(value); if(canWrite(owner.current)) savePosition(storage, file.id, value); } }, [file.id, storage]);
@@ -296,7 +305,7 @@
         button('Rrotullo faqet', '↻', { disabled: textMode || !loaded, onClick: () => setRotation(value => (value + 90) % 360) }),
         button('Lexo tekstin', 'Aa', { 'aria-pressed': textMode, disabled: !loaded, onClick: () => setTextMode(value => !value) })),
       error ? h('div', { className: 'cm-reader-error', role: 'alert' }, 'Materiali nuk u hap. Kontrollo lidhjen.', button('Provo përsëri', 'Provo përsëri', { onClick: () => setRetry(value => value + 1) }))
-        : !loaded ? h('div', { className: 'cm-reader-status', role: 'status' }, 'Duke hapur materialin…')
+        : !loaded ? h('div', { className: 'cm-reader-status cm-opening-status', role: 'status' }, loadStage)
           : h(book ? BookPages : ContinuousPages, { key: file.id + ':' + retry, count: loaded.pdf.numPages, start: jump.page, jumpToken: jump.token, ratio: loaded.ratio, rotation, textMode, reflowKey:book?preferences.font:0, zoom, onZoom: setZoom, onPage: visible, renderPage: (number, width, onRatio) => h(PdfPage, { key: number, pdf: loaded.pdf, number, width, rotation, textMode, onRatio }) }),
       book&&notice&&h('p',{className:'br-notice',role:'status'},notice),
       book&&panel&&h(BookPanel,{title:panel==='appearance'?'Pamja e leximit':'Përmbajtja e librit',onClose:()=>setPanel(null)},panel==='appearance'?h(BookAppearance,{preferences,onChange:appearance,allowText:true}):h(React.Fragment,null,
