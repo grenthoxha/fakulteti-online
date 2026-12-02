@@ -35392,7 +35392,7 @@ Nënshkrimi: _____________________`;
       }, String.fromCharCode(65 + index)), h('span', { className: 'flex-1' }, option));
     };
     const topBar = h('div', {
-      className: 'flex flex-col sm:flex-row sm:items-center justify-end gap-3 pb-4 border-b border-default'
+      className: 'flex flex-col sm:flex-row sm:items-center justify-end gap-3 pb-2 border-b border-default'
     }, h('div', {
       className: 'grid grid-cols-2 gap-1 p-1 rounded-xl input-bg border border-default'
     }, h('button', {
@@ -35419,7 +35419,7 @@ Nënshkrimi: _____________________`;
         );
       } else {
         const completed = arenaTime <= 0;
-        content = h('div', { className: 'card-surface p-6 sm:p-8 rounded-2xl border border-default text-center max-w-md mx-auto space-y-4' },
+        content = h('div', { className: 'card-surface p-4 sm:p-5 rounded-2xl border border-default text-center w-full space-y-3' },
           h('div', { className: 'w-12 h-12 rounded-2xl active-surface border border-brand-500/20 text-brand-600 dark:text-brand-400 mx-auto flex items-center justify-center' }, completed ? TaskIcons.Trophy({ className: 'w-6 h-6' }) : TaskIcons.Zap({ className: 'w-6 h-6' })),
           h('div', null, h('h3', { className: 'text-lg font-bold text-primary' }, completed ? 'Sfida p\u00EBrfundoi' : 'Arena me koh\u00EB'), h('p', { className: 'text-xs text-secondary mt-1 leading-relaxed' }, completed ? `Fitove ${arenaPoints} pik\u00EB \u00B7 ${arenaCorrect}/${arenaAnswered} sakt\u00EB (${arenaAnswered ? Math.round(arenaCorrect / arenaAnswered * 100) : 0}%). Rekordi: ${Math.max(arenaScore, arenaPoints)}.` : 'P\u00EBrgjigju sa m\u00EB sakt\u00EB brenda 60 sekondave. Serit\u00EB e sakta japin m\u00EB shum\u00EB pik\u00EB.')),
           !completed && h('div', { className: 'p-3 rounded-xl input-bg border border-default' }, h('div', { className: 'text-[10px] text-secondary uppercase font-bold' }, 'Rekordi personal'), h('div', { className: 'text-2xl font-bold text-brand-600 dark:text-brand-400 tabular-nums mt-0.5' }, arenaScore)),
@@ -35438,7 +35438,7 @@ Nënshkrimi: _____________________`;
       );
     } else if (duelFinished) {
       const result = duelPlayerScore > duelOpponentScore ? 'Fitore!' : duelPlayerScore === duelOpponentScore ? 'Barazim!' : 'Provo p\u00EBrs\u00EBri';
-      content = h('div', { className: 'card-surface p-6 sm:p-8 rounded-2xl border border-default text-center max-w-md mx-auto space-y-4' },
+      content = h('div', { className: 'card-surface p-4 sm:p-5 rounded-2xl border border-default text-center w-full space-y-3' },
         h('div', { className: 'w-12 h-12 rounded-2xl active-surface border border-brand-500/20 text-brand-600 dark:text-brand-400 mx-auto flex items-center justify-center' }, duelPlayerScore >= duelOpponentScore ? TaskIcons.Trophy({ className: 'w-6 h-6' }) : TaskIcons.Shield({ className: 'w-6 h-6' })),
         h('h3', { className: 'text-lg font-bold text-primary' }, result),
         h('p', { className: 'text-xs text-secondary' }, `${duelCorrect}/${duelQuestions.length} p\u00EBrgjigje t\u00EB sakta`),
@@ -35446,13 +35446,13 @@ Nënshkrimi: _____________________`;
         h('button', { type: 'button', onClick: startDuel, className: 'w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold transition-colors cursor-pointer' }, 'Duel tjet\u00EBr')
       );
     } else {
-      content = h('div', { className: 'card-surface p-6 sm:p-8 rounded-2xl border border-default text-center max-w-md mx-auto space-y-4' },
+      content = h('div', { className: 'card-surface p-4 sm:p-5 rounded-2xl border border-default text-center w-full space-y-3' },
         h('div', { className: 'w-12 h-12 rounded-2xl active-surface border border-brand-500/20 text-brand-600 dark:text-brand-400 mx-auto flex items-center justify-center' }, TaskIcons.Shield({ className: 'w-6 h-6' })),
         h('div', null, h('h3', { className: 'text-lg font-bold text-primary' }, 'Duel me 5 raunde'), h('p', { className: 'text-xs text-secondary mt-1 leading-relaxed' }, 'Krahaso shpejt\u00EBsin\u00EB dhe sakt\u00EBsin\u00EB t\u00EBnde n\u00EB 5 raunde me koh\u00EB.')),
         h('button', { type: 'button', onClick: startDuel, className: 'w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold transition-colors cursor-pointer' }, 'Fillo Duel-in')
       );
     }
-    return h('section', { className: 'space-y-5 anim-fade-up' }, topBar, content);
+    return h('section', { className: 'w-full max-w-2xl mx-auto space-y-3 anim-fade-up' }, topBar, content);
   };
   // Keep every destination associated with one primary navigation section.
   const primaryNavigation = courseVideoFeedOpen && courseVideoFeed[courseVideoFeedIndex]?.kind !== 'article' ? 'courses' : ({
@@ -36688,9 +36688,9 @@ Nënshkrimi: _____________________`;
     campusSpots,
     onBack: () => goBackOr('studentservices')
   }) : view === 'grade-calculator' ? renderExamToolPage('calc') : view === 'archive-exam' ? renderExamToolPage('archive') : view === 'articles' ? renderArticlesView() : view === 'housing' ? renderHousingView() : view === 'books' ? renderBooksView() : view === 'scholarship' ? renderScholarshipView() : view === 'studygroups' ? renderStudyGroupsView() : view === 'pastexams' ? renderExamPapersView() : view === 'freerooms' ? renderFreeRoomsView() : view === 'campusguide' ? renderCampusGuideView() : view === 'examclash' ? renderExamClashView() : view === 'urbantraffic' ? renderUrbanTrafficView() : view === 'studentperks' ? renderStudentPerksView() : view === 'seniortips' ? renderSeniorTipsView() : view === 'scholarshiptarget' ? renderScholarshipTargetView() : view === 'career' ? renderCareerView() : view === 'studentrights' ? renderStudentRightsView() : view === 'invisiblecurriculum' ? renderInvisibleCurriculumView() : view === 'student' ? /*#__PURE__*/React.createElement("div", {
-    className: `p-3 sm:p-6 w-full max-w-6xl mx-auto ${studentTab === 'exams' ? 'space-y-3' : 'space-y-5'} anim-fade-up pb-24 lg:pb-8`
+    className: "p-3 sm:p-6 w-full max-w-6xl mx-auto space-y-3 anim-fade-up pb-24 lg:pb-8"
   }, /*#__PURE__*/React.createElement("div", {
-    className: `flex flex-col sm:flex-row sm:items-center justify-end gap-3 ${studentTab === 'exams' ? 'pb-0' : 'pb-1'}`
+    className: "flex flex-col sm:flex-row sm:items-center justify-end gap-3 pb-0"
   }, /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-3 gap-1 p-1 rounded-[14px] card-surface border border-default w-full sm:w-auto self-stretch sm:self-auto"
   }, [{
@@ -36784,11 +36784,11 @@ Nënshkrimi: _____________________`;
     const compactCaseSelector = /*#__PURE__*/React.createElement("div", {
       className: "relative space-y-1.5"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "p-2 rounded-2xl card-surface border border-default flex items-center justify-between gap-2 shadow-2xs"
+      className: "p-1.5 rounded-2xl card-surface border border-default flex items-center justify-between gap-2 shadow-2xs"
     }, /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => setCasesDirectoryOpen(!casesDirectoryOpen),
-      className: "flex items-center gap-2 flex-1 min-w-0 px-2.5 py-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-all text-left cursor-pointer"
+      className: "flex items-center gap-2 flex-1 min-w-0 px-2 py-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-all text-left cursor-pointer"
     }, /*#__PURE__*/React.createElement("span", {
       className: `text-xs font-bold px-2 py-0.5 rounded-md inline-flex items-center justify-center ${isCurrentSolved ? 'bg-brand-600 text-white' : 'active-surface text-brand-600 dark:text-brand-400'}`
     }, isCurrentSolved ? TaskIcons.Check({ className: "w-3.5 h-3.5" }) : "#" + (safeIdx + 1)), /*#__PURE__*/React.createElement("span", {
@@ -36860,9 +36860,9 @@ Nënshkrimi: _____________________`;
     let casePresentation = null;
     if (activeCase) {
       casePresentation = /*#__PURE__*/React.createElement("div", {
-        className: "card-surface p-4 sm:p-6 rounded-2xl border border-default space-y-4 shadow-2xs"
+        className: "card-surface p-3 sm:p-4 rounded-2xl border border-default space-y-3 shadow-2xs"
       }, /*#__PURE__*/React.createElement("div", {
-        className: "flex items-center justify-between gap-2 border-b border-default pb-3"
+        className: "flex items-center justify-between gap-2 border-b border-default pb-2"
       }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
         className: "text-[10px] font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider"
       }, activeCase.courseTitle || 'Rast Studimor'), /*#__PURE__*/React.createElement("h2", {
@@ -36874,9 +36874,9 @@ Nënshkrimi: _____________________`;
       }, TaskIcons.Check({ className: "w-3 h-3" }), "E Zgjidhur"), activeCase.isProf && /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] px-2 py-0.5 rounded-md input-bg text-secondary border border-default font-semibold"
       }, "Prof."))), /*#__PURE__*/React.createElement("div", {
-        className: "p-4 rounded-xl input-bg border border-default text-xs sm:text-sm text-primary leading-relaxed whitespace-pre-line font-normal"
+        className: "p-3 rounded-xl input-bg border border-default text-xs sm:text-sm text-primary leading-relaxed whitespace-pre-line font-normal"
       }, activeCase.scenario || activeCase.desc || activeCase.content || 'Nuk ka p\u00EBrshkrim.'), /*#__PURE__*/React.createElement("div", {
-        className: "space-y-2.5 pt-1"
+        className: "space-y-2.5"
       }, /*#__PURE__*/React.createElement("div", {
         className: "text-xs font-bold text-primary flex items-center gap-1.5"
       }, TaskIcons.HelpCircle({ className: "w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" }), /*#__PURE__*/React.createElement("span", null, activeCase.question || "Cila \u00EBsht\u00EB diagnoza m\u00EB e sakt\u00EB ose veprimi i duhur?")), /*#__PURE__*/React.createElement("div", {
@@ -36907,7 +36907,7 @@ Nënshkrimi: _____________________`;
           className: "w-6 h-6 rounded-md active-surface border border-default text-[10px] font-bold text-brand-600 dark:text-brand-400 flex items-center justify-center flex-shrink-0"
         }, String.fromCharCode(65 + i)), /*#__PURE__*/React.createElement("span", { className: "flex-1" }, opt));
       }))), caseSolved && /*#__PURE__*/React.createElement("div", {
-        className: "p-4 rounded-xl active-surface/40 border border-brand-500/20 space-y-2.5 anim-fade-up"
+        className: "p-3 rounded-xl active-surface/40 border border-brand-500/20 space-y-2.5 anim-fade-up"
       }, /*#__PURE__*/React.createElement("div", {
         className: "text-[10px] font-bold text-brand-700 dark:text-brand-300 uppercase tracking-wider flex items-center gap-1.5"
       }, TaskIcons.Clipboard({ className: "w-3.5 h-3.5" }), /*#__PURE__*/React.createElement("span", null, caseAns === activeCase.correct ? "Sakt\u00EB \u2014 Rasti u ruajt me sukses" : "Arsyetimi & Shpjegimi Klinik")), /*#__PURE__*/React.createElement("p", {
