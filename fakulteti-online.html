@@ -33950,15 +33950,15 @@ Nënshkrimi: _____________________`;
         }, count ? `Fshi (${count})` : 'Fshi'));
       return typeof ReactDOM !== 'undefined' && ReactDOM.createPortal && document.body ? ReactDOM.createPortal(node, document.body) : node;
     })();
-    return ce("div", { className: `exams-minimal w-full max-w-2xl mx-auto space-y-5 anim-fade-up ${examSelect.on ? 'pb-24' : ''}` },
+    return ce("div", { className: `exams-minimal w-full max-w-2xl mx-auto space-y-3 anim-fade-up ${examSelect.on ? 'pb-24' : ''}` },
       addForm, actionSheet, chooserSheet, importSheet, selectBar,
       next && ce("section", { "data-swipe-ignore": true, className: `${cardCls} px-[18px] py-1.5 overflow-hidden` },
         examDeadlines.map(row)),
 
-      !next && !deadlineDraft.isExamModalOpen && ce("section", { className: `${cardCls} px-5 py-8 text-center` },
+      !next && !deadlineDraft.isExamModalOpen && ce("section", { className: `${cardCls} px-4 py-5 text-center` },
         ce("div", { className: "text-[15px] font-semibold text-primary" }, "Nuk ke provime të shënuara"),
         ce("p", { className: "text-[13px] text-tertiary mt-1" }, "Shto lëndën dhe datën, e ne të tregojmë sa ditë të kanë mbetur."),
-        ce("button", { type: "button", onClick: () => setExamAddMenu(true), className: "mt-4 h-10 px-5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold cursor-pointer" }, "Shto provimin")),
+        ce("button", { type: "button", onClick: () => setExamAddMenu(true), className: "mt-3 h-10 px-5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold cursor-pointer" }, "Shto provimin")),
       ce("section", { className: "space-y-3" },
         ce("div", { className: "grid grid-cols-2 gap-2.5" },
           tools.map(tool => {
@@ -33966,7 +33966,7 @@ Nënshkrimi: _____________________`;
               key: tool.id,
               type: "button",
               onClick: () => setView(tool.id === 'calc' ? 'grade-calculator' : 'archive-exam'),
-              className: 'card-surface border border-default rounded-2xl p-3.5 text-left flex flex-col gap-3 cursor-pointer'
+              className: 'card-surface border border-default rounded-2xl p-3 text-left flex flex-col gap-2.5 cursor-pointer'
             },
               ce("span", { className: "w-[34px] h-[34px] rounded-[10px] bg-brand-600/10 dark:bg-brand-400/15 text-brand-600 dark:text-brand-300 flex items-center justify-center shrink-0" }, unitUiIcon(tool.icon, "w-[18px] h-[18px]")),
               ce("span", { className: "block" },
@@ -36688,9 +36688,9 @@ Nënshkrimi: _____________________`;
     campusSpots,
     onBack: () => goBackOr('studentservices')
   }) : view === 'grade-calculator' ? renderExamToolPage('calc') : view === 'archive-exam' ? renderExamToolPage('archive') : view === 'articles' ? renderArticlesView() : view === 'housing' ? renderHousingView() : view === 'books' ? renderBooksView() : view === 'scholarship' ? renderScholarshipView() : view === 'studygroups' ? renderStudyGroupsView() : view === 'pastexams' ? renderExamPapersView() : view === 'freerooms' ? renderFreeRoomsView() : view === 'campusguide' ? renderCampusGuideView() : view === 'examclash' ? renderExamClashView() : view === 'urbantraffic' ? renderUrbanTrafficView() : view === 'studentperks' ? renderStudentPerksView() : view === 'seniortips' ? renderSeniorTipsView() : view === 'scholarshiptarget' ? renderScholarshipTargetView() : view === 'career' ? renderCareerView() : view === 'studentrights' ? renderStudentRightsView() : view === 'invisiblecurriculum' ? renderInvisibleCurriculumView() : view === 'student' ? /*#__PURE__*/React.createElement("div", {
-    className: "p-3 sm:p-6 w-full max-w-6xl mx-auto space-y-5 anim-fade-up pb-24 lg:pb-8"
+    className: `p-3 sm:p-6 w-full max-w-6xl mx-auto ${studentTab === 'exams' ? 'space-y-3' : 'space-y-5'} anim-fade-up pb-24 lg:pb-8`
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-col sm:flex-row sm:items-center justify-end gap-3 pb-1"
+    className: `flex flex-col sm:flex-row sm:items-center justify-end gap-3 ${studentTab === 'exams' ? 'pb-0' : 'pb-1'}`
   }, /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-3 gap-1 p-1 rounded-[14px] card-surface border border-default w-full sm:w-auto self-stretch sm:self-auto"
   }, [{
