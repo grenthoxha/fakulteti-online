@@ -116,3 +116,11 @@ Në APK 1.0.12 kujtesat ruhen në një radhë të veçantë me logon e app-it dh
 Poshtë videos gjenden **Përmbledhja**, **Transkripti** dhe **Shënimet**. Transkripti shfaqet vetëm kur i është shtuar videos; titrat e YouTube mbeten në luajtës. Shënimet ruhen automatikisht, edhe gjatë mbylljes ose kalimit në një video tjetër. Shiritat e app-it qëndrojnë të përdorshëm dhe Back e mbyll videon. Fotot e ruajnë pamjen dhe shfletimin ekzistues. Për embed-et e tjera, si Vimeo/Drive, ruhen kontrollet e ofruesit; vazhdimi automatik sipas minutës mbështetet te YouTube dhe videot direkte.
 
 Ndryshimi shpërndahet nga web-i dhe përdoret edhe nga APK-ja 1.0.12 ekzistuese kur hapet me internet; nuk kërkon çinstalim ose version të ri native. Testet: `node tests/video-learning.cjs`, `node tests/youtube-story-controls.cjs`, `node tests/media-paging.cjs`, `node tests/bottom-navigation.cjs`.
+
+## Video me scroll dhe pamja e dëgjimit
+
+Te videot zgjidh **Mësim**, **Me scroll** ose **Dëgjo**. Pamja merr si referencë prezantimin publik të [Enis Rama në Google Play](https://play.google.com/store/apps/details?id=com.app.enisrama), me ngjyrat dhe lëndët e Fakultetit. Videot e hapura nga rrethet e Kreut nisin me scroll vertikal; biblioteka ofron edhe zgjedhje të drejtpërdrejtë të pamjes. Shfletimi i fotove ruhet. Vetëm videoja e zgjedhur ka një luajtës; kalimi bëhet pasi lëshohet gishti dhe ndalet scroll-i.
+
+**Dëgjo** përdor të njëjtin luajtës të dukshëm të YouTube: play/pauzë, 15 sekonda para/prapa dhe shpejtësitë që ofron videoja. Minuta reale ruhet para kalimit mes pamjeve. Kjo është pamje për dëgjim në plan të parë; nuk nxirret audio, nuk krijohet MP3 dhe nuk premtohet dëgjim me ekran të kyçur. YouTube ndalet kur app-i fshihet ose luajtësi del nga pamja. Për audio të pavarura dhe dëgjim native në prapavijë duhen burime audio të veçanta. [Rregullat e YouTube](https://developers.google.com/youtube/terms/developer-policies).
+
+Testet e scroll-it, kontrolleve reale, izolimit të llogarive dhe mbylljes: `node tests/media-feed.cjs`. Ndryshimi shfaqet edhe në APK-në ekzistuese pas rifreskimit online; nuk ka ndryshim native ose instalim të ri. Prova fizike në telefon mbetet e nevojshme.

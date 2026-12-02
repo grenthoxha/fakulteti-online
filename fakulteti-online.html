@@ -1744,8 +1744,10 @@
   <script src="./assets/pomodoro-planning.js?v=20261127-1"></script>
   <script src="./assets/android-widgets.js?v=2"></script>
   <script src="./assets/notifications.js?v=20261202-2"></script>
-  <link rel="stylesheet" href="./assets/video-learning.css?v=20261202-1">
-  <script src="./assets/video-learning.js?v=20261202-1"></script>
+  <link rel="stylesheet" href="./assets/video-learning.css?v=20261202-2">
+  <link rel="stylesheet" href="./assets/media-feed.css?v=20261202-1">
+  <script src="./assets/video-learning.js?v=20261202-2"></script>
+  <script src="./assets/media-feed.js?v=20261202-1"></script>
   <script src="./assets/local-messages.js?v=2"></script>
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
@@ -14111,6 +14113,7 @@ function AcademyApp({
   const [selectedExplainVideoId, setSelectedExplainVideoId] = useState('');
   const [courseVideoFeedOpen, setCourseVideoFeedOpen] = useState(false);
   const [courseVideoFeedIndex, setCourseVideoFeedIndex] = useState(0);
+  const [courseVideoMode, setCourseVideoMode] = useState('study');
   const [storyFit, setStoryFit] = useState('auto');
   React.useLayoutEffect(() => { if (courseVideoFeedOpen) setStoryFit('auto'); }, [courseVideoFeedOpen, courseVideoFeedIndex]);
   useEffect(() => { if (courseVideoFeedOpen && view !== 'home' && view !== 'videos') setCourseVideoFeedOpen(false); }, [view, courseVideoFeedOpen]);
@@ -20264,10 +20267,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     };
     animation.frame = requestAnimationFrame(animate);
   };
-  const openCourseVideoFeed = (index = 0) => {
+  const openCourseVideoFeed = (index = 0, mode = 'study') => {
     if (window.FakultetiApprovals && !window.FakultetiApprovals.can('articles')) return;
     const safeIndex = Math.max(0, Math.min(index, Math.max(0, courseVideoFeed.length - 1)));
     if (view !== 'videos') setView('videos');
+    setCourseVideoMode(['study','scroll','listen'].includes(mode) ? mode : 'study');
     setCourseVideoFeedIndex(safeIndex);
     setCourseVideoFeedOpen(true);
     setTimeout(() => {
@@ -30012,7 +30016,8 @@ Nënshkrimi: _____________________`;
               key: `story_${vid.id || vIdx}`,
               type: "button",
               onClick: () => {
-                if (vid.kind !== 'article') { openCourseVideoFeed(vIdx); return; }
+                setCourseVideoMode('scroll');
+                if (vid.kind !== 'article') { openCourseVideoFeed(vIdx, 'scroll'); return; }
                 setCourseVideoFeedIndex(vIdx);
                 setCourseVideoFeedOpen(true);
               },
@@ -34986,6 +34991,7 @@ Nënshkrimi: _____________________`;
         videos: learningVideoItems, sourceOf: getTopicVideoSource,
         captionTrack: getYouTubeAlbanianCaptionTrack,
         savedIds: likedVideoIds, onToggleSaved: toggleLikeVideo,
+        mode: courseVideoMode, onModeChange: setCourseVideoMode,
         onOpen: id => setCourseVideoFeedIndex(courseVideoFeed.findIndex(item => item.id === id)),
         onClose: () => setCourseVideoFeedOpen(false)
       }));
@@ -35213,7 +35219,7 @@ Nënshkrimi: _____________________`;
       React.createElement("section", { id: "course-video-hub", className: "w-full max-w-3xl mx-auto" },
         React.createElement(window.FakultetiVideoLearning.Hub, {
           videos: learningVideoItems, sourceOf: getTopicVideoSource,
-          onOpen: id => openCourseVideoFeed(courseVideoFeed.findIndex(item => item.id === id)),
+          onOpen: (id, mode) => openCourseVideoFeed(courseVideoFeed.findIndex(item => item.id === id), mode),
           onAdd: openCourseVideoComposer
         }),
         /* Video Composer Form Modal / Inline */
