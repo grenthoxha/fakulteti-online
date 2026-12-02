@@ -71,8 +71,34 @@ function event(touches=[],other={}){return{touches,cancelable:true,prevented:fal
  nodes(tree).find(n=>n.props['aria-label']==='Ruaj faqen').props.onClick();nodes(tree).find(n=>n.props['aria-label']==='Mbyll librin').props.onClick();nodes(tree).find(n=>n.props['aria-label']==='Pozicioni në libër').props.onChange({target:{value:'12'}});ok(marked===1&&closed===1&&jumpTo===12,'minimal controls address real book operations');ok(!nodes(tree).some(n=>n.props.download||/Shkarko|Zmadho|Zvogëlo/.test(n.props['aria-label']||'')),'book chrome adds no downloads or plus/minus zoom');
  tree=api.BookChrome({title:'Libri',visible:false,page:5,total:20,onJump(){}});ok(nodes(tree).filter(n=>n.props.className?.includes('br-chrome')).every(n=>n.props.hidden)&&text(tree).includes('5 / 20'),'hidden chrome keeps a small page marker');
  const book=mount(env,api.PdfReader,{file:{...valid,id:'book-mode'},storage:first,book:true,title:'Libri im',onClose(){}});tree=book.render();await tick();tree=book.render();ok(nodes(tree).some(n=>n.type===api.BookChrome)&&!nodes(tree).some(n=>n.props.className==='cm-reader-tools'),'literature uses the immersive reader instead of the document toolbar');
- const chrome=nodes(tree).find(n=>n.type===api.BookChrome);chrome.props.onAppearance();tree=book.render();const appearance=nodes(tree).find(n=>n.type===api.BookAppearance);appearance.props.onChange({theme:'sepia',font:24,text:true});tree=book.render();const flow=nodes(tree).find(n=>n.type===api.ContinuousPages);ok(flow.props.textMode&&flow.props.reflowKey===24&&tree.props['data-theme']==='sepia','reflow font and theme apply without replacing the document');
+ const chrome=nodes(tree).find(n=>n.type===api.BookChrome);chrome.props.onAppearance();tree=book.render();const appearance=nodes(tree).find(n=>n.type===api.BookAppearance);appearance.props.onChange({theme:'sepia',font:24,text:true});tree=book.render();const flow=nodes(tree).find(n=>n.type===api.BookPages);ok(flow.props.textMode&&flow.props.reflowKey===24&&tree.props['data-theme']==='sepia','book pages retain reflow font and theme without replacing the document');
  book.close();
+
+ // A large book mounts only the current sheet, then prepaints its two neighbours.
+ const deck=element(),pageViewport=element(),pagePaper=element(),seen=[],zooms=[];
+ deck.scrollTo=({left})=>{deck.scrollLeft=left;};
+ const bookProps={count:1000,start:42,ratio:.75,zoom:1,onZoom:n=>zooms.push(n),onPage:n=>seen.push(n),renderPage:(number,width,onRatio)=>h('book-page-renderer',{number,width,onRatio})};
+ const paged=mount(env,api.BookPages,bookProps,value=>nodes(value).forEach(n=>{if(n.props.ref)n.props.ref.current=n.props.className==='br-page-deck'?deck:n.props.className==='br-page-viewport'?pageViewport:pagePaper;}));
+ tree=paged.render();env.flushFrames();tree=paged.render();
+ ok(nodes(tree).filter(n=>n.props['data-book-page']).length===3&&nodes(tree).filter(n=>n.type==='book-page-renderer').length===1,'a thousand-page book opens with only its active canvas');
+ ok(seen.at(-1)===42&&deck.scrollLeft===375,'book restores its saved page into the middle slot');
+ ok(nodes(tree).find(n=>n.type==='book-page-renderer').props.width<=351,'the whole sheet fits the phone width and available height');
+ env.flushTimers(160);tree=paged.render();ok(nodes(tree).filter(n=>n.type==='book-page-renderer').length===3,'neighbours render after the active page rather than delaying its first paint');
+ tree.props.onTouchStart();deck.scrollLeft=750;tree.props.onScroll();env.flushTimers(120);tree=paged.render();ok(seen.at(-1)===42,'holding a swipe does not commit a page prematurely');
+ tree.props.onTouchEnd({touches:[]});env.flushTimers(120);tree=paged.render();env.flushFrames();tree=paged.render();
+ ok(seen.at(-1)===43&&deck.scrollLeft===375,'a settled forward swipe advances once and rebases without leaving the current sheet');
+ ok(nodes(tree).filter(n=>n.props['data-book-page']).map(n=>n.props['data-book-page']).join(',')==='42,43,44','turning releases the distant page and keeps only neighbours');
+ deck.scrollLeft=0;tree.props.onScroll();env.flushTimers(120);tree=paged.render();env.flushFrames();tree=paged.render();ok(seen.at(-1)===42,'a backward swipe returns to the previous book page');
+ let prevented=false;tree.props.onKeyDown({key:'ArrowRight',target:{tagName:'DIV'},preventDefault(){prevented=true;},stopPropagation(){}});tree.props.onScroll();env.flushTimers(120);tree=paged.render();env.flushFrames();tree=paged.render();ok(prevented&&seen.at(-1)===43,'keyboard page turns use the same snap slots');
+ bookProps.zoom=2;tree=paged.render();deck.scrollLeft=750;tree.props.onScroll();env.flushTimers(120);tree=paged.render();ok(seen.at(-1)===43&&deck.style.overflowX==='hidden','a zoomed page pans without accidentally turning the book');
+ bookProps.zoom=1;bookProps.start=1000;bookProps.jumpToken=1;tree=paged.render();env.flushFrames();tree=paged.render();ok(seen.at(-1)===1000&&nodes(tree).filter(n=>n.props['data-book-page']).length===2,'jumping to the last page clamps the window at the book boundary');
+ deck.clientWidth=844;deck.clientHeight=300;env.events.get('resize')();tree=paged.render();env.flushFrames();tree=paged.render();ok(seen.at(-1)===1000&&nodes(tree).find(n=>n.type==='book-page-renderer'&&n.props.number===1000).props.width<=132,'landscape keeps the same page and fits its height');
+ paged.close();ok(pageViewport.listeners.size===0,'closing the book cleans up zoom listeners');
+
+ const smoothNode=element(),smoothPaper=element(),smoothCommits=[],smoothLock=[],smoothCleanup=api.bindZoom(smoothNode,smoothPaper,n=>smoothCommits.push(n),1,{min:1,batch:true,onGesture:n=>smoothLock.push(n)});
+ smoothNode.listeners.get('touchstart')(event([finger(50,100),finger(150,100)]));smoothNode.listeners.get('touchmove')(event([finger(0,100),finger(200,100)]));smoothNode.listeners.get('touchmove')(event([finger(-50,100),finger(250,100)]));
+ ok(!smoothPaper.style.values['--cm-zoom']&&smoothLock[0]===true,'book pinch locks paging and batches movement until the next animation frame');env.flushFrames();ok(smoothPaper.style.values['--cm-zoom']==='3'&&!smoothCommits.length,'one animation frame uses the latest finger distance without rerendering the PDF');
+ smoothNode.listeners.get('touchmove')(event([finger(70,100),finger(130,100)]));smoothNode.listeners.get('touchend')(event());ok(smoothCommits.at(-1)===1&&smoothLock.at(-1)===false,'releasing fingers flushes the final zoom and never shrinks below fitted size');smoothCleanup();env.flushFrames();ok(smoothNode.listeners.size===0,'batched pinch cancels all pending work on close');
 
 
  const legacyNode=element(),legacyContent=element(),legacyCommits=[],legacyCleanup=api.bindRenderedZoom(legacyNode,legacyContent,n=>legacyCommits.push(n),2);

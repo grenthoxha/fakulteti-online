@@ -1,4 +1,15 @@
 .cm-reader{display:flex;flex-direction:column;min-width:0;min-height:0;flex:1;width:100%;height:100%}
+.br-page-deck{position:relative;display:flex;flex:1;min-width:0;min-height:0;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;overflow-anchor:none;touch-action:pan-x pan-y;background:var(--br-paper,#fff);-webkit-overflow-scrolling:touch}
+.br-page-deck::-webkit-scrollbar,.br-page-viewport::-webkit-scrollbar{display:none}
+.br-page-slot{position:relative;flex:0 0 100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;isolation:isolate;background:var(--br-paper,#fff)}
+.br-page-slot:after{content:"";position:absolute;inset:0 auto 0 0;width:14px;background:linear-gradient(90deg,#0000000c,transparent);pointer-events:none}
+.br-page-viewport{display:flex;position:relative;width:100%;height:100%;box-sizing:border-box;padding:64px 12px 60px;overflow:auto;overscroll-behavior-x:auto;overscroll-behavior-y:contain;overflow-anchor:none;scrollbar-width:none;touch-action:pan-x pan-y}
+.br-page-paper{position:relative;flex:none;width:calc(var(--br-fit)*var(--cm-zoom,1));max-width:none;margin:auto;overflow:hidden;background:var(--br-paper,#fff);transform-origin:0 0}
+.br-page-paper.is-text{min-height:140px;overflow:visible}
+.br-page-paper.is-text>.cm-pdf-paper{position:relative;inset:auto;min-height:140px}
+.br-reader .br-page-paper .cm-reading-text{max-width:none;padding:20px 16px;font-size:calc(var(--br-font,18px)*var(--cm-zoom,1))}
+.br-page-deck:focus-visible,.br-page-viewport:focus-visible{outline:2px solid #5b8fd0;outline-offset:-3px}
+.ubk-reader-shell [data-book-layout][data-book-paged=true]{padding:0;overflow:hidden}
 .cm-reader-tools{display:flex;align-items:center;gap:2px;flex:none;min-height:46px;padding:3px 8px;border-bottom:1px solid var(--line);background:var(--surface);overflow-x:auto;scrollbar-width:none}
 .cm-reader-tools button,.cm-data-paging button{display:grid;place-items:center;flex-shrink:0;min-width:36px;height:38px;border-radius:8px;font-size:20px;color:var(--ink)}
 .cm-reader-tools button:last-child{font-size:15px;font-weight:600}

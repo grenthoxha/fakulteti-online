@@ -1722,7 +1722,7 @@
 
   </style>
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261202-1">
-  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261202-1">
+  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-1">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
   <link rel="stylesheet" href="./assets/course-interior.css?v=20261202-1">
 </head>
@@ -1756,7 +1756,7 @@
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
-  <script src="./assets/course-material-reader.js?v=20261202-1"></script>
+  <script src="./assets/course-material-reader.js?v=20261203-1"></script>
   <script src="./assets/course-materials.js?v=20261202-2"></script>
   <script src="./assets/course-learning-path.js?v=20261125-4"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
@@ -7007,7 +7007,7 @@ const UNIT_BOOK_CSS = `
 .ubk-text ::selection{background:rgba(79,91,213,.4)}
 .ubk-text .endOfContent{display:none}
 `;
-const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights }) => {
+const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights, onRatio }) => {
   const h = React.createElement;
   const canvasRef = useRef(null);
   const textRef = useRef(null);
@@ -7019,9 +7019,10 @@ const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights }) => {
       if (off) return;
       const view = page.getViewport({ scale: 1 });
       setBase({ w: view.width, h: view.height });
+      onRatio?.(pageNum, view.width / view.height);
     }).catch(() => {});
     return () => { off = true; };
-  }, [pdf, pageNum]);
+  }, [pdf, pageNum, onRatio]);
   const scale = base && boxW > 0 && boxH > 0 ? Math.max(0.1, Math.min(boxW / base.w, boxH / base.h)) * zoom : 0;
   useEffect(() => {
     if (!base || !scale) return undefined;
@@ -7034,7 +7035,7 @@ const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights }) => {
         if (cancelled) return;
         const viewport = page.getViewport({ scale });
         let ratio = Math.min(window.devicePixelRatio || 1, 2);
-        if (viewport.width * viewport.height * ratio * ratio > 16e6) ratio = Math.sqrt(16e6 / (viewport.width * viewport.height));
+        if (viewport.width * viewport.height * ratio * ratio > 3500000) ratio = Math.sqrt(3500000 / (viewport.width * viewport.height));
         const shadow = document.createElement('canvas');
         shadow.width = Math.max(1, Math.floor(viewport.width * ratio));
         shadow.height = Math.max(1, Math.floor(viewport.height * ratio));
@@ -7135,7 +7136,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const [readingPreferences, setReadingPreferences] = useState(() => bookReading.bookPreferences(unitStorage));
   bookReading.useReaderNavigation(true, onClose);
   const [layout, setLayout] = useState(() => {
-    try { const value = unitStorage.getItem('u_book_layout'); return ['auto','page','spread','scroll'].includes(value) ? value : 'scroll'; } catch { return 'scroll'; }
+    try { const value = unitStorage.getItem('u_book_layout'); return ['auto','page','spread'].includes(value) ? value : 'page'; } catch { return 'page'; }
   });
   const changeLayout = value => { setLayout(value); setSel(null); try { unitStorage.setItem('u_book_layout', value); } catch {} };
   const continuous = layout === 'scroll';
@@ -7157,9 +7158,10 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   }, []);
   useEffect(() => {
     const node = stageRef.current, content = node?.firstElementChild;
+    if (!continuous && !unitBookPagination(layout, vw, numPages, page).spread) return;
     if (status !== 'ready' || !node || !content) return;
     return bookReading.bindRenderedZoom(node, content, value => setZoom(value), zoom);
-  }, [status, layout, zoom]);
+  }, [status, layout, zoom, vw, numPages]);
   useEffect(() => {
     if (!controls || panel || sel || status !== 'ready') return;
     const timer = setTimeout(() => { if (!document.activeElement?.closest?.('.br-chrome')) setControls(false); }, 5000);
@@ -7224,7 +7226,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const norm = target => unitBookPagination(layout, vw, numPages, target).anchor;
   const goTo = target => {
     const nextPage = norm(Number(target) || 1);
-    setPage(nextPage); setSel(null);
+    setPage(nextPage); setSel(null); setZoom(1);
     if (continuous) stageRef.current?.querySelector(`[data-scroll-page="${nextPage}"]`)?.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
   useEffect(() => {
@@ -7249,6 +7251,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
 
   useEffect(() => {
     const onKey = event => {
+      if (event.defaultPrevented) return;
       if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) && event.target.type !== 'range') return;
       if (event.key === 'Escape') { if (panel) setPanel(null); else onClose(); }
       else if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); next(); }
@@ -7457,13 +7460,15 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   else if (continuous && stage.w <= 24) stageContent = h('div', { className: 'm-auto text-[14px] text-tertiary' }, 'Duke hapur librin…');
   else if (continuous) stageContent = h('div', { className: 'flex flex-col items-center gap-3 mx-auto', style: { padding: 12, minWidth: '100%' } },
     Array.from({ length: numPages }, (_, i) => h(UnitBookScrollPage, { key: i + 1, pdf: pdfDoc, pageNum: i + 1, width: Math.max(1, Math.min(stage.w - 24, 900)), zoom, highlights, rootRef: stageRef, onVisible: num => setPage(num) })));
+  else if (!spread) stageContent = h(bookReading.BookPages, { count: numPages, start: page, zoom, onZoom: setZoom, onPage: setPage,
+    renderPage: (number, width, onRatio) => h(UnitBookPage, { key: number, pdf: pdfDoc, pageNum: number, boxW: width, boxH: width * 20, zoom: 1, highlights, onRatio }) });
   else stageContent = h('div', { className: 'm-auto flex items-center justify-center', style: { gap: 2, padding: spread ? '20px 36px' : '12px' } },
     shown.map(num => h(UnitBookPage, { key: num, pdf: pdfDoc, pageNum: num, boxW, boxH, zoom, highlights })));
 
   return ReactDOM.createPortal(h('div', { className: 'br-reader ubk-reader-shell fixed inset-0 z-[70] flex flex-col', 'data-book-reader': true, 'data-theme': readingPreferences.theme, role: 'dialog', 'aria-label': `Libri: ${title}` },
     topBar,
     h('div', { className: 'br-personal-stage relative flex-1 min-h-0' },
-      h('div', { ref: stageRef, 'data-book-layout': layout, tabIndex: 0, onFocus: () => setControls(true), className: 'absolute inset-0 overflow-auto flex', style: { touchAction: zoom > 1 ? 'auto' : 'pan-y', overscrollBehavior: 'contain' } }, stageContent),
+      h('div', { ref: stageRef, 'data-book-layout': layout, 'data-book-paged': !continuous && !spread, tabIndex: 0, onFocus: () => setControls(true), className: 'absolute inset-0 overflow-auto flex', style: { touchAction: !continuous && !spread ? 'pan-x pan-y' : zoom > 1 ? 'auto' : 'pan-y', overscrollBehavior: 'contain' } }, stageContent),
       spread && status === 'ready' && shown[0] > 1 ? h('button', { type: 'button', onClick: prev, 'aria-label': 'Faqja e mëparshme', className: 'absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 dark:bg-slate-700/90 shadow-lg flex items-center justify-center text-primary cursor-pointer' }, icon(ic.left, 'w-5 h-5')) : null,
       spread && status === 'ready' && shown[shown.length - 1] < numPages ? h('button', { type: 'button', onClick: next, 'aria-label': 'Faqja tjetër', className: 'absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 dark:bg-slate-700/90 shadow-lg flex items-center justify-center text-primary cursor-pointer' }, icon(ic.right, 'w-5 h-5')) : null),
     bottomBar,
