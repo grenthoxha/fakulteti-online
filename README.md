@@ -2,7 +2,7 @@
 
 ## Instalo në Android
 
-### [⬇️ Shkarko Fakulteti — APK 1.0.11](https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.11-android-preview/Fakulteti-Online.apk)
+### [⬇️ Shkarko Fakulteti — APK 1.0.12](https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.12-android-preview/Fakulteti-Online.apk)
 
 Lidhja më sipër shkarkon direkt APK-në, pa kërkuar te dosjet e projektit.
 
@@ -10,17 +10,17 @@ Lidhja më sipër shkarkon direkt APK-në, pa kërkuar te dosjet e projektit.
 2. Nëse e ke app-in, instaloje si **përditësim**, pa e çinstaluar. Të dhënat lokale ruhen.
 3. Për widget-et: **Profili → ⚙️ Cilësimet → Widget-et e telefonit**.
 
-[Hape app-in në shfletues](https://grenthoxha.github.io/fakulteti-online/) · [Detajet e APK-së dhe versionit](https://github.com/grenthoxha/fakulteti-online/releases/tag/v1.0.11-android-preview)
+[Hape app-in në shfletues](https://grenthoxha.github.io/fakulteti-online/) · [Detajet e APK-së dhe versionit](https://github.com/grenthoxha/fakulteti-online/releases/tag/v1.0.12-android-preview)
 
 ## Njoftimet për përdoruesit
 
-APK 1.0.11 u ofron njoftime edhe përdoruesve të rinj, që gjatë pritjes për aprovim. Zgjidh **Lejo njoftimet** në telefon. Kur aprovohet llogaria dhe caktohet drejtimi/viti, njoftimi hap llogarinë tënde. Secili merr vetëm përditësimet dhe kujtesat që i përkasin vet. Kontrolli i gjendjes së llogarisë bëhet rreth çdo 15 minuta, sipas kufizimeve të Android-it; provimet, orari dhe detyrat ndjekin kujtesat personale të ruajtura. Pomodoro ka njoftimet aktive si parazgjedhje për konfigurimet e reja; zgjedhjet ekzistuese ruhen.
+APK 1.0.12 u ofron njoftime edhe përdoruesve të rinj, që gjatë pritjes për aprovim. Zgjidh **Lejo njoftimet** në telefon. Kur aprovohet llogaria dhe caktohet drejtimi/viti, njoftimi hap llogarinë tënde. Secili merr vetëm përditësimet dhe kujtesat që i përkasin vet. Kontrolli i gjendjes së llogarisë bëhet rreth çdo 15 minuta, sipas kufizimeve të Android-it; provimet, orari dhe detyrat ndjekin kujtesat personale të ruajtura. Pomodoro ka njoftimet aktive si parazgjedhje për konfigurimet e reja; zgjedhjet ekzistuese ruhen.
 
 Te **Cilësimet e njoftimeve** mund t'i kontrollosh kujtesat dhe **Përditësimet e llogarisë**. Dalja nga llogaria ndal njoftimet e asaj pajisjeje. Në browser njoftimet kontrollohen vetëm ndërsa app-i është i hapur; për prapavijë përdor APK-në Android.
 
 ## Njoftimet për aprovim
 
-Në APK 1.0.11 administratori i verifikuar mund të marrë njoftime për kërkesat e reja për qasje. Hape **Profili → Cilësimet → Aprovimet dhe qasja → Njoftimet në telefon** dhe lejo njoftimet. Kontrolli bëhet rreth çdo 15 minuta edhe kur APK-ja është e mbyllur; Android mund ta vonojë për baterinë ose internetin. Prekja e njoftimit hap aprovimet. Dalja nga llogaria i ndal njoftimet. Nuk kërkohet Firebase.
+Në APK 1.0.12 administratori i verifikuar mund të marrë njoftime për kërkesat e reja për qasje. Hape **Profili → Cilësimet → Aprovimet dhe qasja → Njoftimet në telefon** dhe lejo njoftimet. Kontrolli bëhet rreth çdo 15 minuta edhe kur APK-ja është e mbyllur; Android mund ta vonojë për baterinë ose internetin. Prekja e njoftimit hap aprovimet. Dalja nga llogaria i ndal njoftimet. Nuk kërkohet Firebase.
 
 ## Përdorimi në telefon
 
@@ -36,7 +36,7 @@ Llogaritë, profilet dhe aprovimet ruhen në Cloudflare D1. Emaili është unik;
 
 Kodi i rikuperimit ruhet nga përdoruesi; dërgimi i emailit për verifikim/rikuperim nuk është konfiguruar. Detajet teknike dhe kufijtë: [databaza dhe llogaritë](server/account-approvals/README.md).
 
-APK-ja 1.0.11 më sipër ngarkon app-in e përditësuar nga GitHub Pages. Ndryshimet e databazës merren pas rihapjes; nuk kërkohet instalim i pastër.
+APK-ja 1.0.12 më sipër ngarkon app-in e përditësuar nga GitHub Pages. Ndryshimet e databazës merren pas rihapjes; nuk kërkohet instalim i pastër.
 
 ## Mesazhet lokale
 
@@ -50,7 +50,7 @@ Grupet, kontaktet, fotot, bisedat dhe draftet ruhen në IndexedDB, veçmas për 
 
 ## Kujtesat në telefon
 
-Për provime, afate, orar dhe detyra instalo **APK 1.0.11** si përditësim mbi versionin ekzistues. Hape zilen → **Cilësimet e njoftimeve → Lejo njoftimet**. Kujtesat janë aktive si zgjedhje fillestare; ndalimi ose kategoritë që i ke ndryshuar vetë ruhen. Zgjidh kategoritë që dëshiron; për kohë më të saktë lejo edhe **Alarmet dhe kujtesat**. Pomodoro ka çelësin e vet të njoftimeve te cilësimet e kohëmatësit.
+Për provime, afate, orar dhe detyra instalo **APK 1.0.12** si përditësim mbi versionin ekzistues. Hape zilen → **Cilësimet e njoftimeve → Lejo njoftimet**. Kujtesat janë aktive si zgjedhje fillestare; ndalimi ose kategoritë që i ke ndryshuar vetë ruhen. Zgjidh kategoritë që dëshiron; për kohë më të saktë lejo edhe **Alarmet dhe kujtesat**. Pomodoro ka çelësin e vet të njoftimeve te cilësimet e kohëmatësit.
 
 Kujtesat ruhen në telefon dhe mund të shfaqen kur APK-ja është në prapavijë. Provimet njoftohen një ditë dhe një orë përpara; orari pa orë të provimit përdor kujtesë në 09:00. Orari dhe detyrat e përsëritura rifreskohen për 14 ditët e ardhshme kur e hap app-in. Në browser kujtesat kontrollohen ndërsa faqja është e hapur; push nga serveri dhe mesazhe online nuk janë aktivizuar.
 
@@ -102,3 +102,9 @@ Kontrollet: `node tests/course-materials.cjs`, `node tests/course-material-reade
 Lista ndjek [programin e akredituar 2026–2029 të UP-së](https://uni-pr.edu/en/programs/fakulteti-filozofik/psikologji), kontrolluar më 24 nëntor 2026. Të 34 lëndët, semestrat dhe ECTS dokumentohen te `assets/psychology-programme-2026.json`. Lëndët e përbashkëta me programin e mëparshëm ruajnë ID-në, materialet dhe progresin; ndryshimi i semestrit nuk transferon materialin te lënda tjetër që zë pozicionin e vjetër. Katër lëndët e reja nuk trashëgojnë përmbajtje nga një lëndë tjetër. Katalogu ruan gjithashtu origjinalet e lëndëve që nuk janë më në program; ato mbeten në paketat Releases.
 
 Për llogaritë ekzistuese, lista e zgjedhur ruhet dhe vetëm lëndët e reja obligative shtohen një herë. Nuk fshihen shënimet, progresi apo referencat e vjetra të ruajtura. Kontrolli: `node tests/psychology-programme.cjs`.
+
+## Njoftimet e zgjedhura te Sallat e Lira
+
+Vetëm administratori i verifikuar shikon **Sallat e Lira → Njoftimet e orarit**. Zgjidh lëndët ose profesorët, ose përputhjen e të dyve, dhe kohën para fillimit (15 minuta si parazgjedhje). Kërkimi dhe zgjedhjet këtu nuk ndryshojnë filtrat e sallave. Kryetarët dhe përdoruesit e tjerë nuk e kanë këtë mundësi. Prekja e njoftimit hap Sallat e Lira.
+
+Në APK 1.0.12 kujtesat ruhen në një radhë të veçantë me logon e app-it dhe ndjekin lejen e njoftimeve të Android-it. Orari dhe rezervimet e datuara përditësohen kur hapet app-i; hape pas ndryshimeve të orarit. Pa lejen e alarmit të saktë Android mund ta vonojë njoftimin. Njoftimet varen edhe nga verifikimi periodik online i administratorit; pas 8 orësh pa verifikim ndalen deri në rilidhje. Dalja, heqja e rolit ose çaktivizimi i njoftimeve të administratorit i ndal. Në browser kontrollohen vetëm sa app-i është i hapur. Zgjedhjet ruhen për llogarinë në këtë pajisje.

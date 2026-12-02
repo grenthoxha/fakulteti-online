@@ -1734,14 +1734,16 @@
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=13"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
-  <script src="./assets/account-approvals.js?v=20261202-1"></script>
-  <script src="./assets/admin-alerts.js?v=20261128-1"></script>
-  <script src="./assets/account-alerts.js?v=20261202-1"></script>
+  <script src="./assets/account-approvals.js?v=20261202-2"></script>
+  <script src="./assets/admin-alerts.js?v=20261202-1"></script>
+  <script src="./assets/account-alerts.js?v=20261202-2"></script>
+  <link rel="stylesheet" href="./assets/room-watch.css?v=20261202-1">
+  <script src="./assets/room-watch.js?v=20261202-1"></script>
   <script src="./assets/cloud-account-ui.js?v=1"></script>
   <script src="./assets/pomodoro-core.js?v=1"></script>
   <script src="./assets/pomodoro-planning.js?v=20261127-1"></script>
   <script src="./assets/android-widgets.js?v=2"></script>
-  <script src="./assets/notifications.js?v=20261202-1"></script>
+  <script src="./assets/notifications.js?v=20261202-2"></script>
   <script src="./assets/local-messages.js?v=2"></script>
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
@@ -10926,6 +10928,8 @@ function FilozofikuFreeRoomsPage({ onBack, initialStatusFilter = 'all', compactM
       }, 'Ora aktuale (' + liveInfo.currentClockLabel + ')')
     ),
 
+    window.FakultetiApprovals?.isAdmin() === true && window.FakultetiRoomWatch && h(window.FakultetiRoomWatch.Settings, { data }),
+
     /* Controls Bar */
     h('section', { className: 'card-surface rounded-2xl border border-default p-3.5 sm:p-4 space-y-3', style: { marginTop: 8 } },
 
@@ -11278,7 +11282,7 @@ const getInitialScheduleProgram = (fullName, branchId, yearId, explicitFaculty =
 const getInitialAcademyView = (role, fullName, branchId) => role === 'instructor' ? 'instructor' : prefersFreeRoomsHome(fullName) && (!branchId || getStudentFacultyContext(branchId).hasFreeRooms) ? 'freerooms' : prefersSocialWorkSchedule(fullName) ? 'week' : 'home';
 
 const UNIT_INSTALL_URL = 'https://grenthoxha.github.io/fakulteti-online/?install=1';
-const UNIT_ANDROID_APK = Object.freeze({ version: '1.0.11', url: 'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.11-android-preview/Fakulteti-Online.apk' });
+const UNIT_ANDROID_APK = Object.freeze({ version: '1.0.12', url: 'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.12-android-preview/Fakulteti-Online.apk' });
 const getUnitInstallContext = (nav = navigator) => {
   const ua = String(nav.userAgent || '');
   const ios = /iPhone|iPad|iPod/i.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
@@ -33115,7 +33119,7 @@ Nënshkrimi: _____________________`;
       setNotificationPreviewOpen(false);
       setCourseVideoFeedOpen(false);setSearchOpen(false);setGroupMessagesOpen(false);
       if (item) { current.markNotificationsRead([item.id]); item.action(); }
-      else if(String(event.detail).startsWith('reminder:')) {setNotificationCenterOpen(false);const kind=String(event.detail).split(':')[1];setView(kind==='schedule'?'week':(kind==='routine'||kind==='pomodoro')?'home':'student');if(kind==='exam'||kind==='deadline')setStudentTab('exams');if(kind==='pomodoro')setPomoOpen(true);}
+      else if(String(event.detail).startsWith('reminder:')) {setNotificationCenterOpen(false);const kind=String(event.detail).split(':')[1];setView(kind==='roomwatch'?'freerooms':kind==='schedule'?'week':(kind==='routine'||kind==='pomodoro')?'home':'student');if(kind==='exam'||kind==='deadline')setStudentTab('exams');if(kind==='pomodoro')setPomoOpen(true);}
       else { setNotificationSettingsOpen(false); setNotificationTab('unread'); setNotificationCenterOpen(true); }
     };
     window.addEventListener('fakulteti:notification-open', open);
@@ -38713,6 +38717,7 @@ function BujarRoomsApp({ studentName, onOpenApp, uiLanguage }) {
   const [roomsHomeRevision, setRoomsHomeRevision] = useState(0);
   const openRoomsHome = () => { setRoomsHomeRevision(value => value + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   useEffect(() => bindBujarRoomsResume(document, window, options => FilozofikuDailyStore.refresh(options)), []);
+  useEffect(() => { const open = event => { if (window.FakultetiApprovals?.isAdmin() && String(event.detail).startsWith('reminder:roomwatch:')) openRoomsHome(); }; window.addEventListener('fakulteti:notification-open', open); return () => window.removeEventListener('fakulteti:notification-open', open); }, []);
   window.FakultetiWidgets.useBridge({
     scope: window.FakultetiLocalAccounts.current() ? window.FakultetiLocalAccounts.databaseName('widgets') : '',
     allow: { schedule: false, rooms: window.FakultetiApprovals?.can('rooms') === true, pomodoro: false },
@@ -38734,6 +38739,12 @@ function BujarRoomsApp({ studentName, onOpenApp, uiLanguage }) {
     /(?:^\?|&)install=1(?:&|$)/.test(window.location.search) && h(UnitInstallButton, { variant: 'banner', uiLanguage, className: 'mx-4 mt-3' }),
     h('main', { className: 'min-w-0' }, h(FilozofikuFreeRoomsPage, { key: roomsHomeRevision, onBack: onOpenApp, initialStatusFilter: 'free', compactMode: true })));
 }
+
+window.FakultetiRoomWatchSource = {
+  getData: () => FilozofikuDailyStore.getData(), getEvents: getFilozofikuRoomEvents,
+  subscribe: listener => FilozofikuDailyStore.subscribe(listener),
+  ensureWeek: day => FilozofikuDailyStore.ensureWeek(day)
+};
 
 /* ──────── ROOT ──────── */
 function App() {

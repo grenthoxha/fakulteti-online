@@ -1,0 +1,31 @@
+.room-watch-settings{margin-top:8px;border:1px solid var(--border-color,#dbe4f2);border-radius:16px;background:var(--card-bg,#fff);color:var(--text-primary,#13213b);font-size:13px}
+.dark .room-watch-settings{background:#111b2b;border-color:#2b3b51;color:#e6edf8}
+.room-watch-settings summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;cursor:pointer;font-weight:600;list-style:none}
+.room-watch-settings summary::-webkit-details-marker{display:none}
+.room-watch-settings summary:after{content:'⌄';font-size:17px;color:#69809d}
+.room-watch-settings[open] summary:after{transform:rotate(180deg)}
+.room-watch-settings summary small{margin-left:auto;font-size:11px;font-weight:400;color:#70829b;text-align:right}
+.room-watch-body{padding:0 14px 14px;display:grid;gap:12px}
+.room-watch-body p,.room-watch-body>small{margin:0;color:#70829b;line-height:1.55}
+.room-watch-body>small{font-size:11px}
+.room-watch-switch{display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border-color,#dbe4f2);font-weight:600}
+.room-watch-settings input[type=checkbox]{width:17px;height:17px;flex-shrink:0;accent-color:#1859b5;cursor:pointer}
+.room-watch-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.room-watch-fields label{display:grid;gap:5px;font-size:11px;color:#70829b;min-width:0}
+.room-watch-settings select,.room-watch-settings input[type=search]{width:100%;min-width:0;background:var(--input-bg,#f5f7fb);color:inherit;border:1px solid var(--border-color,#dbe4f2);border-radius:10px;padding:10px;font:inherit;outline-offset:2px}
+.dark .room-watch-settings select,.dark .room-watch-settings input[type=search]{background:#172338;border-color:#32425b;color:#e6edf8}
+.room-watch-tabs{display:flex;gap:6px;padding:3px;border-radius:11px;background:#edf3fb}
+.dark .room-watch-tabs{background:#172338}
+.room-watch-tabs button{flex:1;background:transparent;border:0;border-radius:8px;padding:9px 4px;color:#70829b;font:inherit;cursor:pointer}
+.room-watch-tabs button[aria-pressed=true]{background:#fff;color:#1859b5;box-shadow:0 1px 4px #152c4f12}
+.dark .room-watch-tabs button[aria-pressed=true]{background:#253957;color:#a9cdff}
+.room-watch-options{max-height:240px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--border-color,#dbe4f2);border-radius:12px}
+.room-watch-options label{display:flex;align-items:center;gap:10px;padding:11px;cursor:pointer;line-height:1.4}
+.room-watch-options label+label{border-top:1px solid var(--border-color,#dbe4f2)}
+.room-watch-options label:has(input:checked){background:#1859b50c}
+.room-watch-options p{padding:14px}
+.room-watch-selected{display:flex;gap:6px;flex-wrap:wrap}
+.room-watch-selected button{border:0;border-radius:8px;background:#1859b512;color:#1859b5;font:inherit;font-size:11px;padding:7px 9px;cursor:pointer;text-align:left}
+.dark .room-watch-selected button{background:#203958;color:#a9cdff}
+.room-watch-allow{border:0;border-radius:10px;background:#1859b5;color:#fff;text-align:center;font:inherit;font-weight:600;padding:10px 14px;cursor:pointer;text-decoration:none}
+@media(max-width:380px){.room-watch-fields{grid-template-columns:1fr}.room-watch-settings summary{gap:6px}.room-watch-settings summary small{max-width:104px}}

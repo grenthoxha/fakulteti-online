@@ -1,6 +1,6 @@
 # Fakulteti Android wrapper
 
-Version: 1.0.11-preview (versionCode 12). Package: io.github.grenthoxha.fakultetionline.
+Version: 1.0.12-preview (versionCode 13). Package: io.github.grenthoxha.fakultetionline.
 
 The APK loads the published GitHub Pages app. An upgrade refreshes WebView resources once, without clearing local accounts or Web Storage. YouTube uses its own controls; fullscreen opens through WebChromeClient and returns with Back. Rotation keeps the current player.
 
@@ -45,7 +45,7 @@ Run these checks from the full repository checkout. The widget test exercises pr
 
 Every registered account, including one still awaiting approval, can enable notifications from the waiting screen. A separate read-only device credential checks only that user's approval/readiness status about every 15 minutes. Approval, assigned academic context becoming ready, rejection and suspension generate a private notification with the app logo; unchanged states and token renewals do not generate duplicate notices. Tapping refreshes only the matching authenticated account. Logout/account switching clears this job. Password recovery revokes old-device credentials, and a suspended/rejected account has its native study reminders/widgets cleared on the next successful check.
 
-Notification permission is shared by the app, so granting it also enables already-configured personal exam, deadline and task reminders to be scheduled. Academic data remains local. Pomodoro notifications default on for new settings; existing explicit settings, including opt-outs, are preserved. **Cilësimet e njoftimeve → Përditësimet e llogarisë** controls personal account alerts independently of study reminders and administrator requests. Older APKs show the 1.0.11 upgrade link. Browser account notices are checked only while the page is running; there is no server Web Push or Firebase.
+Notification permission is shared by the app, so granting it also enables already-configured personal exam, deadline and task reminders to be scheduled. Academic data remains local. Pomodoro notifications default on for new settings; existing explicit settings, including opt-outs, are preserved. **Cilësimet e njoftimeve → Përditësimet e llogarisë** controls personal account alerts independently of study reminders and administrator requests. Older APKs show the 1.0.12 upgrade link. Browser account notices are checked only while the page is running; there is no server Web Push or Firebase.
 
 ```sh
 node tests/account-alerts.cjs
@@ -85,3 +85,9 @@ python tests/native-reminders.py
 ```
 
 The JVM reminder test requires JAVA_HOME and the same local org.json jar used by the widget tests. It executes production receiver code with Android doubles. No physical Samsung/iPhone delivery test was performed.
+
+## Njoftimet e zgjedhura te Sallat e Lira
+
+Vetëm administratori i verifikuar shikon **Sallat e Lira → Njoftimet e orarit**. Zgjidh lëndët ose profesorët, ose përputhjen e të dyve, dhe kohën para fillimit (15 minuta si parazgjedhje). Kërkimi dhe zgjedhjet këtu nuk ndryshojnë filtrat e sallave. Kryetarët dhe përdoruesit e tjerë nuk e kanë këtë mundësi. Prekja e njoftimit hap Sallat e Lira.
+
+Në APK 1.0.12 kujtesat ruhen në një radhë të veçantë me logon e app-it dhe ndjekin lejen e njoftimeve të Android-it. Orari dhe rezervimet e datuara përditësohen kur hapet app-i; hape pas ndryshimeve të orarit. Pa lejen e alarmit të saktë Android mund ta vonojë njoftimin. Njoftimet varen edhe nga verifikimi periodik online i administratorit; pas 8 orësh pa verifikim ndalen deri në rilidhje. Dalja, heqja e rolit ose çaktivizimi i njoftimeve të administratorit i ndal. Në browser kontrollohen vetëm sa app-i është i hapur. Zgjedhjet ruhen për llogarinë në këtë pajisje.

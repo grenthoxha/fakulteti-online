@@ -40,14 +40,14 @@ import android.window.OnBackInvokedDispatcher;
 public final class MainActivity extends Activity {
     private static final Uri APP_ORIGIN = Uri.parse("https://grenthoxha.github.io");
     private static final String APP_PATH = "/fakulteti-online/";
-    private static final int WEB_REVISION = 12;
+    private static final int WEB_REVISION = 13;
     private static final int ADMIN_ALERT_PERMISSION = 809;
     private static final int ACCOUNT_ALERT_PERMISSION = 810;
     private String pendingApprovalScope;
     private String approvalBridgeScope;
     private String pendingAccountScope;
     private String accountBridgeScope;
-    private static final String START_URL = APP_ORIGIN + APP_PATH + "?source=homescreen&app=1.0.11";
+    private static final String START_URL = APP_ORIGIN + APP_PATH + "?source=homescreen&app=1.0.12";
     private static final int FILE_PICKER = 1;
     private static final int NOTIFICATION_PERMISSION = 2;
     private static final int REPEAT_NOTIFICATION_PERMISSION = 3;
@@ -91,6 +91,8 @@ public final class MainActivity extends Activity {
                 try { window.dispatchEvent(new CustomEvent('fakulteti:account-alerts-state', { detail: JSON.parse(event.data.slice(21)) })); } catch {}
               } else if (typeof event.data === 'string' && event.data.startsWith('account-alerts-open:')) {
                 window.dispatchEvent(new CustomEvent('fakulteti:account-alerts-open', { detail: event.data.slice(20) }));
+              } else if (typeof event.data === 'string' && event.data.startsWith('room-watch-state:')) {
+                try { window.dispatchEvent(new CustomEvent('fakulteti:room-watch-state', { detail: JSON.parse(event.data.slice(17)) })); } catch {}
               } else if (event.data === 'widget-sync') {
                 window.dispatchEvent(new Event('fakulteti:widget-sync'));
               } else if (typeof event.data === 'string' && event.data.startsWith('widget-command:')) {
@@ -107,6 +109,7 @@ public final class MainActivity extends Activity {
               scheduledRemindersSupported: true,
               adminApprovalsSupported: true,
               accountAlertsSupported: true,
+              roomWatchSupported: true,
               widgetsSupported: true,
               pomoNotificationsSupported: true,
               send(command) {
@@ -141,6 +144,7 @@ public final class MainActivity extends Activity {
     private boolean focusLocked;
     private boolean awaitingAlarmSettings;
     private boolean notificationFeedReady;
+    private boolean roomWatchFeedReady;
     private boolean widgetFeedReady;
     private String pendingWidgetTarget, pendingWidgetScope;
     private boolean pendingWidgetRefresh;
@@ -273,6 +277,7 @@ public final class MainActivity extends Activity {
                 pageRevision++;
                 connectingPage = false;
                 notificationFeedReady = false;
+                roomWatchFeedReady = false;
                 widgetFeedReady = false;
                 closePagePort();
             }
@@ -359,6 +364,11 @@ public final class MainActivity extends Activity {
     }
 
     private void handlePageMessage(String message) {
+        if(message.startsWith("room-watch-state:")){RoomWatchReminders.sync(this,message.substring(17));sendRoomWatchState();return;}
+        if(message.equals("room-watch-clear")){RoomWatchReminders.clear(this);roomWatchFeedReady=false;sendRoomWatchState();return;}
+        if(message.equals("room-watch-status")){sendRoomWatchState();return;}
+        if(message.equals("room-watch-ready")){roomWatchFeedReady=true;openPendingNotification();return;}
+        if(message.equals("room-watch-permission")){if(!focusLocked&&hasWindowFocus()){if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestAccountPermission();else if(!RoomWatchReminders.permitted(this))showNotificationSettings();else {RoomWatchReminders.reschedule(this);sendRoomWatchState();}}return;}
         if(message.startsWith("account-alerts-sync:")){AccountStatusAlerts.sync(this,message.substring(20));sendAccountState();return;}
         if(message.equals("account-alerts-clear")){AccountStatusAlerts.clear(this);accountBridgeScope=null;pendingAccountScope=null;sendAccountState();return;}
         if(message.equals("account-alerts-state")){sendAccountState();return;}
@@ -499,8 +509,10 @@ public final class MainActivity extends Activity {
     }
 
     private void openPendingNotification() {
-        if (!notificationFeedReady || pagePort == null || focusLocked || pendingNotificationId == null) return;
-        if (DemoNotifications.scope(this).equals(pendingNotificationScope) || ScheduledReminders.scope(this).equals(pendingNotificationScope)) {
+        if (pagePort == null || focusLocked || pendingNotificationId == null) return;
+        boolean roomTap = pendingNotificationId.startsWith("reminder:roomwatch:");
+        if (roomTap ? !roomWatchFeedReady : !notificationFeedReady) return;
+        if (roomTap ? RoomWatchReminders.authorized(this) && RoomWatchReminders.scope(this).equals(pendingNotificationScope) : DemoNotifications.scope(this).equals(pendingNotificationScope) || ScheduledReminders.scope(this).equals(pendingNotificationScope)) {
             hideFullscreenVideo();
             pagePort.postMessage(new WebMessage("notification-open:" + pendingNotificationId));
         }
@@ -518,6 +530,7 @@ public final class MainActivity extends Activity {
         if(pendingAccountScope.equals(accountBridgeScope)&&pendingAccountScope.equals(AccountStatusAlerts.scope(this))){hideFullscreenVideo();pagePort.postMessage(new WebMessage("account-alerts-open:"+pendingAccountScope));}
         pendingAccountScope=null;
     }
+    private void sendRoomWatchState(){if(pagePort!=null)pagePort.postMessage(new WebMessage("room-watch-state:"+RoomWatchReminders.state(this)));}
     private void sendAccountState(){if(pagePort!=null)pagePort.postMessage(new WebMessage("account-alerts-state:"+AccountStatusAlerts.state(this)));}
     private void requestAccountPermission(){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
@@ -569,7 +582,7 @@ public final class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] grants) {
         super.onRequestPermissionsResult(request, permissions, grants);
-        if(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED){AccountStatusAlerts.schedule(this);ScheduledReminders.reschedule(this);sendAccountState();}
+        if(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED){AdminApprovalAlerts.schedule(this);AdminApprovalAlerts.checkAsync(this,true);AccountStatusAlerts.schedule(this);ScheduledReminders.reschedule(this);RoomWatchReminders.reschedule(this);sendRoomWatchState();sendAccountState();}
         if(request==ACCOUNT_ALERT_PERMISSION){AccountStatusAlerts.schedule(this);AccountStatusAlerts.checkAsync(this,true);sendAccountState();return;}
         if(request==ADMIN_ALERT_PERMISSION){AdminApprovalAlerts.schedule(this);AdminApprovalAlerts.checkAsync(this,true);sendApprovalState();return;}
         if(request==REMINDERS_PERMISSION){finishReminderPermission();return;}
@@ -640,8 +653,9 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        RoomWatchReminders.reschedule(this);sendRoomWatchState();
         AccountStatusAlerts.schedule(this);sendAccountState();openPendingAccount();
-        AdminApprovalAlerts.schedule(this);sendApprovalState();openPendingApproval();
+        AdminApprovalAlerts.schedule(this);AdminApprovalAlerts.checkAsync(this,false);sendApprovalState();openPendingApproval();
         sendWidgetCommands();
         ScheduledReminders.reschedule(this);
         FacultyWidgets.updateAll(this);

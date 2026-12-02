@@ -46,11 +46,13 @@
     const academic=ordered.filter(j=>/^reminder:(exam|deadline):/.test(j.id)).slice(0,40);
     return [...academic,...ordered.filter(j=>!academic.includes(j)).slice(0,60-academic.length)].sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
   }
-  async function show(job,scope){
+  async function show(job,scope,expectedAccountId){
     if(!root.Notification||root.Notification.permission!=='granted')return false;
-    const options={body:job.detail,icon:'./assets/fakulteti-online-logo-192.png',badge:'./assets/fakulteti-online-logo-192.png',tag:scope+':'+job.id,data:{scope,id:job.id,target:job.target}};
+    const options={body:job.detail,icon:'./assets/fakulteti-online-logo-192.png',badge:'./assets/fakulteti-online-logo-192.png',tag:scope+':'+job.id,data:{scope,id:job.id,target:job.target,...(job.target==='freerooms'?{kind:'roomwatch'}:{})}};
     const registration=await root.navigator.serviceWorker?.getRegistration?.();
     if(root.FakultetiLocalAccounts.current?.()===null)return false;
+    if(expectedAccountId&&root.FakultetiLocalAccounts.current()?.id!==expectedAccountId)return false;
+    if(job.target==='freerooms'&&root.FakultetiApprovals?.isAdmin?.()!==true)return false;
     if(registration){await registration.showNotification(job.title,options);return true;}
     const notification=new root.Notification(job.title,options);notification.onclick=()=>{root.focus?.();root.dispatchEvent(new CustomEvent('fakulteti:notification-open',{detail:job.id}));notification.close();};return true;
   }

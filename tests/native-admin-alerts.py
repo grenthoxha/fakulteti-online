@@ -11,6 +11,7 @@ body=body.replace('schedule(c);checkAsync(c,false);','schedule(c);')
 prefix=r'''
 import java.util.*;import org.json.*;import java.io.*;import java.net.URL;import javax.net.ssl.HttpsURLConnection;import java.nio.charset.StandardCharsets;import java.util.function.BooleanSupplier;
 public class ApprovalAlertTest {
+ static class RoomWatchReminders{static void clear(Context c){}static void reschedule(Context c){}}
  static class MainActivity{} static class R{static class drawable{static int ic_notification=1;}static class mipmap{static int ic_launcher=2;}}
  static class Icon{static Icon createWithResource(Context c,int i){return new Icon();}}
  static class ComponentName{ComponentName(Context c,Class<?> t){}}
@@ -41,7 +42,7 @@ public class ApprovalAlertTest {
   Context c=new Context();String device=id('a'),token=id('b'),one=id('c'),two=id('d');
   AdminApprovalAlerts.sync(c,grant(device,token));ok(c.jobs.job!=null);ok(c.jobs.job.persisted&&c.jobs.job.interval==15*60000L&&c.jobs.job.network==JobInfo.NETWORK_TYPE_ANY);
   AdminApprovalAlerts.schedule(c);ok(c.jobs.scheduled==1);
-  AdminApprovalAlerts.check(c,(d,t)->{ok(d.equals(device)&&t.equals(token));return pending(one);},()->true);ok(c.notifications.posts==1);
+  AdminApprovalAlerts.check(c,(d,t)->{ok(d.equals(device)&&t.equals(token));return pending(one);},()->true);ok(c.notifications.posts==1);ok(AdminApprovalAlerts.prefs(c).getString("verified_token","").equals(token));
   Notification n=c.notifications.active.get(AdminApprovalAlerts.NOTICE);ok(n.number==1&&n.autoCancel&&!n.onlyOnce);ok(n.visibility==Notification.VISIBILITY_PRIVATE&&n.publicVersion.text.equals("Kërkesa për aprovim"));ok(c.opened.extras.get(AdminApprovalAlerts.OPEN).equals(device));
   AdminApprovalAlerts.check(c,(d,t)->pending(one),()->true);ok(c.notifications.posts==2&&c.notifications.active.get(AdminApprovalAlerts.NOTICE).onlyOnce);
   c.notifications.cancel(AdminApprovalAlerts.NOTICE);AdminApprovalAlerts.check(c,(d,t)->pending(one),()->true);ok(c.notifications.posts==2&&c.notifications.active.isEmpty());

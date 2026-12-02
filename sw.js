@@ -15,6 +15,14 @@ self.addEventListener('fetch', event => {
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
   const data=event.notification.data||{};
+  if(data.kind==='roomwatch'&&typeof data.id==='string'&&data.id.startsWith('reminder:roomwatch:')&&typeof data.scope==='string'){
+    event.waitUntil((async()=>{
+      const pages=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      const page=pages.find(p=>p.url.startsWith(self.registration.scope));
+      if(page){await page.focus();page.postMessage({type:'fakulteti-roomwatch-open',id:data.id,scope:data.scope});}
+      else{const url=new URL('./',self.registration.scope);url.searchParams.set('roomwatch',data.id);url.searchParams.set('roomwatchScope',data.scope);await self.clients.openWindow(url.href);}
+    })());return;
+  }
   if(data.kind==='account'&&typeof data.scope==='string'){
     event.waitUntil((async()=>{
       const pages=await self.clients.matchAll({type:'window',includeUncontrolled:true});

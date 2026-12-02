@@ -34,6 +34,7 @@ public final class AdminApprovalAlerts extends JobService {
         c.getSystemService(JobScheduler.class).cancel(JOB);
         c.getSystemService(NotificationManager.class).cancel(NOTICE);
         prefs(c).edit().clear().apply();
+        RoomWatchReminders.clear(c);
     }
     static synchronized void sync(Context c,String payload){
         if(payload.length()>1500)return;
@@ -68,7 +69,7 @@ public final class AdminApprovalAlerts extends JobService {
         HttpsURLConnection connection=(HttpsURLConnection)new URL("https://fakulteti-aprovimet.personalebuds.chatgpt.site"+path).openConnection();
         connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(12000);connection.setReadTimeout(12000);
         connection.setRequestProperty("X-Fakulteti-Device",device);connection.setRequestProperty("X-Fakulteti-Alert",token);
-        connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android) Fakulteti/1.0.11");connection.setRequestProperty("Origin","https://grenthoxha.github.io");
+        connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android) Fakulteti/1.0.12");connection.setRequestProperty("Origin","https://grenthoxha.github.io");
         connection.setRequestProperty("Cache-Control","no-store");
         try{
             int status=connection.getResponseCode();InputStream stream=status>=400?connection.getErrorStream():connection.getInputStream();
@@ -109,7 +110,8 @@ public final class AdminApprovalAlerts extends JobService {
                     manager.notify(NOTICE,notice);
                 }
                 seen.addAll(ids);if(seen.size()>5000)seen=new HashSet<>(ids);
-                prefs(c).edit().putStringSet("seen",seen).putLong("checked",System.currentTimeMillis()).apply();
+                prefs(c).edit().putStringSet("seen",seen).putString("verified_token",token).putLong("checked",System.currentTimeMillis()).apply();
+                RoomWatchReminders.reschedule(c);
             }
         }catch(Exception ignored){/* Retain registration and retry on the next scheduled check. */}
         finally{synchronized(AdminApprovalAlerts.class){polling=false;}}
