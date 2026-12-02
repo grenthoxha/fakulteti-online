@@ -1721,8 +1721,8 @@
     @media (prefers-reduced-motion: reduce) { .header-search-panel,.app-header.is-searching > .header-search-heading { animation: none; } }
 
   </style>
-  <link rel="stylesheet" href="./assets/course-materials.css?v=20261125-7">
-  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261125-4">
+  <link rel="stylesheet" href="./assets/course-materials.css?v=20261202-1">
+  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261202-1">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
 </head>
 <body class="min-h-screen">
@@ -1752,8 +1752,8 @@
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
-  <script src="./assets/course-material-reader.js?v=20261125-4"></script>
-  <script src="./assets/course-materials.js?v=20261125-7"></script>
+  <script src="./assets/course-material-reader.js?v=20261202-1"></script>
+  <script src="./assets/course-materials.js?v=20261202-1"></script>
   <script src="./assets/course-learning-path.js?v=20261125-4"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
   <script>
@@ -7127,8 +7127,11 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const [vw, setVw] = useState(() => window.innerWidth);
   const [stage, setStage] = useState({ w: 0, h: 0 });
   const [controls, setControls] = useState(true);
+  const bookReading = window.FakultetiMaterialReader;
+  const [readingPreferences, setReadingPreferences] = useState(() => bookReading.bookPreferences(unitStorage));
+  bookReading.useReaderNavigation(true, onClose);
   const [layout, setLayout] = useState(() => {
-    try { const value = unitStorage.getItem('u_book_layout'); return ['auto','page','spread','scroll'].includes(value) ? value : 'auto'; } catch { return 'auto'; }
+    try { const value = unitStorage.getItem('u_book_layout'); return ['auto','page','spread','scroll'].includes(value) ? value : 'scroll'; } catch { return 'scroll'; }
   });
   const changeLayout = value => { setLayout(value); setSel(null); try { unitStorage.setItem('u_book_layout', value); } catch {} };
   const continuous = layout === 'scroll';
@@ -7141,10 +7144,28 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const pdfRef = useRef(null);
   const [pdfDoc, setPdfDoc] = useState(null);
   const stageRef = useRef(null);
-  const gesture = useRef(null);
   const rangeRef = useRef(null);
   const textCache = useRef({});
   const searchToken = useRef(0);
+  useEffect(() => {
+    const node = stageRef.current;
+    if (node) return bookReading.bindReadingTap(node, () => setControls(value => !value));
+  }, []);
+  useEffect(() => {
+    const node = stageRef.current, content = node?.firstElementChild;
+    if (status !== 'ready' || !node || !content) return;
+    return bookReading.bindRenderedZoom(node, content, value => setZoom(value), zoom);
+  }, [status, layout, zoom]);
+  useEffect(() => {
+    if (!controls || panel || sel || status !== 'ready') return;
+    const timer = setTimeout(() => { if (!document.activeElement?.closest?.('.br-chrome')) setControls(false); }, 5000);
+    return () => clearTimeout(timer);
+  }, [controls, panel, sel, status]);
+  const changeReadingPreferences = value => {
+    setReadingPreferences(value);
+    if (!bookReading.saveBookPreferences(unitStorage, value)) onNotice('Cilësimet e leximit nuk u ruajtën.');
+  };
+
 
   useEffect(() => {
     if (!document.getElementById('ubk-css')) {
@@ -7327,93 +7348,30 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
     return () => clearTimeout(timer);
   }, [query, panel && panel.kind, status]);
 
-  const onPointerDown = event => { gesture.current = { x: event.clientX, y: event.clientY, t: Date.now() }; };
-  const onPointerUp = event => {
-    const g = gesture.current;
-    gesture.current = null;
-    if (!g) return;
-    const selection = window.getSelection();
-    if (selection && !selection.isCollapsed) return;
-    if (zoom > 1) return;
-    if (continuous) { if (Math.abs(event.clientX - g.x) < 10 && Math.abs(event.clientY - g.y) < 10 && Date.now() - g.t < 350) setControls(value => !value); return; }
-    const dx = event.clientX - g.x;
-    const dy = event.clientY - g.y;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0) next(); else prev(); return; }
-    if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - g.t < 350) {
-      if (spread) { setControls(true); return; }
-      const box = stageRef.current.getBoundingClientRect();
-      const fx = (event.clientX - box.left) / box.width;
-      if (fx < 0.25) prev(); else if (fx > 0.75) next(); else setControls(value => !value);
-    }
-  };
-
   const outline = meta.outline || [];
   const currentChapter = (() => { let found = null; outline.forEach(item => { if (item.level === 0 && item.page <= anchor) found = item; }); return found; })();
   const pageLabel = shown.length > 1 ? `${shown[0]}–${shown[1]}` : `${shown[0]}`;
   const pct = Math.round((shown[shown.length - 1] / numPages) * 100);
   const boxW = spread ? Math.max(0, (stage.w - 72) / 2) : Math.max(0, stage.w - 24);
   const boxH = Math.max(0, stage.h - (spread ? 40 : 24));
-  const cycleZoom = () => setZoom(value => (value >= 2.4 ? 1 : value < 1.6 ? 1.6 : 2.4));
   const modes = [
     { id: 'read', label: 'Lexo', icon: ic.book },
     { id: 'lesson', label: 'Mëso', icon: ic.bulb },
     { id: 'summary', label: 'Përmbledhje', icon: ic.list },
     { id: 'practice', label: 'Praktiko', icon: ic.bolt }
   ];
-  const segment = modes.map(mode => h('button', {
-    key: mode.id, type: 'button', onClick: () => mode.id !== 'read' && onMode(mode.id),
-    className: `flex items-center gap-2 px-4 h-10 rounded-full text-[14px] font-semibold cursor-pointer transition-colors ${mode.id === 'read' ? 'bg-brand-600 text-white' : 'text-secondary hover:text-primary'}`
-  }, icon(mode.icon, 'w-4 h-4'), mode.label));
-  const topIconBtn = (key, label, d, onClick, active) => h('button', {
-    key, type: 'button', onClick, 'aria-label': label, title: label,
-    className: `w-10 h-10 rounded-full flex items-center justify-center hover-surface cursor-pointer shrink-0 ${active ? 'text-brand-600 dark:text-brand-300' : 'text-secondary'}`
-  }, h('svg', { className: 'w-5 h-5', viewBox: '0 0 24 24', fill: active ? 'currentColor' : 'none', stroke: 'currentColor', strokeWidth: '1.8', strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d })));
   const isMarked = bookmarks.includes(anchor);
-  const scrubber = h('div', { className: 'flex-1 min-w-0' },
-    h('input', { type: 'range', min: 1, max: numPages, value: shown[0], 'aria-label': 'Faqja', onChange: event => goTo(event.target.value), className: 'w-full accent-brand-600 cursor-pointer' }));
-  const actBtn = (key, label, d, onClick) => h('button', { key, type: 'button', onClick, className: 'flex-1 flex flex-col items-center gap-1 py-2 text-secondary hover:text-primary cursor-pointer' }, icon(d, 'w-[22px] h-[22px]'), h('span', { className: 'text-[11px] font-semibold' }, label));
-
   const layoutSelect = h('select', {
     value: layout, 'aria-label': 'Pamja e librit', onChange: event => changeLayout(event.target.value),
     className: 'h-9 max-w-[132px] rounded-xl border border-default input-bg text-primary text-[12px] font-semibold px-2 cursor-pointer'
   }, h('option', { value: 'auto' }, 'Automatike'), h('option', { value: 'page' }, 'Një faqe'), h('option', { value: 'spread', disabled: vw < 768 }, 'Dy faqe'), h('option', { value: 'scroll' }, 'Rrjedhje'));
-  const topBar = controls
-    ? h('div', { className: 'flex items-center gap-2 px-3 lg:px-5 h-14 lg:h-16 shrink-0 modal-bg border-b border-black/5 dark:border-white/10' },
-      h('button', { type: 'button', onClick: onClose, 'aria-label': 'Kthehu te lënda', className: 'h-10 pl-1 pr-3 rounded-full flex items-center gap-1 text-primary lg:text-brand-600 lg:dark:text-brand-300 hover-surface cursor-pointer shrink-0' },
-        icon(ic.back, 'w-6 h-6 lg:w-5 lg:h-5'), h('span', { className: 'hidden lg:inline text-[14px] font-semibold max-w-[260px] truncate' }, title)),
-      h('div', { className: 'flex-1 min-w-0 text-center lg:hidden' },
-        h('div', { className: 'text-[11.5px] font-semibold text-tertiary truncate' }, currentChapter ? currentChapter.title : 'Libri'),
-        h('div', { className: 'text-[14px] font-bold text-primary truncate' }, title)),
-      h('div', { className: 'hidden lg:flex flex-1 justify-center' }, h('div', { className: 'flex gap-1 p-1 rounded-full bg-black/[0.05] dark:bg-white/10' }, segment)),
-      h('div', { className: 'flex items-center gap-0.5 shrink-0' },
-        layoutSelect,
-        topIconBtn('search', 'Kërko në libër', ic.search, () => setPanel({ kind: 'search' })),
-        topIconBtn('mark', isMarked ? 'Hiq faqeshënuesin' : 'Shto faqeshënues', ic.mark, toggleBookmark, isMarked),
-        h('div', { className: 'hidden lg:flex items-center gap-1 rounded-full border border-default px-1 h-10 ml-1' },
-          h('button', { type: 'button', onClick: () => setZoom(value => Math.max(0.8, Math.round((value - 0.2) * 10) / 10)), 'aria-label': 'Zvogëlo', className: 'w-8 h-8 rounded-full flex items-center justify-center text-secondary hover-surface cursor-pointer' }, icon(ic.minus, 'w-4 h-4')),
-          h('span', { className: 'text-[13px] font-semibold text-primary tabular-nums w-11 text-center' }, `${Math.round(zoom * 100)}%`),
-          h('button', { type: 'button', onClick: () => setZoom(value => Math.min(3, Math.round((value + 0.2) * 10) / 10)), 'aria-label': 'Zmadho', className: 'w-8 h-8 rounded-full flex items-center justify-center text-secondary hover-surface cursor-pointer' }, icon(ic.plus, 'w-4 h-4'))),
-        h('button', { type: 'button', onClick: cycleZoom, 'aria-label': 'Zmadho faqen', title: 'Zmadho faqen', className: 'lg:hidden w-10 h-10 rounded-full flex items-center justify-center text-secondary hover-surface cursor-pointer' }, icon(ic.zoom, 'w-5 h-5'))))
-    : h('div', { className: 'flex items-center justify-between px-4 h-9 shrink-0 text-[12px] text-tertiary bg-slate-200 dark:bg-slate-900' },
-      h('span', { className: 'truncate' }, currentChapter ? currentChapter.title : title), h('span', { className: 'tabular-nums shrink-0 ml-3' }, `${pageLabel} / ${numPages}`));
-
-  const bottomBar = controls
-    ? h('div', { className: 'shrink-0 modal-bg border-t border-black/5 dark:border-white/10' },
-      h('div', { className: 'hidden lg:flex items-center gap-5 px-6 h-14' },
-        h('button', { type: 'button', onClick: prev, disabled: shown[0] <= 1, 'aria-label': 'Faqja e mëparshme', className: 'text-primary disabled:opacity-30 cursor-pointer' }, icon(ic.left, 'w-5 h-5')),
-        scrubber,
-        h('button', { type: 'button', onClick: next, disabled: shown[shown.length - 1] >= numPages, 'aria-label': 'Faqja tjetër', className: 'text-primary disabled:opacity-30 cursor-pointer' }, icon(ic.right, 'w-5 h-5')),
-        h('div', { className: 'text-[13px] text-tertiary tabular-nums w-44 text-right' }, `Faqe${shown.length > 1 ? 't' : 'ja'} ${pageLabel} nga ${numPages}`)),
-      h('div', { className: 'lg:hidden px-4 pt-1.5 pb-1.5' },
-        h('div', { className: 'flex items-center gap-3' }, h('span', { className: 'text-[11.5px] text-tertiary tabular-nums' }, '1'), scrubber, h('span', { className: 'text-[11.5px] text-tertiary tabular-nums' }, numPages)),
-        h('div', { className: 'text-center text-[12.5px] text-tertiary mt-0.5' }, `Faqja ${pageLabel} nga ${numPages} · ${pct}%`),
-        h('div', { className: 'flex mt-1' },
-          actBtn('toc', 'Përmbajtja', ic.list, () => setPanel({ kind: 'toc', tab: 'toc' })),
-          actBtn('search', 'Kërko', ic.search, () => setPanel({ kind: 'search' })),
-          actBtn('hl', 'Theksimet', ic.pen, () => setPanel({ kind: 'toc', tab: 'hl' })),
-          actBtn('lesson', 'Mëso', ic.bulb, () => onMode('lesson')))))
-    : h('div', { className: 'shrink-0 h-8 flex items-center px-4 bg-slate-200 dark:bg-slate-900' },
-      h('div', { className: 'flex-1 h-[3px] rounded-full bg-black/10 dark:bg-white/15 relative overflow-hidden' }, h('span', { className: 'absolute left-0 top-0 h-full rounded-full bg-brand-600', style: { width: `${pct}%` } })));
+  const topBar = h(bookReading.BookChrome, {
+    title, subtitle: currentChapter?.title, visible: controls, page: anchor, total: numPages,
+    marked: isMarked, onClose, onMark: toggleBookmark, onJump: goTo, ready: status === 'ready', onReveal: () => setControls(true),
+    onContents: () => { setControls(true); setPanel({ kind: 'toc', tab: 'toc' }); },
+    onAppearance: () => { setControls(true); setPanel({ kind: 'appearance' }); }
+  });
+  const bottomBar = null;
 
   const toolBtn = (key, label, d, onClick) => h('button', { key, type: 'button', onMouseDown: event => event.preventDefault(), onClick, className: 'flex flex-col items-center gap-1 px-3.5 py-2 text-white cursor-pointer hover:bg-white/10 first:rounded-l-2xl last:rounded-r-2xl' },
     icon(d, 'w-[18px] h-[18px]'), h('span', { className: 'text-[11px] font-semibold' }, label));
@@ -7439,6 +7397,13 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const renderPanel = () => {
     if (!panel) return null;
     let content = null;
+    if (panel.kind === 'appearance') return h(bookReading.BookPanel, { title: 'Pamja e leximit', onClose: closePanel },
+      h(bookReading.BookAppearance, { preferences: readingPreferences, onChange: changeReadingPreferences }),
+      h('h3', null, 'Paraqitja'), layoutSelect,
+      h('button', { type: 'button', className: 'br-outline-row', onClick: () => { setZoom(1); setPanel(null); } }, 'Përshtat faqen'),
+      h('h3', null, 'Mjetet e mësimit'),
+      h('button', { type: 'button', className: 'br-outline-row', onClick: () => setPanel({ kind: 'search' }) }, 'Kërko në libër'),
+      modes.filter(mode => mode.id !== 'read').map(mode => h('button', { key: mode.id, type: 'button', className: 'br-outline-row', onClick: () => onMode(mode.id) }, mode.label)));
     if (panel.kind === 'search') {
       content = h('div', null,
         h('div', { className: 'flex items-center gap-2 rounded-xl input-bg border border-default px-3 h-11' },
@@ -7475,11 +7440,9 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
         h('div', { className: 'flex gap-1 p-1 rounded-full bg-black/[0.05] dark:bg-white/10 mb-3' }, tabBtn('toc', 'Përmbajtja'), tabBtn('hl', `Theksimet${highlights.length ? ` · ${highlights.length}` : ''}`), tabBtn('bm', 'Faqeshënuesit')),
         body);
     }
-    return h('div', { className: 'absolute inset-0 z-20 flex items-end lg:items-center justify-center bg-slate-900/45', onClick: closePanel },
-      h('div', { className: 'w-full lg:max-w-md modal-bg rounded-t-[28px] lg:rounded-[28px] px-5 pt-3 lg:pt-6 pb-6 shadow-2xl max-h-[80%] overflow-y-auto', onClick: event => event.stopPropagation(), role: 'dialog', 'aria-label': panel.kind === 'search' ? 'Kërko në libër' : 'Përmbajtja e librit' },
-        h('div', { className: 'w-10 h-1 rounded-full bg-black/15 dark:bg-white/20 mx-auto mb-4 lg:hidden' }),
-        content,
-        h('button', { type: 'button', onClick: closePanel, className: 'w-full h-11 mt-3 rounded-xl text-[15px] font-medium text-tertiary hover:text-primary hover-surface cursor-pointer' }, 'Mbyll')));
+    return h(bookReading.BookPanel, { title: panel.kind === 'search' ? 'Kërko në libër' : 'Përmbajtja e librit', onClose: closePanel },
+      panel.kind !== 'search' && h('button', { type: 'button', className: 'br-outline-row', onClick: () => setPanel({ kind: 'search' }) }, 'Kërko në libër'), content);
+
   };
 
   let stageContent;
@@ -7493,10 +7456,10 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   else stageContent = h('div', { className: 'm-auto flex items-center justify-center', style: { gap: 2, padding: spread ? '20px 36px' : '12px' } },
     shown.map(num => h(UnitBookPage, { key: num, pdf: pdfDoc, pageNum: num, boxW, boxH, zoom, highlights })));
 
-  return ReactDOM.createPortal(h('div', { className: 'fixed inset-0 z-[70] flex flex-col bg-slate-200 dark:bg-slate-900', role: 'dialog', 'aria-label': `Libri: ${title}` },
+  return ReactDOM.createPortal(h('div', { className: 'br-reader ubk-reader-shell fixed inset-0 z-[70] flex flex-col', 'data-book-reader': true, 'data-theme': readingPreferences.theme, role: 'dialog', 'aria-label': `Libri: ${title}` },
     topBar,
-    h('div', { className: 'relative flex-1 min-h-0' },
-      h('div', { ref: stageRef, 'data-book-layout': layout, onPointerDown, onPointerUp, onPointerCancel: () => { gesture.current = null; }, className: 'absolute inset-0 overflow-auto flex', style: { touchAction: zoom > 1 ? 'auto' : 'pan-y', overscrollBehavior: 'contain' } }, stageContent),
+    h('div', { className: 'br-personal-stage relative flex-1 min-h-0' },
+      h('div', { ref: stageRef, 'data-book-layout': layout, tabIndex: 0, onFocus: () => setControls(true), className: 'absolute inset-0 overflow-auto flex', style: { touchAction: zoom > 1 ? 'auto' : 'pan-y', overscrollBehavior: 'contain' } }, stageContent),
       spread && status === 'ready' && shown[0] > 1 ? h('button', { type: 'button', onClick: prev, 'aria-label': 'Faqja e mëparshme', className: 'absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 dark:bg-slate-700/90 shadow-lg flex items-center justify-center text-primary cursor-pointer' }, icon(ic.left, 'w-5 h-5')) : null,
       spread && status === 'ready' && shown[shown.length - 1] < numPages ? h('button', { type: 'button', onClick: next, 'aria-label': 'Faqja tjetër', className: 'absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 dark:bg-slate-700/90 shadow-lg flex items-center justify-center text-primary cursor-pointer' }, icon(ic.right, 'w-5 h-5')) : null),
     bottomBar,

@@ -60,12 +60,17 @@
     for (const [name, fn] of Object.entries(listeners)) node.addEventListener(name, fn, options);
     return () => { clearTimeout(wheelTimer); for (const [name, fn] of Object.entries(listeners)) node.removeEventListener(name, fn); };
   }
+  function bindRenderedZoom(node,content,commit,initial=1){
+    initial=clampZoom(initial);
+    const proxy={get offsetLeft(){return content.offsetLeft;},get offsetTop(){return content.offsetTop;},style:{setProperty(name,value){if(name==='--cm-zoom')content.style.setProperty('zoom',String(Number(value)/initial));}}};
+    const cleanup=bindZoom(node,proxy,commit,initial);return()=>{cleanup();content.style.removeProperty('zoom');};
+  }
   function useDocumentZoom(holder, stack, onCommit) {
     React.useEffect(() => { if (holder.current && stack.current) return bindZoom(holder.current, stack.current, onCommit); }, []);
   }
   const frame = fn => global.requestAnimationFrame(fn);
   // Page shells retain scroll geometry; canvases/images exist only near the viewport.
-  function ContinuousPages({ count, start = 1, ratio = .7071, rotation = 0, zoom, onZoom, onPage, renderPage, textMode = false, jumpToken = 0 }) {
+  function ContinuousPages({ count, start = 1, ratio = .7071, rotation = 0, zoom, onZoom, onPage, renderPage, textMode = false, jumpToken = 0, reflowKey = 0 }) {
     const holder = React.useRef(null), stack = React.useRef(null), state = React.useRef({ current: start, restored: false, update: null, anchor: null, width: 320 });
     const [width, setWidth] = React.useState(320), [ratios, setRatios] = React.useState({}), [range, setRange] = React.useState([start, start]);
     useDocumentZoom(holder, stack, onZoom);
@@ -115,13 +120,13 @@
       if (pending && holder.current && stack.current?.children[pending.page - 1]) holder.current.scrollTop = stack.current.children[pending.page - 1].offsetTop + pending.offset;
       state.current.update?.();
     }, [ratios, rotation, width, zoom]);
-    const view = React.useRef({ rotation, textMode });
+    const view = React.useRef({ rotation, textMode, reflowKey });
     React.useLayoutEffect(() => {
-      if (view.current.rotation === rotation && view.current.textMode === textMode) return;
-      view.current = { rotation, textMode };
+      if (view.current.rotation === rotation && view.current.textMode === textMode && view.current.reflowKey === reflowKey && view.current.reflowKey === reflowKey && view.current.reflowKey === reflowKey && view.current.reflowKey === reflowKey) return;
+      view.current = { rotation, textMode, reflowKey };
       const content = stack.current, node = holder.current, page = content?.children[state.current.current - 1];
       if (node && page) { node.scrollTop = Math.max(0, content.offsetTop + page.offsetTop - 12); state.current.update?.(); }
-    }, [rotation, textMode]);
+    }, [rotation, textMode, reflowKey]);
     React.useLayoutEffect(() => {
       const content = stack.current, node = holder.current;
       if (content && node && start !== state.current.current) { node.scrollTop = Math.max(0, content.offsetTop + content.children[start - 1].offsetTop - 12); state.current.update?.(); }
@@ -167,12 +172,53 @@
         : textMode ? h('article', { className: 'cm-reading-text' }, text || (!busy && 'Kjo faqe është fotografi e skanuar. Përdor pamjen e faqes për ta lexuar.'))
           : h(React.Fragment, null, h('canvas', { ref: canvas, draggable: false, 'aria-label': 'Faqja ' + number }), h('div', { ref: layer, className: 'cm-text-layer textLayer' })));
   }
-  function PdfReader({ file, storage }) {
+  const BOOK_PREFS='u_book_reading_preferences_v1',BOOK_MARKS='u_material_bookmarks_v1';
+  const accountId=()=>global.FakultetiLocalAccounts?.current()?.id||null;
+  const canWrite=owner=>!global.FakultetiLocalAccounts||owner===accountId();
+  function bookPreferences(storage){let data;try{data=JSON.parse(storage?.getItem(BOOK_PREFS)||'{}');}catch{}return{theme:['paper','sepia','night'].includes(data?.theme)?data.theme:'paper',font:Math.max(16,Math.min(26,Number(data?.font)||18)),text:data?.text===true};}
+  function saveBookPreferences(storage,value,owner=accountId()){if(!canWrite(owner))return false;try{storage?.setItem(BOOK_PREFS,JSON.stringify({theme:['paper','sepia','night'].includes(value.theme)?value.theme:'paper',font:Math.max(16,Math.min(26,Number(value.font)||18)),text:value.text===true}));return true;}catch{return false;}}
+  function bookMarks(storage,id){try{const all=JSON.parse(storage?.getItem(BOOK_MARKS)||'{}'),list=all?.[id];return Array.isArray(list)?[...new Set(list.filter(n=>Number.isInteger(n)&&n>0))].sort((a,b)=>a-b):[];}catch{return[];}}
+  function saveBookMarks(storage,id,pages,owner=accountId()){if(!canWrite(owner))return false;try{let all=JSON.parse(storage?.getItem(BOOK_MARKS)||'{}');if(!all||typeof all!=='object'||Array.isArray(all))all={};all[id]=[...new Set(pages.filter(n=>Number.isInteger(n)&&n>0))].sort((a,b)=>a-b);storage?.setItem(BOOK_MARKS,JSON.stringify(all));return true;}catch{return false;}}
+  const bookIcon=name=>h('svg',{width:21,height:21,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:({back:'m14 6-6 6 6 6',close:'m6 6 12 12M6 18 18 6',mark:'M6 3h12v18l-6-4-6 4V3',contents:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',fullscreen:'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5',shrink:'M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3'})[name]||''}));
+  // A delayed single tap leaves double-tap zoom, selection and scrolling intact.
+  function bindReadingTap(node,onTap){
+    let start=null,timer=null,suppress=0,lastTap=0;const fingers=new Set();
+    const clear=()=>{clearTimeout(timer);timer=null;};
+    const down=event=>{clear();if(event.target?.closest?.('button,input,textarea,select,a,.br-panel')){start=null;return;}fingers.add(event.pointerId);if(fingers.size>1||event.isPrimary===false){suppress=Date.now()+500;start=null;return;}start={x:event.clientX,y:event.clientY,at:Date.now()};};
+    const move=event=>{if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>8)start=null;};
+    const up=event=>{fingers.delete(event.pointerId);const touch=start;start=null;if(!touch||fingers.size||Date.now()<suppress||Date.now()-touch.at>350||Math.hypot(event.clientX-touch.x,event.clientY-touch.y)>8)return;if(global.getSelection?.()?.isCollapsed===false)return;if(lastTap&&Date.now()-lastTap<340){lastTap=0;clear();return;}lastTap=Date.now();timer=setTimeout(()=>{timer=null;lastTap=0;onTap();},340);};
+    const cancel=()=>{clear();start=null;fingers.clear();};
+    const listeners={pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,scroll:clear};for(const[name,fn]of Object.entries(listeners))node.addEventListener(name,fn,{passive:true,capture:name==='scroll'});
+    return()=>{cancel();for(const[name,fn]of Object.entries(listeners))node.removeEventListener(name,fn,{capture:name==='scroll'});};
+  }
+  let readerNavigation=0;
+  function useReaderNavigation(open,onClose){React.useEffect(()=>{if(!open||!global.history?.pushState)return;const marker='reader-'+Date.now()+'-'+(++readerNavigation);global.history.pushState({...global.history.state,fakultetiReader:marker},'',global.location.href);const back=()=>{if(global.history.state?.fakultetiReader!==marker)onClose();};global.addEventListener('popstate',back);return()=>{global.removeEventListener('popstate',back);if(global.history.state?.fakultetiReader===marker)global.history.back();};},[open]);}
+  function BookChrome({title,subtitle,visible,page,total,marked,onClose,onMark,onContents,onAppearance,onFullscreen,fullscreen,onJump,onReveal,ready=!!total}){
+    return h(React.Fragment,null,h('header',{className:'br-chrome br-top',hidden:!visible},button('Mbyll librin',bookIcon('back'),{onClick:onClose}),h('div',{className:'br-title'},h('strong',null,title),subtitle&&h('small',null,subtitle)),onMark&&button(marked?'Hiq faqeshënuesin':'Ruaj faqen',bookIcon('mark'),{'aria-pressed':!!marked,onClick:onMark}),onFullscreen&&button(fullscreen?'Dil nga ekrani i plotë':'Ekran i plotë',bookIcon(fullscreen?'shrink':'fullscreen'),{onClick:onFullscreen})),
+      h('footer',{className:'br-chrome br-bottom',hidden:!visible},h('input',{className:'br-progress',type:'range',min:1,max:Math.max(1,total),value:Math.min(page,total||1),disabled:!ready,'aria-label':'Pozicioni në libër',onChange:e=>onJump(e.target.value)}),h('div',{className:'br-bottom-row'},button('Pamja e leximit','Aa',{onClick:onAppearance}),h('label',{className:'br-position'},h('span',{className:'sr-only'},'Shko te faqja'),h('input',{key:page,type:'number',inputMode:'numeric',min:1,max:total||1,defaultValue:page,disabled:!ready,onBlur:e=>onJump(e.target.value),onKeyDown:e=>{if(e.key==='Enter'){onJump(e.target.value);e.target.blur();}}}),h('span',null,'/ '+(total||'…'))),button('Përmbajtja dhe faqet e ruajtura',bookIcon('contents'),{onClick:onContents}))),!visible&&onReveal&&button('Shfaq kontrollet e leximit','Shfaq kontrollet',{className:'sr-only br-reveal',onClick:onReveal}),!visible&&h('span',{className:'br-page-badge','aria-hidden':true},page+' / '+(total||'…')));
+  }
+  function BookPanel({title,onClose,children}){
+    const panel=React.useRef(null);useReaderNavigation(true,onClose);
+    React.useEffect(()=>{const node=panel.current,trigger=document.activeElement,siblings=node?.parentElement?.parentElement?[...node.parentElement.parentElement.children].filter(el=>el!==node.parentElement):[],before=siblings.map(el=>el.inert);siblings.forEach(el=>el.inert=true);node?.focus({preventScroll:true});
+      const key=event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();onClose();}else if(event.key==='Tab'){const elements=[...(node?.querySelectorAll('button:not(:disabled),input:not(:disabled),select')||[])],first=elements[0],last=elements.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===node)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===node)){event.preventDefault();first?.focus();}}};
+      document.addEventListener?.('keydown',key,true);return()=>{document.removeEventListener?.('keydown',key,true);siblings.forEach((el,i)=>el.inert=before[i]);if(trigger?.isConnected)trigger.focus?.({preventScroll:true});};},[]);
+    return h('div',{className:'br-panel-backdrop',onClick:e=>{if(e.target===e.currentTarget)onClose();}},h('section',{className:'br-panel',role:'dialog','aria-modal':true,'aria-label':title,tabIndex:-1,ref:panel},h('header',null,h('h2',null,title),button('Mbyll panelin',bookIcon('close'),{onClick:onClose})),h('div',{className:'br-panel-body'},children)));
+  }
+  function BookAppearance({preferences,onChange,allowText=false}){return h('div',{className:'br-appearance'},h('p',null,'Ngjyra e faqes'),h('div',{className:'br-themes'},[['paper','E bardhë'],['sepia','Letër'],['night','Natë']].map(([id,label])=>button(label,h('span',null,h('i',{'data-theme':id}),' '+label),{key:id,'aria-pressed':preferences.theme===id,onClick:()=>onChange({...preferences,theme:id})}))),allowText&&h(React.Fragment,null,h('label',{className:'br-text-mode'},h('span',null,'Tekst i përshtatur',h('small',null,'Për PDF që përmbajnë tekst të lexueshëm.')),h('input',{type:'checkbox',checked:preferences.text,onChange:e=>onChange({...preferences,text:e.target.checked})})),preferences.text&&h('label',{className:'br-font-size'},'Madhësia e shkrimit',h('input',{type:'range',min:16,max:26,step:1,value:preferences.font,'aria-label':'Madhësia e shkrimit',onChange:e=>onChange({...preferences,font:Number(e.target.value)})}),h('span',null,'Aa'))));}
+  async function readOutline(pdf){const output=[],roots=await pdf.getOutline?.()||[],queue=roots.map(item=>({item,level:0}));let visited=0;while(queue.length&&visited++<500){const{item,level}=queue.shift();try{let dest=item.dest;if(typeof dest==='string')dest=await pdf.getDestination(dest);if(Array.isArray(dest)){const index=typeof dest[0]==='number'?dest[0]:await pdf.getPageIndex(dest[0]);if(Number.isInteger(index)&&index>=0&&index<pdf.numPages)output.push({title:String(item.title||'Kapitull').replace(/[\x00-\x1f]/g,'').slice(0,200),page:index+1,level:Math.min(4,level)});}}catch{}if(Array.isArray(item.items))queue.unshift(...item.items.slice(0,500).map(child=>({item:child,level:level+1})));}return output;}
+
+  function PdfReader({ file, storage, book = false, title = file.title, onClose, onFullscreen, fullscreen }) {
     const [loaded, setLoaded] = React.useState(null), [page, setPage] = React.useState(() => readPosition(storage, file.id)), [jump, setJump] = React.useState(() => ({ page, token: 0 }));
-    const [zoom, setZoom] = React.useState(1), [rotation, setRotation] = React.useState(0), [textMode, setTextMode] = React.useState(false), [error, setError] = React.useState(false), [retry, setRetry] = React.useState(0);
+    const [preferences,setPreferences]=React.useState(()=>bookPreferences(storage)),[controls,setControls]=React.useState(true),[panel,setPanel]=React.useState(null),[marks,setMarks]=React.useState(()=>bookMarks(storage,file.id)),[outline,setOutline]=React.useState(null),[outlineError,setOutlineError]=React.useState(false),[notice,setNotice]=React.useState(''),readerRef=React.useRef(null),owner=React.useRef(accountId());
+    const [zoom, setZoom] = React.useState(1), [rotation, setRotation] = React.useState(0), [textMode, setTextMode] = React.useState(book&&preferences.text), [error, setError] = React.useState(false), [retry, setRetry] = React.useState(0);
+    React.useEffect(()=>{if(book&&readerRef.current)return bindReadingTap(readerRef.current,()=>setControls(value=>!value));},[book]);
+    React.useEffect(()=>{if(!book||!controls||panel||!loaded)return;const timer=setTimeout(()=>{if(!document.activeElement?.closest?.('.br-chrome'))setControls(false);},5000);return()=>clearTimeout(timer);},[book,controls,panel,loaded]);
+    React.useEffect(()=>{if(panel!=='contents'||!loaded||outline!==null)return;let active=true;setOutlineError(false);readOutline(loaded.pdf).then(value=>{if(active)setOutline(value);}).catch(()=>{if(active)setOutlineError(true);});return()=>{active=false;};},[panel,loaded,outline]);
+    const appearance=value=>{setPreferences(value);setTextMode(value.text);setNotice(saveBookPreferences(storage,value,owner.current)?'':'Cilësimet nuk u ruajtën në këtë pajisje.');};
+    const mark=()=>{const next=marks.includes(page)?marks.filter(n=>n!==page):[...marks,page];if(saveBookMarks(storage,file.id,next,owner.current)){setMarks(bookMarks(storage,file.id));setNotice('');}else setNotice('Faqja nuk u ruajt. Kontrollo hapësirën e pajisjes.');};
     React.useEffect(() => {
       let active = true, task;
-      setError(false); setLoaded(null);
+      setError(false); setLoaded(null); setOutline(null);
       preparePdf().then(({ lib, worker }) => {
         if (!active) return;
         task = lib.getDocument({ url: safePreview(file), worker, isEvalSupported: false, enableXfa: false, cMapUrl: new URL('cmaps/', pdfBase).href, cMapPacked: true, standardFontDataUrl: new URL('standard_fonts/', pdfBase).href, wasmUrl: new URL('wasm/', pdfBase).href, disableStream: true, disableAutoFetch: true, rangeChunkSize: 262144 });
@@ -185,17 +231,21 @@
       return () => { active = false; task?.destroy().catch(() => {}); };
     }, [file.id, retry]);
     const currentPage = React.useRef(null);
-    const visible = React.useCallback(value => { if (currentPage.current !== value) { currentPage.current = value; setPage(value); savePosition(storage, file.id, value); } }, [file.id, storage]);
+    const visible = React.useCallback(value => { if (currentPage.current !== value) { currentPage.current = value; setPage(value); if(canWrite(owner.current)) savePosition(storage, file.id, value); } }, [file.id, storage]);
     const go = value => { if (loaded) setJump(previous => ({ page: Math.min(loaded.pdf.numPages, Math.max(1, Math.round(Number(value) || 1))), token: previous.token + 1 })); };
-    return h('div', { className: 'cm-reader' },
-      h('div', { className: 'cm-reader-tools', role: 'toolbar', 'aria-label': 'Leximi i dokumentit' },
+    return h('div', { className: 'cm-reader' + (book ? ' br-reader' : ''), ref:readerRef, 'data-book-reader':book||undefined, 'data-theme':book?preferences.theme:undefined, style:book?{'--br-font':preferences.font+'px'}:undefined, onFocusCapture:()=>{if(book)setControls(true);}, onKeyDown:event=>{if(book&&event.key==='Escape'&&!panel){event.stopPropagation();onClose?.();}} },
+      book ? h(BookChrome,{title,visible:controls,page,total:loaded?.pdf.numPages||file.preview.pages||0,marked:marks.includes(page),onClose,onMark:loaded?mark:undefined,onAppearance:()=>{setControls(true);setPanel('appearance');},onContents:()=>{setControls(true);setPanel('contents');},onJump:go,onFullscreen,fullscreen,ready:!!loaded,onReveal:()=>setControls(true)}) : h('div', { className: 'cm-reader-tools', role: 'toolbar', 'aria-label': 'Leximi i dokumentit' },
         h('label', { className: 'cm-page-number' }, h('span', { className: 'sr-only' }, 'Shko te faqja'), h('input', { key: page, type: 'number', inputMode: 'numeric', min: 1, max: loaded?.pdf.numPages || 1, defaultValue: page, onBlur: event => go(event.target.value), onKeyDown: event => { if (event.key === 'Enter') { go(event.target.value); event.target.blur(); } }, disabled: !loaded }), h('span', null, '/ ' + (loaded?.pdf.numPages || file.preview.pages || '…'))),
         h('span', { className: 'cm-tool-spacer' }),
         button('Rrotullo faqet', '↻', { disabled: textMode || !loaded, onClick: () => setRotation(value => (value + 90) % 360) }),
         button('Lexo tekstin', 'Aa', { 'aria-pressed': textMode, disabled: !loaded, onClick: () => setTextMode(value => !value) })),
       error ? h('div', { className: 'cm-reader-error', role: 'alert' }, 'Materiali nuk u hap. Kontrollo lidhjen.', button('Provo përsëri', 'Provo përsëri', { onClick: () => setRetry(value => value + 1) }))
         : !loaded ? h('div', { className: 'cm-reader-status', role: 'status' }, 'Duke hapur materialin…')
-          : h(ContinuousPages, { key: file.id + ':' + retry, count: loaded.pdf.numPages, start: jump.page, jumpToken: jump.token, ratio: loaded.ratio, rotation, textMode, zoom, onZoom: setZoom, onPage: visible, renderPage: (number, width, onRatio) => h(PdfPage, { key: number, pdf: loaded.pdf, number, width, rotation, textMode, onRatio }) }));
+          : h(ContinuousPages, { key: file.id + ':' + retry, count: loaded.pdf.numPages, start: jump.page, jumpToken: jump.token, ratio: loaded.ratio, rotation, textMode, reflowKey:book?preferences.font:0, zoom, onZoom: setZoom, onPage: visible, renderPage: (number, width, onRatio) => h(PdfPage, { key: number, pdf: loaded.pdf, number, width, rotation, textMode, onRatio }) }),
+      book&&notice&&h('p',{className:'br-notice',role:'status'},notice),
+      book&&panel&&h(BookPanel,{title:panel==='appearance'?'Pamja e leximit':'Përmbajtja e librit',onClose:()=>setPanel(null)},panel==='appearance'?h(BookAppearance,{preferences,onChange:appearance,allowText:true}):h(React.Fragment,null,
+        h('h3',null,'Faqet e ruajtura'),marks.filter(n=>n<=(loaded?.pdf.numPages||Infinity)).length?marks.filter(n=>n<=(loaded?.pdf.numPages||Infinity)).map(number=>button('Shko te faqja '+number,'Faqja '+number,{key:number,className:'br-outline-row',onClick:()=>{go(number);setPanel(null);}})):h('p',{className:'br-panel-hint'},'Prek shenjën lart për ta ruajtur faqen ku je.'),
+        h('h3',null,'Kapitujt'),!loaded?h('p',{className:'br-panel-hint'},'Libri po hapet…'):outlineError?h('p',{className:'br-panel-hint'},'Përmbajtja nuk u lexua. Përdor numrin e faqes për të kaluar aty ku dëshiron.'):outline===null?h('p',{className:'br-panel-hint'},'Duke lexuar përmbajtjen…'):outline.length?outline.map((item,index)=>button(item.title,h(React.Fragment,null,h('span',null,item.title),h('small',null,item.page)),{key:index,className:'br-outline-row',style:{paddingLeft:16+item.level*12},onClick:()=>{go(item.page);setPanel(null);}})):h('p',{className:'br-panel-hint'},'Ky PDF nuk ka kapituj të shënuar. Mund të kalosh te çdo faqe nga numri poshtë.'))));
   }
   function PhotoPage({ file, number, onRatio }) {
     const [loaded, setLoaded] = React.useState(false), [error, setError] = React.useState(false), [retry, setRetry] = React.useState(0);
@@ -228,11 +278,11 @@
     else body = h('div', { className: 'cm-archive-list' }, h('p', null, 'Përmbajtja e skedarit SPSS'), data.entries.map((entry, i) => h('div', { key: i }, h('span', null, entry.name), h('small', null, Math.ceil(entry.size / 1024) + ' KB'))), h('p', null, 'Analizat interaktive të këtij formati hapen në SPSS.'));
     return h(DataSurface, null, body);
   }
-  function Reader({ file, files, start, onPosition, storage }) {
+  function Reader({ file, files, start, onPosition, storage, book, title, onClose, onFullscreen, fullscreen }) {
     if (!safePreview(file)) return h('div', { className: 'cm-reader-error', role: 'alert' }, 'Pamja e materialit nuk është në dispozicion.');
-    if (file.preview.type === 'pdf') return h(PdfReader, { key: file.id, file, storage });
+    if (file.preview.type === 'pdf') return h(PdfReader, { key: file.id, file, storage, book, title, onClose, onFullscreen, fullscreen });
     if (file.preview.type === 'image') return h(PhotoReader, { files: files || [file], start: start || 0, onPosition });
     return h(DataReader, { key: file.id, file });
   }
-  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, clampZoom, warm: () => preparePdf().catch(() => {}) };
+  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, useReaderNavigation, BookChrome, BookPanel, BookAppearance, readOutline, warm: () => preparePdf().catch(() => {}) };
 })(window);

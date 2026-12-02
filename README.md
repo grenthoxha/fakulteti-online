@@ -122,3 +122,13 @@ Vetëm burimet e shënuara **Klip i shkurtër** ose lidhjet YouTube Shorts paraq
 Ikona e kufjeve hap kontrollet e dëgjimit për **të njëjtin luajtës të dukshëm të YouTube**: play/pauzë, 15 sekonda para/prapa dhe shpejtësitë e mbështetura. YouTube ndalet kur app-i fshihet ose luajtësi del nga pamja. Nuk nxirret audio nga YouTube. Audio e pavarur, miniplayer dhe dëgjimi me ekran të kyçur kërkojnë skedarë audio të veçantë. [Rregullat e YouTube](https://developers.google.com/youtube/terms/developer-policies).
 
 Ndryshimet përdoren edhe nga APK-ja 1.0.12 ekzistuese pas rifreskimit online; nuk kërkojnë çinstalim. Testet: `node tests/video-learning.cjs`, `node tests/timed-video-notes.cjs`, `node tests/media-feed.cjs`, `node tests/media-paging.cjs`, `node tests/youtube-story-controls.cjs`, `node tests/bottom-navigation.cjs`, `node tests/app-resume.cjs`.
+
+## Leximi i librave
+
+Literatura PDF hapet në një lexues të përqendruar te libri, me kontroll që shfaqet me prekje dhe fshihet gjatë leximit. Pamja përshtatet me referencën e leximit në Enis Rama, duke ruajtur scroll-in e vazhdueshëm, zoom-in me dy gishta/dy prekje dhe faqen e fundit të llogarisë në këtë pajisje. Nuk shtohen mundësi shkarkimi.
+
+Shenja lart ruan faqen. Butoni i përmbajtjes hap faqeshënuesit dhe kapitujt që ekzistojnë realisht në PDF. Numri dhe shiriti poshtë kalojnë te çdo faqe. **Aa** ofron letër të bardhë, sepia ose pamje nate; për PDF-të me tekst ekziston edhe teksti i përshtatur me madhësi shkrimi. Faqet e skanuara ruajnë pamjen origjinale dhe zoom-in. Hapja përdor byte ranges dhe vizaton vetëm faqet pranë ekranit.
+
+Librat personalë përdorin të njëjtat kontrolle të pastra, duke ruajtur kërkimin, përmbajtjen, faqeshënuesit, theksimet dhe veprimet mbi tekstin. **Aa** i mban mjetet shtesë jashtë faqes kryesore të leximit. Back mbyll fillimisht panelin e hapur dhe pastaj librin.
+
+Kontrollet: `node tests/course-material-reader.cjs`, `node tests/course-materials.cjs`, `node tests/media-paging.cjs`, `node tests/app-resume.cjs`, `node tests/bottom-navigation.cjs`. Ndryshimi shpërndahet online edhe në APK-në ekzistuese, pa riinstalim.

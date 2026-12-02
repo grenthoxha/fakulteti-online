@@ -76,6 +76,8 @@
     const file = selection.files[position], gallery = selection.files.length > 1;
     const [online, setOnline] = React.useState(() => global.navigator?.onLine !== false);
     const title = selection.kind === 'gallery' ? selection.title : labelOf(file);
+    const book = !gallery && file.category === 'literature' && file.preview?.type === 'pdf';
+    global.FakultetiMaterialReader.useReaderNavigation(book, onClose);
     React.useEffect(() => { const previous = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = previous; }; }, []);
     React.useEffect(() => { const update = () => setOnline(global.navigator?.onLine !== false); global.addEventListener('online', update); global.addEventListener('offline', update); return () => { global.removeEventListener('online', update); global.removeEventListener('offline', update); }; }, []);
     React.useEffect(() => { onVisit(file); }, [file.id]);
@@ -96,14 +98,14 @@
       document.addEventListener?.('fullscreenchange', change);
       return () => { document.removeEventListener?.('fullscreenchange', change); if (document.fullscreenElement && document.fullscreenElement === shell.current) Promise.resolve(document.exitFullscreen?.()).catch(() => {}); };
     }, []);
-    const panel = h('section', { className: 'cl-viewer' + (fullscreen ? ' is-fullscreen' : ''), onClick: event => { if (event.target === event.currentTarget) { if (fullscreen) leaveFullscreen(); else onClose(); } }, onContextMenu: event => { if (event.target.closest?.('img,canvas')) event.preventDefault(); }, role: 'dialog', 'aria-modal': true, 'aria-label': title },
-      h('header', { className: 'cl-viewer-heading', ref: node => { shell.current = node?.parentElement || null; } },
+    const panel = h('section', { className: 'cl-viewer' + (book ? ' is-book' : '') + (fullscreen ? ' is-fullscreen' : ''), onClick: event => { if (event.target === event.currentTarget) { if (fullscreen) leaveFullscreen(); else onClose(); } }, onContextMenu: event => { if (event.target.closest?.('img,canvas')) event.preventDefault(); }, role: 'dialog', 'aria-modal': true, 'aria-label': title },
+      (!book || !online) && h('header', { className: 'cl-viewer-heading', ref: node => { shell.current = node?.parentElement || null; } },
         h('button', { type: 'button', className: 'cl-icon-button', onClick: onClose, 'aria-label': 'Mbyll materialin' }, icon('back')),
         h('div', { className: 'cl-viewer-title' }, h('h2', null, title), h('p', null, gallery ? `Foto ${position + 1} nga ${selection.files.length}` : formatOf(file) + ' · ' + sizeOf(file.size))),
         h('button', { type: 'button', className: 'cl-icon-button', onClick: toggleFullscreen, 'aria-pressed': fullscreen, 'aria-label': fullscreen ? 'Dil nga ekrani i plotë' : 'Ekran i plotë' }, icon(fullscreen ? 'shrink' : 'fullscreen'))),
-      h('div', { className: 'cl-viewer-stage' },
+      h('div', { className: 'cl-viewer-stage', ref:node=>{if(book)shell.current=node?.parentElement||null;} },
         !online ? h('div', { className: 'cl-viewer-note', role: 'status' }, 'Për ta hapur materialin nevojitet internet.')
-          : h(global.FakultetiMaterialReader.Reader, { key: selection.id, file, files: gallery ? selection.files : undefined, start: selection.start || 0, onPosition: gallery ? setPosition : undefined, storage })));
+          : h(global.FakultetiMaterialReader.Reader, { key: selection.id, file, files: gallery ? selection.files : undefined, start: selection.start || 0, onPosition: gallery ? setPosition : undefined, storage, book, title, onClose, onFullscreen:toggleFullscreen, fullscreen })));
     return Portal ? h(Portal, null, panel) : global.ReactDOM.createPortal(panel, document.body);
   }
   function RelatedMaterials({ courseId, chapter, storage, Portal, heading, onOpenAll }) {
