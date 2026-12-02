@@ -6,8 +6,8 @@ const title=t=>t&&typeof t==='object'?t.children.map(title).join(''):String(t??'
 const mapping=html.slice(html.indexOf('  const primaryNavigation ='),html.indexOf('  const viewTitle ='));
 const start=html.lastIndexOf('React.createElement("nav", {',html.indexOf('"aria-label": "Navigimi kryesor"'));
 const nav=html.slice(html.lastIndexOf('!isInstructorAccount &&',start),html.indexOf('), groupMessagesOpen &&',start));
-function render(view,studentTab='exams',allowed=()=>true,hidden=false,isInstructorAccount=false){
- const actions=[];const c=vm.createContext({view,studentTab,isMobileNavHidden:hidden,isInstructorAccount,window:{FakultetiApprovals:{canView:allowed}},React:{createElement:h},yearId:1,activeSemesterId:1,
+function render(view,studentTab='exams',allowed=()=>true,hidden=false,isInstructorAccount=false,watching=false){
+ const actions=[];const c=vm.createContext({view,studentTab,courseVideoFeedOpen:watching,courseVideoFeedIndex:0,courseVideoFeed:[{kind:'video'}],isMobileNavHidden:hidden,isInstructorAccount,window:{FakultetiApprovals:{canView:allowed}},React:{createElement:h},yearId:1,activeSemesterId:1,
  setView:v=>actions.push(['view',v]),setStudentTab:v=>actions.push(['tab',v]),setScheduleWeekOffset:v=>actions.push(['week',v]),setScheduleSelectedDayKey:v=>actions.push(['day',v]),setCoursesSemesterId:v=>actions.push(['semester',v])});
  vm.runInContext(mapping+'this.nav='+nav,c);return {tree:c.nav,actions};
 }
@@ -34,6 +34,8 @@ for(const hidden of [false,true]){
 }
 const scrollingHome=render('home','exams',()=>true,true).tree;
 ok(scrollingHome.props['aria-hidden']===true&&scrollingHome.props.inert==='','other pages retain existing scroll behaviour');
+const watching=render('home','exams',()=>true,true,false,true).tree;
+ok(!watching.props['aria-hidden']&&title(nodes(watching).find(n=>n.props['aria-current']==='page'))==='Lëndët','study video retains visible navigation and course context even when opened from a home story');
 ok(render('course','exams',()=>true,false,true).tree===false,'instructor navigation remains unchanged');
 for(const mirror of ['github-publish/index.html','github-publish/fakulteti-online.html'])ok(fs.readFileSync(path.join(root,mirror),'utf8')===html,'published HTML stays identical');
 console.log(`PASS: ${checks} navigation checks — child destinations, unique active section, original actions and permissions.`);

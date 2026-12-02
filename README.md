@@ -108,3 +108,11 @@ Për llogaritë ekzistuese, lista e zgjedhur ruhet dhe vetëm lëndët e reja ob
 Vetëm administratori i verifikuar shikon **Sallat e Lira → Njoftimet e orarit**. Zgjidh lëndët ose profesorët, ose përputhjen e të dyve, dhe kohën para fillimit (15 minuta si parazgjedhje). Kërkimi dhe zgjedhjet këtu nuk ndryshojnë filtrat e sallave. Kryetarët dhe përdoruesit e tjerë nuk e kanë këtë mundësi. Prekja e njoftimit hap Sallat e Lira.
 
 Në APK 1.0.12 kujtesat ruhen në një radhë të veçantë me logon e app-it dhe ndjekin lejen e njoftimeve të Android-it. Orari dhe rezervimet e datuara përditësohen kur hapet app-i; hape pas ndryshimeve të orarit. Pa lejen e alarmit të saktë Android mund ta vonojë njoftimin. Njoftimet varen edhe nga verifikimi periodik online i administratorit; pas 8 orësh pa verifikim ndalen deri në rilidhje. Dalja, heqja e rolit ose çaktivizimi i njoftimeve të administratorit i ndal. Në browser kontrollohen vetëm sa app-i është i hapur. Zgjedhjet ruhen për llogarinë në këtë pajisje.
+
+## Videot për mësim
+
+**Video mësimore** i organizon videot sipas lëndës dhe javës/kapitullit të syllabus-it. **Vazhdo shikimin** përdor minutën reale të ruajtur nga YouTube ose videoja direkte; progresi dhe shënimet ruhen veçmas për llogarinë në këtë pajisje. Hapet vetëm një luajtës aktiv, me kontrollet e tij dhe fullscreen. YouTube ruan cilësimet e veta dhe kërkon përkthimin nga anglishtja në shqip kur ofrohet nga videoja.
+
+Poshtë videos gjenden **Përmbledhja**, **Transkripti** dhe **Shënimet**. Transkripti shfaqet vetëm kur i është shtuar videos; titrat e YouTube mbeten në luajtës. Shënimet ruhen automatikisht, edhe gjatë mbylljes ose kalimit në një video tjetër. Shiritat e app-it qëndrojnë të përdorshëm dhe Back e mbyll videon. Fotot e ruajnë pamjen dhe shfletimin ekzistues. Për embed-et e tjera, si Vimeo/Drive, ruhen kontrollet e ofruesit; vazhdimi automatik sipas minutës mbështetet te YouTube dhe videot direkte.
+
+Ndryshimi shpërndahet nga web-i dhe përdoret edhe nga APK-ja 1.0.12 ekzistuese kur hapet me internet; nuk kërkon çinstalim ose version të ri native. Testet: `node tests/video-learning.cjs`, `node tests/youtube-story-controls.cjs`, `node tests/media-paging.cjs`, `node tests/bottom-navigation.cjs`.
