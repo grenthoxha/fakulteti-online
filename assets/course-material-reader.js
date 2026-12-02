@@ -194,7 +194,7 @@
       onTouchStart: () => { state.current.touching = true; }, onTouchEnd: event => { state.current.touching = event.touches.length > 0; scroll(); }, onTouchCancel: () => { state.current.touching = false; scroll(); },
       onKeyDown: event => { if (event.defaultPrevented || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(event.target.tagName) || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(event.key) || state.current.locked) return; event.preventDefault(); event.stopPropagation(); const next = bound(page + (['ArrowRight', 'PageDown'].includes(event.key) ? 1 : -1)); if (next !== page) deck.current.scrollTo({ left: numbers.indexOf(next) * size.w, behavior: global.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); } },
       numbers.map(number => {
-        const active = number === page, aspect = ratios[number] || ratio, fit = Math.max(1, textMode ? Math.min(680, size.w - 24) : Math.min(size.w - 24, Math.max(1, size.h - 124) * aspect)), scale = active ? zoom : 1;
+        const active = number === page, aspect = ratios[number] || ratio, fit = Math.max(1, textMode ? Math.min(680, size.w - 16) : Math.min(size.w - 16, Math.max(1, size.h - 84) * aspect)), scale = active ? zoom : 1;
         return h('div', { key: number, className: 'br-page-slot', 'data-book-page': number, 'aria-hidden': !active, inert: active ? undefined : true },
           h('div', { ref: active ? viewport : undefined, className: 'br-page-viewport', tabIndex: active ? 0 : -1, 'aria-label': 'Faqja ' + number },
             h('div', { ref: active ? paper : undefined, className: 'br-page-paper' + (textMode ? ' is-text' : ''), style: { '--br-fit': fit + 'px', '--cm-zoom': scale, aspectRatio: textMode ? undefined : aspect } },
@@ -241,7 +241,7 @@
   function saveBookPreferences(storage,value,owner=accountId()){if(!canWrite(owner))return false;try{storage?.setItem(BOOK_PREFS,JSON.stringify({theme:['paper','sepia','night'].includes(value.theme)?value.theme:'paper',font:Math.max(16,Math.min(26,Number(value.font)||18)),text:value.text===true}));return true;}catch{return false;}}
   function bookMarks(storage,id){try{const all=JSON.parse(storage?.getItem(BOOK_MARKS)||'{}'),list=all?.[id];return Array.isArray(list)?[...new Set(list.filter(n=>Number.isInteger(n)&&n>0))].sort((a,b)=>a-b):[];}catch{return[];}}
   function saveBookMarks(storage,id,pages,owner=accountId()){if(!canWrite(owner))return false;try{let all=JSON.parse(storage?.getItem(BOOK_MARKS)||'{}');if(!all||typeof all!=='object'||Array.isArray(all))all={};all[id]=[...new Set(pages.filter(n=>Number.isInteger(n)&&n>0))].sort((a,b)=>a-b);storage?.setItem(BOOK_MARKS,JSON.stringify(all));return true;}catch{return false;}}
-  const bookIcon=name=>h('svg',{width:21,height:21,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:({back:'m14 6-6 6 6 6',close:'m6 6 12 12M6 18 18 6',mark:'M6 3h12v18l-6-4-6 4V3',contents:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',fullscreen:'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5',shrink:'M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3'})[name]||''}));
+  const bookIcon=name=>h('svg',{width:21,height:21,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:({back:'m14 6-6 6 6 6',close:'m6 6 12 12M6 18 18 6',more:'M5 12h.01M12 12h.01M19 12h.01',mark:'M6 3h12v18l-6-4-6 4V3',contents:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',fullscreen:'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5',shrink:'M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3'})[name]||''}));
   // A delayed single tap leaves double-tap zoom, selection and scrolling intact.
   function bindReadingTap(node,onTap){
     let start=null,timer=null,suppress=0,lastTap=0;const fingers=new Set();
@@ -256,8 +256,21 @@
   let readerNavigation=0;
   function useReaderNavigation(open,onClose){React.useEffect(()=>{if(!open||!global.history?.pushState)return;const marker='reader-'+Date.now()+'-'+(++readerNavigation);global.history.pushState({...global.history.state,fakultetiReader:marker},'',global.location.href);const back=()=>{if(global.history.state?.fakultetiReader!==marker)onClose();};global.addEventListener('popstate',back);return()=>{global.removeEventListener('popstate',back);if(global.history.state?.fakultetiReader===marker)global.history.back();};},[open]);}
   function BookChrome({title,subtitle,visible,page,total,marked,onClose,onMark,onContents,onAppearance,onFullscreen,fullscreen,onJump,onReveal,ready=!!total}){
-    return h(React.Fragment,null,h('header',{className:'br-chrome br-top',hidden:!visible},button('Mbyll librin',bookIcon('back'),{onClick:onClose}),h('div',{className:'br-title'},h('strong',null,title),subtitle&&h('small',null,subtitle)),onMark&&button(marked?'Hiq faqeshënuesin':'Ruaj faqen',bookIcon('mark'),{'aria-pressed':!!marked,onClick:onMark}),onFullscreen&&button(fullscreen?'Dil nga ekrani i plotë':'Ekran i plotë',bookIcon(fullscreen?'shrink':'fullscreen'),{onClick:onFullscreen})),
-      h('footer',{className:'br-chrome br-bottom',hidden:!visible},h('input',{className:'br-progress',type:'range',min:1,max:Math.max(1,total),value:Math.min(page,total||1),disabled:!ready,'aria-label':'Pozicioni në libër',onChange:e=>onJump(e.target.value)}),h('div',{className:'br-bottom-row'},button('Pamja e leximit','Aa',{onClick:onAppearance}),h('label',{className:'br-position'},h('span',{className:'sr-only'},'Shko te faqja'),h('input',{key:page,type:'number',inputMode:'numeric',min:1,max:total||1,defaultValue:page,disabled:!ready,onBlur:e=>onJump(e.target.value),onKeyDown:e=>{if(e.key==='Enter'){onJump(e.target.value);e.target.blur();}}}),h('span',null,'/ '+(total||'…'))),button('Përmbajtja dhe faqet e ruajtura',bookIcon('contents'),{onClick:onContents}))),!visible&&onReveal&&button('Shfaq kontrollet e leximit','Shfaq kontrollet',{className:'sr-only br-reveal',onClick:onReveal}),!visible&&h('span',{className:'br-page-badge','aria-hidden':true},page+' / '+(total||'…')));
+    const [tools,setTools]=React.useState(false);
+    const label=String(title||'Libri').replace(/\.(pdf|epub)$/i,'').replace(/[ _-]+\d{9,}\b/g,'').trim();
+    const run=action=>()=>{setTools(false);action?.();};
+    const row=(name,icon,action,props={})=>button(name,h(React.Fragment,null,h('span',{className:'br-tool-icon'},icon),h('span',null,name)),{className:'br-tool-row',onClick:run(action),...props});
+    return h(React.Fragment,null,
+      h('header',{className:'br-chrome br-top',hidden:!visible},button('Mbyll librin',bookIcon('back'),{onClick:onClose}),h('div',{className:'br-title'},h('strong',null,label),subtitle&&h('small',null,subtitle)),button('Mjetet e leximit',bookIcon('more'),{'aria-haspopup':'dialog','aria-expanded':tools,onClick:()=>setTools(true)})),
+      button('Shko te faqja',page+' / '+(total||'…'),{className:'br-page-badge',disabled:!ready,'aria-haspopup':'dialog',onClick:()=>setTools(true)}),
+      !visible&&onReveal&&button('Shfaq kontrollet e leximit','Shfaq kontrollet',{className:'sr-only br-reveal',onClick:onReveal}),
+      tools&&h(BookPanel,{title:'Leximi',onClose:()=>setTools(false)},
+        h('form',{className:'br-jump',onSubmit:event=>{event.preventDefault();if(ready){onJump(event.currentTarget.elements.page.value);setTools(false);}}},
+          h('label',null,h('span',null,'Shko te faqja'),h('span',{className:'br-jump-input'},h('input',{key:page,name:'page',type:'number',inputMode:'numeric',min:1,max:total||1,defaultValue:page,required:true,disabled:!ready,'aria-label':'Numri i faqes'}),h('span',null,'/ '+(total||'…')))),h('button',{type:'submit',disabled:!ready},'Shko')),
+        onContents&&row('Përmbajtja dhe faqet e ruajtura',bookIcon('contents'),onContents),
+        onMark&&row(marked?'Hiq faqeshënuesin':'Ruaj faqen',bookIcon('mark'),onMark,{'aria-pressed':!!marked}),
+        onAppearance&&row('Pamja e leximit','Aa',onAppearance),
+        onFullscreen&&row(fullscreen?'Dil nga ekrani i plotë':'Ekran i plotë',bookIcon(fullscreen?'shrink':'fullscreen'),onFullscreen)));
   }
   function BookPanel({title,onClose,children}){
     const panel=React.useRef(null);useReaderNavigation(true,onClose);
