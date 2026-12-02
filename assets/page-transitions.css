@@ -1,0 +1,3 @@
+/* A page has one entrance animation; frozen outgoing content never restarts its own animations. */
+main.app-main[data-page-motion] .anim-fade-up,
+.page-motion-outgoing :is(.anim-fade-up,.anim-fade-in){animation:none!important}

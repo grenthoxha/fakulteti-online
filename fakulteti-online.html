@@ -1735,6 +1735,8 @@
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
+  <script src="./assets/page-transitions.js?v=20261202-1"></script>
+  <link rel="stylesheet" href="./assets/page-transitions.css?v=20261202-1">
   <script src="./assets/account-approvals.js?v=20261202-4"></script>
   <script src="./assets/admin-alerts.js?v=20261202-2"></script>
   <script src="./assets/admin-access.js?v=20261202-1"></script>
@@ -11997,6 +11999,9 @@ function AcademyApp({
     if (target !== ctx.view) {
       const stack = navStackRef.current;
       const found = stack.map(entry => entry.view).lastIndexOf(target);
+      window.FakultetiPageMotion?.prepare({ from: ctx, to: { ...ctx, view: target },
+        back: found >= 0 && !(['home','week','courses','student','settings'].includes(ctx.view) && ['home','week','courses','student','settings'].includes(target)),
+        swipe: Boolean(pageSwipeMotionRef.current) });
       if (found >= 0) navStackRef.current = stack.slice(0, found);
       else {
         let sy = 0;
@@ -12018,32 +12023,17 @@ function AcademyApp({
 
   const pageSwipeMotionRef = useRef(null);
   const pageSwipeOverlayRef = useRef(null);
-  const previousAnimatedViewRef = useRef(view);
+  const previousAnimatedViewRef = useRef(null);
+  const pageRestoreScrollRef = useRef(null);
   const pageAnimationRef = useRef(null);
-  React.useLayoutEffect(() => {
-    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
-    const mainEl = typeof document !== 'undefined' ? (document.querySelector('main') || document.getElementById('root')) : null;
-    if (mainEl) mainEl.scrollTop = 0;
-    setIsMobileNavHidden(false);
-    lastScrollY.current = 0;
-    clearTimeout(scrollStopTimer.current);
-    pageAnimationRef.current?.cancel();
-    const changed = previousAnimatedViewRef.current !== view;
-    previousAnimatedViewRef.current = view;
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const swipe = pageSwipeMotionRef.current;
-    pageSwipeMotionRef.current = null;
-    if (swipe?.view !== view) { pageSwipeOverlayRef.current?.remove(); pageSwipeOverlayRef.current = null; }
-    if (changed && !reducedMotion && typeof mainEl?.animate === 'function') {
-      pageAnimationRef.current = swipe?.view === view
-        ? mainEl.animate([{ transform: `translate3d(${swipe.from}px,0,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: swipe.duration, easing: 'cubic-bezier(.22,1,.36,1)' })
-        : mainEl.animate([{ opacity: .65 }, { opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' });
-    }
-    return () => { pageAnimationRef.current?.cancel(); };
-  }, [view, course]);
-  const [tab, setTab] = useState('overview');
+  const [tab, setTabRaw] = useState('overview');
+  const courseTabRef = useRef(tab); courseTabRef.current = tab;
+  const setTab = useCallback(next => {
+    const target = typeof next === 'function' ? next(courseTabRef.current) : next;
+    const ctx = navCtxRef.current;
+    if (ctx.view === 'course' && target !== courseTabRef.current) window.FakultetiPageMotion?.prepare({ from: { ...ctx, tab: courseTabRef.current }, to: { ...ctx, tab: target } });
+    courseTabRef.current = target; setTabRaw(target);
+  }, []);
   const [activeCourseChapterIdx, setActiveCourseChapterIdx] = useState(0);
   const [courseLessonStep, setCourseLessonStep] = useState(0);
   const [courseLessonAnswer, setCourseLessonAnswer] = useState(null);
@@ -12419,7 +12409,35 @@ function AcademyApp({
     date: '',
     type: 'task'
   });
-  const [studentTab, setStudentTab] = useState('exams');
+  const [studentTab, setStudentTabRaw] = useState('exams');
+  const studentTabRef = useRef(studentTab); studentTabRef.current = studentTab;
+  const setStudentTab = useCallback(next => {
+    const target = typeof next === 'function' ? next(studentTabRef.current) : next;
+    const ctx = navCtxRef.current;
+    if (ctx.view === 'student' && target !== studentTabRef.current) window.FakultetiPageMotion?.prepare({ from: { ...ctx, studentTab: studentTabRef.current }, to: { ...ctx, studentTab: target } });
+    studentTabRef.current = target; setStudentTabRaw(target);
+  }, []);
+  const motionRoute = { view, courseId: course?.id || '', tab, studentTab, chapter: activeCourseChapterIdx };
+  const motionKey = window.FakultetiPageMotion?.key(motionRoute) || `${view}:${course?.id || ''}:${view === 'course' ? tab : view === 'student' ? studentTab : ''}`;
+  React.useLayoutEffect(() => {
+    const scrollTop = pageRestoreScrollRef.current ?? 0; pageRestoreScrollRef.current = null;
+    if (typeof window.scrollTo === 'function') window.scrollTo({ top: scrollTop, left: 0, behavior: 'instant' });
+    const mainEl = document.querySelector('main.app-main');
+    if (mainEl) mainEl.scrollTop = 0;
+    setIsMobileNavHidden(false); lastScrollY.current = scrollTop;
+    clearTimeout(scrollStopTimer.current);
+    pageAnimationRef.current?.cancel();
+    const previous = previousAnimatedViewRef.current;
+    previousAnimatedViewRef.current = motionRoute;
+    const swipe = pageSwipeMotionRef.current; pageSwipeMotionRef.current = null;
+    if (swipe?.view !== view) { pageSwipeOverlayRef.current?.remove(); pageSwipeOverlayRef.current = null; }
+    if (previous && mainEl && !document.hidden && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      pageAnimationRef.current = window.FakultetiPageMotion?.play(mainEl, { from: previous, to: motionRoute, swipe: swipe?.view === view ? swipe : null })
+        || (typeof mainEl.animate === 'function' ? mainEl.animate([{ transform: `translate3d(${swipe?.view === view ? swipe.from : 24}px,0,0)`, opacity: .98 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: swipe?.duration || 260, easing: 'cubic-bezier(.22,.72,.18,1)' }) : null);
+    } else window.FakultetiPageMotion?.reset();
+    return () => { pageAnimationRef.current?.cancel(); };
+  }, [motionKey]);
+  useEffect(() => () => { pageAnimationRef.current?.cancel(); pageSwipeOverlayRef.current?.remove(); window.FakultetiPageMotion?.reset(); }, []);
   React.useLayoutEffect(() => {
     const nav = document.querySelector('nav.mobile-nav');
     if (!nav) return;
@@ -12499,7 +12517,7 @@ function AcademyApp({
     return () => { remove(); settling?.cancel(); cleanStyle(); main.style.touchAction = oldTouchAction; delete main.dataset.pageSwipe; };
   }, [view, studentTab]);
 
-  navCtxRef.current = { view, studentTab };
+  navCtxRef.current = { view, studentTab, tab, courseId: course?.id || '', chapter: activeCourseChapterIdx };
   const navPreviousLabel = () => {
     const prev = navStackRef.current[navStackRef.current.length - 1];
     if (!prev) return '';
@@ -12516,12 +12534,17 @@ function AcademyApp({
     const stack = navStackRef.current;
     const prev = stack.pop();
     if (prev) {
+      const target = window.FakultetiApprovals?.fallback(prev.view) || prev.view;
+      window.FakultetiPageMotion?.prepare({ from: navCtxRef.current, to: { ...prev, view: target }, back: true });
+      pageRestoreScrollRef.current = prev.scrollY || 0;
       if (prev.view === 'student' && prev.studentTab) setStudentTab(prev.studentTab);
-      setViewRaw(window.FakultetiApprovals?.fallback(prev.view) || prev.view);
+      setViewRaw(target);
       setSidebarOpen(false);
-      setTimeout(() => { try { window.scrollTo(0, prev.scrollY || 0); } catch {} }, 60);
     } else if (typeof fallback === 'function') fallback();
-    else setView(fallback);
+    else {
+      window.FakultetiPageMotion?.prepare({ from: navCtxRef.current, to: { ...navCtxRef.current, view: fallback }, back: true });
+      setView(fallback);
+    }
   };
   const [selectedPlanDate, setSelectedPlanDate] = useState(() => dateKey());
   const [planExamFilter, setPlanExamFilter] = useState('');
@@ -19283,6 +19306,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       showToast('Kjo lëndë nuk është në regjistrimin tënd.', '🔒');
       return;
     }
+    window.FakultetiPageMotion?.prepare({ from: navCtxRef.current, to: { ...navCtxRef.current, view: 'course', courseId: c?.id || '' } });
     resetCourseQuiz();
     if (c?.id) {
       unitStorage.setItem('u_last_course', c.id);

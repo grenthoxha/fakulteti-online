@@ -16,7 +16,7 @@ function fixture(extra={}){
  profileNameRequestRef:{current:0},profilePhotoInputRef:{current:{click:()=>actions.push('photo')}},profileDraft:{firstName:'Arta',lastName:'Hoxha',nickname:'Arta'},
  getStudentCardData:()=>({number:'FO-2026-001'}),onAcademicChange:()=>actions.push('faculty'),setView:view=>actions.push(view),goBackOr:view=>actions.push(['back',view]),openCourseSection:(course,tab)=>actions.push([course.id,tab]),openCourseVideoFeed:index=>actions.push(['story',index]),
  setStudentCardSide:side=>actions.push(['card-side',side]),setStudentCardOpen:open=>actions.push(['card-open',open]),openProfileEditor:()=>actions.push('editor'),setIsEditingName:value=>actions.push(['editing',value]),setProfileNameChecking(){},setProfileDraft(){},handleProfilePhoto(){},removeProfilePhoto(){},saveProfile:async()=>true,
- isDark:false,setIsDark:value=>actions.push(['dark',value]),onLanguageChange:lang=>actions.push(['lang',lang]),setNotificationPreviewOpen:value=>actions.push(['preview',value]),setNotificationCenterOpen:value=>actions.push(['notifications',value]),
+ isDark:false,setIsDark:value=>actions.push(['dark',value]),onLanguageChange:lang=>actions.push(['lang',lang]),setNotificationSettingsOpen(){},setNotificationTab(){},setNotificationPreviewOpen:value=>actions.push(['preview',value]),setNotificationCenterOpen:value=>actions.push(['notifications',value]),
  UnitInstallButton:'InstallButton',onLogout:()=>actions.push('logout'),exportBackup:()=>actions.push('export'),importBackup:()=>actions.push('import'),
  requestAnimationFrame:fn=>fn(),document:{getElementById:id=>({click:()=>actions.push(['click',id]),scrollIntoView:()=>actions.push(['scroll',id])})},...extra});
  vm.runInContext(html.slice(a,b)+'this.render=renderMinimalProfile;',c);
@@ -90,14 +90,17 @@ for(const route of ['settings','profile-edit','profile-settings','profile-accoun
 for(const route of ['profile-notes','profile-saved'])ok(!scope.allowed(route),'rooms account cannot open '+route);
 scope.currentPolicy.permissions=['articles'];ok(scope.allowed('profile-saved')&&!scope.allowed('profile-notes'),'article permissions independently preserved');
 scope.currentPolicy.status='pending';for(const route of ['profile-edit','profile-settings','profile-account','profile-notes','profile-saved'])ok(!scope.allowed(route),'pending denied '+route);
-const nav=vm.createContext({window:{scrollY:120,scrollTo(){}},useCallback:fn=>fn,navCtxRef:{current:{view:'settings',studentTab:'exams'}},navStackRef:{current:[]},setViewRaw:view=>{nav.navCtxRef.current.view=view},setStudentTab(){},setSidebarOpen(){},setTimeout:fn=>fn()});
+const nav=vm.createContext({window:{scrollY:120,scrollTo(){}},useCallback:fn=>fn,navCtxRef:{current:{view:'settings',studentTab:'exams'}},navStackRef:{current:[]},pageRestoreScrollRef:{current:null},setViewRaw:view=>{nav.navCtxRef.current.view=view},setStudentTab(){},setSidebarOpen(){},setTimeout:fn=>fn()});
 const navStart=html.indexOf('  const setView = useCallback('),navEnd=html.indexOf('  useEffect(',navStart);
 const backStart=html.indexOf('  const goBackOr = fallback =>'),backEnd=html.indexOf('  const [selectedPlanDate',backStart);
 vm.runInContext(html.slice(navStart,navEnd)+html.slice(backStart,backEnd)+'this.navigate=setView;this.back=goBackOr;',nav);
 for(const route of ['profile-settings','profile-account','profile-edit'])nav.navigate(route);
 for(const expected of ['profile-account','profile-settings','settings']){nav.back('settings');ok(nav.navCtxRef.current.view===expected,'real history returns to '+expected);}
 ok(html.includes("view === 'settings' || view.startsWith('profile-') ? renderSettingsView()"),'child profile routes render in main app');
-ok((html.match(/view\.startsWith\('profile-'\)/g)||[]).length>=5,'profile tab stays selected on child routes');
+const primaryStart=html.indexOf('  const primaryNavigation ='),primaryEnd=html.indexOf('  const mobileNavigationHidden =',primaryStart);
+for(const view of ['profile-edit','profile-settings','profile-account','profile-notes','profile-saved']){
+ const current=vm.createContext({view,courseVideoFeedOpen:false});vm.runInContext(html.slice(primaryStart,primaryEnd)+'this.primary=primaryNavigation;',current);ok(current.primary==='settings','profile tab stays selected on '+view);
+}
 for(const file of fs.existsSync(path.join(root,'github-publish'))?['github-publish/index.html','github-publish/fakulteti-online.html']:['index.html'])ok(fs.readFileSync(path.join(root,file)).equals(fs.readFileSync(path.join(root,'fakulteti-online.html'))));
 console.log('PASS: '+checks+' profile pages, own notes/saves, validation, navigation, permissions and mirror checks.');
 })().catch(error=>{console.error(error);process.exitCode=1});
