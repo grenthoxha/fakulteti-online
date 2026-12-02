@@ -1744,9 +1744,9 @@
   <script src="./assets/pomodoro-planning.js?v=20261127-1"></script>
   <script src="./assets/android-widgets.js?v=2"></script>
   <script src="./assets/notifications.js?v=20261202-2"></script>
-  <link rel="stylesheet" href="./assets/video-learning.css?v=20261202-2">
+  <link rel="stylesheet" href="./assets/video-learning.css?v=20261202-3">
   <link rel="stylesheet" href="./assets/media-feed.css?v=20261202-1">
-  <script src="./assets/video-learning.js?v=20261202-2"></script>
+  <script src="./assets/video-learning.js?v=20261202-3"></script>
   <script src="./assets/media-feed.js?v=20261202-1"></script>
   <script src="./assets/local-messages.js?v=2"></script>
   <script src="./assets/group-messages-ui.js?v=3"></script>
@@ -14114,6 +14114,7 @@ function AcademyApp({
   const [courseVideoFeedOpen, setCourseVideoFeedOpen] = useState(false);
   const [courseVideoFeedIndex, setCourseVideoFeedIndex] = useState(0);
   const [courseVideoMode, setCourseVideoMode] = useState('study');
+  const [courseVideoQueueIds, setCourseVideoQueueIds] = useState(null);
   const [storyFit, setStoryFit] = useState('auto');
   React.useLayoutEffect(() => { if (courseVideoFeedOpen) setStoryFit('auto'); }, [courseVideoFeedOpen, courseVideoFeedIndex]);
   useEffect(() => { if (courseVideoFeedOpen && view !== 'home' && view !== 'videos') setCourseVideoFeedOpen(false); }, [view, courseVideoFeedOpen]);
@@ -14351,7 +14352,8 @@ function AcademyApp({
     courseId: '',
     topicId: '',
     title: '',
-    url: ''
+    url: '',
+    format: 'lecture'
   });
   const [homeVideoCategoryFilter, setHomeVideoCategoryFilter] = useState('all');
   const [hubVideoSearchQuery, setHubVideoSearchQuery] = useState('');
@@ -20267,11 +20269,12 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     };
     animation.frame = requestAnimationFrame(animate);
   };
-  const openCourseVideoFeed = (index = 0, mode = 'study') => {
+  const openCourseVideoFeed = (index = 0, mode = 'study', queueIds = null) => {
     if (window.FakultetiApprovals && !window.FakultetiApprovals.can('articles')) return;
     const safeIndex = Math.max(0, Math.min(index, Math.max(0, courseVideoFeed.length - 1)));
     if (view !== 'videos') setView('videos');
     setCourseVideoMode(['study','scroll','listen'].includes(mode) ? mode : 'study');
+    setCourseVideoQueueIds(Array.isArray(queueIds) ? queueIds : null);
     setCourseVideoFeedIndex(safeIndex);
     setCourseVideoFeedOpen(true);
     setTimeout(() => {
@@ -20302,6 +20305,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       id: `topic_video_${Date.now()}`,
       title: courseVideoDraft.title.trim() || `Video për ${selectedTopic.title}`,
       url: courseVideoDraft.url.trim(),
+      format: courseVideoDraft.format === 'clip' || window.FakultetiVideoLearning.isClip({url:courseVideoDraft.url}) ? 'clip' : 'lecture',
       provider: source.provider,
       addedBy: role === 'instructor' ? 'Profesori' : 'Studenti',
       createdAt: new Date().toISOString()
@@ -20312,6 +20316,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     }));
     setCourseVideoDraft(prev => ({ ...prev, title: '', url: '' }));
     setCourseVideoComposerOpen(false);
+    setCourseVideoMode(video.format === 'clip' ? 'scroll' : 'study');
+    setCourseVideoQueueIds(null);
     setCourseVideoFeedIndex(publishedArticles.filter(item => item.image).length);
     setCourseVideoFeedOpen(true);
   };
@@ -30017,7 +30023,7 @@ Nënshkrimi: _____________________`;
               type: "button",
               onClick: () => {
                 setCourseVideoMode('scroll');
-                if (vid.kind !== 'article') { openCourseVideoFeed(vIdx, 'scroll'); return; }
+                if (vid.kind !== 'article') { openCourseVideoFeed(vIdx, window.FakultetiVideoLearning.isClip(vid) ? 'scroll' : 'study'); return; }
                 setCourseVideoFeedIndex(vIdx);
                 setCourseVideoFeedOpen(true);
               },
@@ -34988,7 +34994,7 @@ Nënshkrimi: _____________________`;
       React.createElement(window.FakultetiVideoLearning.Viewer, {
         key: window.FakultetiVideoLearning.key(curVideo),
         video: learningVideoItems.find(item => item.id === curVideo.id) || curVideo,
-        videos: learningVideoItems, sourceOf: getTopicVideoSource,
+        videos: courseVideoMode === 'scroll' && courseVideoQueueIds ? learningVideoItems.filter(item => courseVideoQueueIds.includes(item.id)) : learningVideoItems, sourceOf: getTopicVideoSource,
         captionTrack: getYouTubeAlbanianCaptionTrack,
         savedIds: likedVideoIds, onToggleSaved: toggleLikeVideo,
         mode: courseVideoMode, onModeChange: setCourseVideoMode,
@@ -35219,7 +35225,7 @@ Nënshkrimi: _____________________`;
       React.createElement("section", { id: "course-video-hub", className: "w-full max-w-3xl mx-auto" },
         React.createElement(window.FakultetiVideoLearning.Hub, {
           videos: learningVideoItems, sourceOf: getTopicVideoSource,
-          onOpen: (id, mode) => openCourseVideoFeed(courseVideoFeed.findIndex(item => item.id === id), mode),
+          onOpen: (id, mode, queueIds) => openCourseVideoFeed(courseVideoFeed.findIndex(item => item.id === id), mode, queueIds),
           onAdd: openCourseVideoComposer
         }),
         /* Video Composer Form Modal / Inline */
@@ -35266,6 +35272,11 @@ Nënshkrimi: _____________________`;
                 courseVideoDraftTopics.map(topic => /*#__PURE__*/React.createElement("option", { key: topic.id, value: topic.id }, topic.title))
               )
             ),
+            React.createElement("label", { className: "space-y-1 text-xs font-semibold text-secondary sm:col-span-2" },
+              React.createElement("span", null, "Lloji i përmbajtjes"),
+              React.createElement("select", { value: courseVideoDraft.format || 'lecture', onChange: e => setCourseVideoDraft(prev => ({ ...prev, format: e.target.value })), className: "w-full p-2 rounded-xl input-bg border border-default text-xs text-primary" },
+                React.createElement("option", { value: "lecture" }, "Ligjëratë e plotë"),
+                React.createElement("option", { value: "clip" }, "Klip i shkurtër"))),
             /* Titulli */
             /*#__PURE__*/React.createElement("label", { className: "space-y-1 text-xs font-semibold text-secondary sm:col-span-2" },
               /*#__PURE__*/React.createElement("span", null, "Titulli i videos"),

@@ -55,11 +55,11 @@ const photoTarget={getBoundingClientRect:()=>({left:50,width:400})};
 ok(f.c.tapDirection({currentTarget:photoTarget,clientX:100,detail:1})===-1,'tap left works in an offset viewer');
 ok(f.c.tapDirection({currentTarget:photoTarget,clientX:350,detail:1})===1,'tap right advances');
 ok(f.c.tapDirection({currentTarget:photoTarget,clientX:0,detail:0})===1,'keyboard activation advances rather than going backwards');
-f=fixture(1,false,'article');Object.assign(f.c,{view:'videos',setView(){},setCourseVideoFeedOpen(){},setCourseVideoMode(){}});
+f=fixture(1,false,'article');Object.assign(f.c,{view:'videos',setView(){},setCourseVideoFeedOpen(){},setCourseVideoMode(){},setCourseVideoQueueIds(){}});
 vm.runInContext(slice('  const openCourseVideoFeed =','  const addCourseVideo =')+'this.open=openCourseVideoFeed;',f.c);
 f.c.open(2);f.feed.dataset.activeIndex='2';f.advance(40);ok(f.feed.scrollLeft===800&&f.feed.scrollTop===0,'opening a later photo initializes horizontal position');
 // Opening a later thumbnail must use its vertical slot, including rapid reopens.
-f=fixture();Object.assign(f.c,{view:'videos',setView(){},setCourseVideoFeedOpen(){},setCourseVideoMode(){}});
+f=fixture();Object.assign(f.c,{view:'videos',setView(){},setCourseVideoFeedOpen(){},setCourseVideoMode(){},setCourseVideoQueueIds(){}});
 vm.runInContext(slice('  const openCourseVideoFeed =','  const addCourseVideo =')+'this.open=openCourseVideoFeed;',f.c);
 f.c.open(2);f.feed.dataset.activeIndex='2';f.advance(40);ok(f.feed.scrollTop===1400&&f.feed.scrollLeft===0,'opening later thumbnail has correct axis');
 f.c.open(0);f.c.open(3);f.feed.dataset.activeIndex='3';f.advance(40);ok(f.feed.scrollTop===2100,'stale open cannot replace the latest selection');
