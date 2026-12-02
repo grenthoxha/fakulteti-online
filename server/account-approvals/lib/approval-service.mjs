@@ -1,3 +1,4 @@
+import {recordAccessSession,accessActivity} from './admin-access.mjs';
 import { handleCloudAuth, cloudAccount, handleCloudProfile } from './cloud-accounts.mjs';
 import academicCatalog from './academic-catalog.json' with { type: 'json' };
 import {issueAdminAlertToken,revokeAdminAlertToken,readAdminAlerts} from './admin-alerts.mjs';
@@ -102,6 +103,7 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
     if (!env.DB) fail('SERVICE_UNAVAILABLE', 503);
     const db = env.DB;
     if (url.pathname === '/api/admin/alerts/pending') return finish(json(await readAdminAlerts(request,db,now,cloudAccount,isLinkedAdmin)));
+    if (url.pathname === '/api/admin/alerts/activity') return finish(json(await readAdminAlerts(request,db,now,cloudAccount,isLinkedAdmin,true)));
     if (url.pathname === '/api/account/alerts/status') return finish(json(await readAccountAlerts(request,db,now,cloudAccount)));
     const body = ['POST','PATCH'].includes(request.method) ? await request.text() : '';
     if (utf8.encode(body).length > (url.pathname === '/api/cloud/profile' || url.pathname === '/api/cloud/register' ? 270000 : 8192)) fail('REQUEST_TOO_LARGE', 413);
@@ -124,7 +126,10 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
       const limitKey = await hash(address + ':' + Math.floor(now / 900000));
       const limit = await db.prepare('INSERT INTO approval_limits (key, count) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET count = count + 1 RETURNING count').bind(limitKey).first();
       if (limit.count > 20) fail('RATE_LIMITED', 429);
-      await db.prepare('INSERT INTO approval_requests (id,email,name,public_key,requested_role,created_at,updated_at) VALUES (?,?,?,?,?,?,?)').bind(id,email,name,JSON.stringify({kty:jwk.kty,crv:jwk.crv,x:jwk.x,y:jwk.y}),input.role,now,now).run();
+      await db.batch([
+        db.prepare('INSERT INTO approval_requests (id,email,name,public_key,requested_role,created_at,updated_at) VALUES (?,?,?,?,?,?,?)').bind(id,email,name,JSON.stringify({kty:jwk.kty,crv:jwk.crv,x:jwk.x,y:jwk.y}),input.role,now,now),
+        db.prepare('INSERT INTO account_audit (id,actor,subject,action,created_at) VALUES (?,?,?,?,?)').bind(random(),id,id,'request',now)
+      ]);
       return finish(json(policy(await db.prepare('SELECT * FROM approval_requests WHERE id = ?').bind(id).first()), 201));
     }
     const caller = await db.prepare('SELECT * FROM approval_requests WHERE id = ?').bind(id).first();
@@ -136,6 +141,7 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
     // A password-enrolled device inherits the verified owner's account rights.
     // An unrelated request using the same email never gets a cloud binding.
     const isAdmin = canonical.email === ADMIN_EMAIL && canonical.status === 'approved' && canonical.role === 'admin' && await isLinkedAdmin(db, canonical.id);
+    if (url.pathname === '/api/access-session' && request.method === 'POST') return finish(json(await recordAccessSession(db,id,account,canonical,input,isAdmin,now)));
     if (url.pathname === '/api/me' && request.method === 'GET') return finish(json({ ...policy(canonical), id, isAdmin }));
     if (url.pathname === '/api/account/alerts' && request.method === 'POST') return finish(json(await issueAccountAlertToken(db,id,canonical,account,now)));
     if (url.pathname === '/api/account/alerts' && request.method === 'DELETE') return finish(json(await revokeAccountAlertToken(db,id)));
@@ -147,6 +153,7 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
       return finish(json({ url:url.origin + '/link-admin?request=' + id + '&token=' + token }));
     }
     if (!isAdmin) fail('ADMIN_REQUIRED', 403);
+    if (url.pathname === '/api/admin/access' && request.method === 'GET') return finish(json(await accessActivity(db,canonical.id,now,true)));
     if (url.pathname === '/api/admin/alerts' && request.method === 'POST') return finish(json(await issueAdminAlertToken(db,id,canonical.id,account,now)));
     if (url.pathname === '/api/admin/alerts' && request.method === 'DELETE') return finish(json(await revokeAdminAlertToken(db,id)));
     if (url.pathname === '/api/admin/audit' && request.method === 'GET') {

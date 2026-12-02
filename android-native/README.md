@@ -1,6 +1,6 @@
 # Fakulteti Android wrapper
 
-Version: 1.0.12-preview (versionCode 13). Package: io.github.grenthoxha.fakultetionline.
+Version: 1.0.13-preview (versionCode 14). Package: io.github.grenthoxha.fakultetionline.
 
 The APK loads the published GitHub Pages app. An upgrade refreshes WebView resources once, without clearing local accounts or Web Storage. YouTube uses its own controls; fullscreen opens through WebChromeClient and returns with Back. Rotation keeps the current player.
 
@@ -91,3 +91,6 @@ The JVM reminder test requires JAVA_HOME and the same local org.json jar used by
 Vetëm administratori i verifikuar shikon **Sallat e Lira → Njoftimet e orarit**. Zgjidh lëndët ose profesorët, ose përputhjen e të dyve, dhe kohën para fillimit (15 minuta si parazgjedhje). Kërkimi dhe zgjedhjet këtu nuk ndryshojnë filtrat e sallave. Kryetarët dhe përdoruesit e tjerë nuk e kanë këtë mundësi. Prekja e njoftimit hap Sallat e Lira.
 
 Në APK 1.0.12 kujtesat ruhen në një radhë të veçantë me logon e app-it dhe ndjekin lejen e njoftimeve të Android-it. Orari dhe rezervimet e datuara përditësohen kur hapet app-i; hape pas ndryshimeve të orarit. Pa lejen e alarmit të saktë Android mund ta vonojë njoftimin. Njoftimet varen edhe nga verifikimi periodik online i administratorit; pas 8 orësh pa verifikim ndalen deri në rilidhje. Dalja, heqja e rolit ose çaktivizimi i njoftimeve të administratorit i ndal. Në browser kontrollohen vetëm sa app-i është i hapur. Zgjedhjet ruhen për llogarinë në këtë pajisje.
+
+
+1.0.13 adds private administrator access-activity notifications from the revocable read-only endpoint. While the verified admin is using the app, new web activity triggers an immediate native check; the persisted background job still runs around every 15 minutes. IDs are deduplicated across retries and rotations. The lock-screen public view contains no applicant name/email. Logout, suspension, expired credentials and account changes clear both approval and access notices. Notification permission is required. This remains polling, not Firebase push.

@@ -14,7 +14,7 @@ import java.util.function.BooleanSupplier;
 
 /** Read-only background approval checks. No password or signing key leaves Web Storage. */
 public final class AdminApprovalAlerts extends JobService {
-    static final int JOB=881,NOTICE=882;
+    static final int JOB=881,NOTICE=882,ACCESS_NOTICE=883;
     static final String PREFS="admin_approval_alerts_v1",CHANNEL="admin_approvals",OPEN="fakulteti_admin_approval_scope";
     static final long INTERVAL=15*60000L;
     private static boolean polling;
@@ -33,6 +33,7 @@ public final class AdminApprovalAlerts extends JobService {
     static synchronized void clear(Context c){
         c.getSystemService(JobScheduler.class).cancel(JOB);
         c.getSystemService(NotificationManager.class).cancel(NOTICE);
+        c.getSystemService(NotificationManager.class).cancel(ACCESS_NOTICE);
         prefs(c).edit().clear().apply();
         RoomWatchReminders.clear(c);
     }
@@ -42,6 +43,7 @@ public final class AdminApprovalAlerts extends JobService {
             JSONObject p=new JSONObject(payload);String device=p.getString("deviceId"),token=p.getString("token");long expires=p.getLong("expires"),now=System.currentTimeMillis();
             if(!device.matches("[a-f0-9]{64}")||!token.matches("[a-f0-9]{64}")||expires<=now||expires>now+31*86400000L)return;
             if(!scope(c).equals(device))clear(c);
+            if(prefs(c).getLong("access_since",0)==0)prefs(c).edit().putLong("access_since",now).apply();
             prefs(c).edit().putString("device",device).putString("token",token).putLong("expires",expires).apply();
             schedule(c);checkAsync(c,false);
         }catch(JSONException ignored){}
@@ -63,13 +65,13 @@ public final class AdminApprovalAlerts extends JobService {
         new Thread(()->check(app,AdminApprovalAlerts::fetch,()->true),"Fakulteti-approval-check").start();
     }
     static Reply fetch(String device,String token) throws Exception {
-        return fetchPath("/api/admin/alerts/pending",device,token);
+        return fetchPath("/api/admin/alerts/activity",device,token);
     }
     static Reply fetchPath(String path,String device,String token) throws Exception {
         HttpsURLConnection connection=(HttpsURLConnection)new URL("https://fakulteti-aprovimet.personalebuds.chatgpt.site"+path).openConnection();
         connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(12000);connection.setReadTimeout(12000);
         connection.setRequestProperty("X-Fakulteti-Device",device);connection.setRequestProperty("X-Fakulteti-Alert",token);
-        connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android) Fakulteti/1.0.12");connection.setRequestProperty("Origin","https://grenthoxha.github.io");
+        connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android) Fakulteti/1.0.13");connection.setRequestProperty("Origin","https://grenthoxha.github.io");
         connection.setRequestProperty("Cache-Control","no-store");
         try{
             int status=connection.getResponseCode();InputStream stream=status>=400?connection.getErrorStream():connection.getInputStream();
@@ -109,12 +111,39 @@ public final class AdminApprovalAlerts extends JobService {
                         .setSubText("Fakulteti · Administrimi").setStyle(new Notification.BigTextStyle().bigText(message)).setNumber(count).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(fresh.isEmpty()).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicView).build();
                     manager.notify(NOTICE,notice);
                 }
+                JSONArray events=data.optJSONArray("events");
+                if(events!=null&&events.length()<=100){
+                    long since=prefs(c).getLong("access_since",System.currentTimeMillis()),now=System.currentTimeMillis();
+                    Set<String> accessSeen=new HashSet<>(prefs(c).getStringSet("access_seen",Collections.emptySet()));
+                    List<String> kinds=new ArrayList<>();boolean validEvents=true;
+                    for(int i=0;i<events.length();i++){
+                        JSONObject event=events.optJSONObject(i);String eventId=event==null?"":event.optString("id"),kind=event==null?"":event.optString("kind");long at=event==null?0:event.optLong("createdAt",0);
+                        if(!eventId.matches("(?:[a-f0-9]{32}|[a-f0-9]{64})")||!Arrays.asList("request","login","open").contains(kind)||at<=0||at>now+300000){validEvents=false;break;}
+                        if(at>=since&&!accessSeen.contains(eventId)&&!kind.equals("request"))kinds.add(kind);
+                        accessSeen.add(eventId);
+                    }
+                    if(validEvents){
+                        if(!kinds.isEmpty())postAccess(c,device,kinds);
+                        if(accessSeen.size()>1000){accessSeen.clear();for(int i=0;i<events.length();i++)accessSeen.add(events.getJSONObject(i).getString("id"));}
+                        prefs(c).edit().putStringSet("access_seen",accessSeen).putLong("access_since",since).apply();
+                    }
+                }
                 seen.addAll(ids);if(seen.size()>5000)seen=new HashSet<>(ids);
                 prefs(c).edit().putStringSet("seen",seen).putString("verified_token",token).putLong("checked",System.currentTimeMillis()).apply();
                 RoomWatchReminders.reschedule(c);
             }
         }catch(Exception ignored){/* Retain registration and retry on the next scheduled check. */}
         finally{synchronized(AdminApprovalAlerts.class){polling=false;}}
+    }
+    static void postAccess(Context c,String device,List<String> kinds){
+        if(!permitted(c))return;
+        Intent intent=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(OPEN,device);
+        PendingIntent open=PendingIntent.getActivity(c,ACCESS_NOTICE,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        String title=kinds.size()==1?(kinds.get(0).equals("request")?"Kërkesë për qasje":kinds.get(0).equals("login")?"Hyrje e re në app":"U hap app-i"):kinds.size()+" njoftime të reja për qasje";
+        String message=kinds.size()==1?(kinds.get(0).equals("request")?"Një përdorues po kërkon qasje në Fakulteti.":"Një përdorues u qas në Fakulteti."):"Hape administrimin për t'i parë hyrjet dhe kërkesat.";
+        Notification publicView=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notification).setContentTitle("Fakulteti").setContentText("Aktiviteti i llogarive").build();
+        Notification notice=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notification).setLargeIcon(Icon.createWithResource(c,R.mipmap.ic_launcher)).setContentTitle(title).setContentText(message).setSubText("Fakulteti · Administrimi").setStyle(new Notification.BigTextStyle().bigText(message)).setNumber(kinds.size()).setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicView).build();
+        c.getSystemService(NotificationManager.class).notify(ACCESS_NOTICE,notice);
     }
     @Override public boolean onStartJob(JobParameters params){stopped=false;new Thread(()->{check(this,AdminApprovalAlerts::fetch,()->!stopped);jobFinished(params,false);},"Fakulteti-approval-job").start();return true;}
     @Override public boolean onStopJob(JobParameters params){stopped=true;return true;}

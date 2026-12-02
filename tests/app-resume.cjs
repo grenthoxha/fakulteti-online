@@ -23,16 +23,17 @@ function events(target = {}) {
 }
 class Event { constructor(type, options = {}) { this.type = type; Object.assign(this, options); } }
 const tick = () => new Promise(resolve => setImmediate(resolve));
-async function gateFixture(status = 'approved') {
+async function gateFixture(status = 'approved', deviceUA = null) {
   const hooks = harness(), map = new Map(), intervals = new Set();
   const who = {id: 'test-device', publicKey: {}, privateKey: {}};
   map.set('u_approval_device_v1', JSON.stringify(who));
   let policy = {id: who.id, email: 'student@example.test', status, role: 'student', isAdmin: false, permissions: ['home', 'courses', 'rooms'], version: 1, landing: 'auto'}, offline = false, error = '', requests = 0, reloads = 0, signedOut = false;
-  const document = events({hidden: false, body: {}, documentElement: {classList: {contains: () => false}}});
+  const document = events({hidden: false, body: {}, documentElement: {classList: {contains: () => false},setAttribute(){}}});
   const root = events({document, navigator: {}, location: {reload() { reloads++; }}, crypto: {getRandomValues: a => webcrypto.getRandomValues(a), subtle: {importKey: async () => ({}), sign: async () => new Uint8Array(64)}},
     FakultetiLocalAccounts: {storage: {getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), removeItem: k => map.delete(k)}, current: () => signedOut ? null : {id: 'account', email: 'student@example.test'}, syncProfile: async () => {}, isOnline: () => true, signOut() { signedOut = true; }},
     fetch: async () => { requests++; if (offline) throw Error('OFFLINE'); return {ok: !error, json: async () => error ? {error} : {...policy}}; }});
   const c = vm.createContext({window: root, React: hooks.hooks, ReactDOM: {createPortal: h}, TextEncoder, Uint8Array, AbortController, CustomEvent: Event, setTimeout, clearTimeout, setInterval(f) { intervals.add(f); return f; }, clearInterval(f) { intervals.delete(f); }});
+  if(deviceUA!==null){root.navigator.userAgent=deviceUA;root.React=hooks.hooks;vm.runInContext(fs.readFileSync('assets/phone-entry.js','utf8'),c);}
   vm.runInContext(fs.readFileSync('assets/account-approvals.js', 'utf8'), c);
   const child = h('App', {}), render = () => hooks.render(() => root.FakultetiApprovalGate({children: child}));
   const settled = async () => { for (let i = 0; i < 20; i++) await tick(); return render(); };
@@ -81,6 +82,8 @@ async function gateFixture(status = 'approved') {
   access.setPolicy({name:'Bujar Hoti',status:'pending'});await access.root.FakultetiApprovals.check();ok(!access.root.FakultetiApprovals.can('rooms'),'named accounts still need approval');access.unmount();
 
   const html = fs.readFileSync('fakulteti-online.html', 'utf8');
+  const desktop=await gateFixture('approved','Mozilla/5.0 Windows NT 10.0');desktop.render();tree=await desktop.settled();ok(tree.type===desktop.root.FakultetiPhoneEntry.View,'approved student still cannot use desktop');desktop.setPolicy({isAdmin:true,role:'admin'});await desktop.root.FakultetiApprovals.check();tree=desktop.render();ok(tree.children[0].type==='App','fresh server administrator verification unlocks desktop');const desktopKey=tree.children[0].props.key;desktop.setOffline(true);desktop.root.dispatchEvent(new Event('online'));tree=await desktop.settled();ok(tree.children[0].props.key===desktopKey,'verified administrator keeps the active desktop session during an outage');desktop.setOffline(false);desktop.setPolicy({isAdmin:false,role:'student'});await desktop.root.FakultetiApprovals.check();ok(desktop.render().type===desktop.root.FakultetiPhoneEntry.View,'revoking administrator privilege closes desktop access');desktop.unmount();
+  const forged=await gateFixture('approved','Mozilla/5.0 iPad');forged.map.set('u_approval_policy_v1',JSON.stringify({id:'test-device',email:'student@example.test',status:'approved',isAdmin:true,role:'admin',permissions:['home']}));forged.setOffline(true);forged.render();tree=await forged.settled();ok(tree.type===forged.root.FakultetiPhoneEntry.View,'cold cached administrator flag cannot bypass online verification on tablet');forged.unmount();
   const appSource = html.slice(html.indexOf('function App() {'), html.indexOf('\nReactDOM.createRoot', html.indexOf('function App() {')));
   function appFixture(rooms = false, {managed = false, assigned = true, admin = false} = {}) {
     const hooks = harness(), storage = new Map(Object.entries({u_name: rooms ? 'Bujar Hoti' : 'Arta Hoxha', u_real_name: rooms ? 'Bujar Hoti' : 'Arta Hoxha', u_branch: 'psychology', u_faculty: 'philosophy', u_year: '1', u_semester: '1'}));

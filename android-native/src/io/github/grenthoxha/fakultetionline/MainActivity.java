@@ -40,14 +40,14 @@ import android.window.OnBackInvokedDispatcher;
 public final class MainActivity extends Activity {
     private static final Uri APP_ORIGIN = Uri.parse("https://grenthoxha.github.io");
     private static final String APP_PATH = "/fakulteti-online/";
-    private static final int WEB_REVISION = 13;
+    private static final int WEB_REVISION = 14;
     private static final int ADMIN_ALERT_PERMISSION = 809;
     private static final int ACCOUNT_ALERT_PERMISSION = 810;
     private String pendingApprovalScope;
     private String approvalBridgeScope;
     private String pendingAccountScope;
     private String accountBridgeScope;
-    private static final String START_URL = APP_ORIGIN + APP_PATH + "?source=homescreen&app=1.0.12";
+    private static final String START_URL = APP_ORIGIN + APP_PATH + "?source=homescreen&app=1.0.13";
     private static final int FILE_PICKER = 1;
     private static final int NOTIFICATION_PERMISSION = 2;
     private static final int REPEAT_NOTIFICATION_PERMISSION = 3;
@@ -108,6 +108,7 @@ public final class MainActivity extends Activity {
               notificationFeedSupported: true,
               scheduledRemindersSupported: true,
               adminApprovalsSupported: true,
+              adminAccessSupported: true,
               accountAlertsSupported: true,
               roomWatchSupported: true,
               widgetsSupported: true,
@@ -257,6 +258,9 @@ public final class MainActivity extends Activity {
 
     private void configurePage() {
         WebSettings settings = page.getSettings();
+        if ((getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {
+            settings.setUserAgentString(settings.getUserAgentString() + " FakultetiTV");
+        }
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);

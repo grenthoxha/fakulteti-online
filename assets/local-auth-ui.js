@@ -35,9 +35,9 @@
     SESSION_INVALID: 'Llogaria ndryshoi në një dritare tjetër. Provo përsëri.'
   };
   const icon = (path, cls = '') => h('svg', { className: cls, width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: path }));
-  root.FakultetiLocalAuthView = function LocalAuthView() {
+  root.FakultetiLocalAuthView = function LocalAuthView({administratorOnly=false,onBack}={}) {
     const [installedLaunch, setInstalledLaunch] = useState(isInstalledLaunch);
-    const [mode, setMode] = useState(installedLaunch ? 'signin' : 'intro');
+    const [mode, setMode] = useState(administratorOnly || installedLaunch ? 'signin' : 'intro');
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [gender, setGender] = useState('');
@@ -76,7 +76,7 @@
       };
     }, []);
     const legacy = accounts.legacyProfile();
-    const changeMode = next => { if (pending.current) return; setMode(next); setError(''); setNotice(''); setPassword(''); setConfirm(''); setCode(''); setShowPassword(false); };
+    const changeMode = next => { if (pending.current || (administratorOnly && !['signin','recover'].includes(next))) return; setMode(next); setError(''); setNotice(''); setPassword(''); setConfirm(''); setCode(''); setShowPassword(false); };
     const finish = () => { try { created.complete(); root.location.reload(); } catch (e) { setError(errors[e.code] || errors.STORAGE_UNAVAILABLE); } };
     const submit = async event => {
       event.preventDefault();
@@ -154,15 +154,16 @@
           !installedLaunch && typeof UnitInstallButton === 'function' && h('div', { className: 'local-auth-install' }, h(UnitInstallButton, { className: 'local-auth-install-link', uiLanguage: 'sq' })))));
     return h('main', { className: 'local-auth-page' },
       !isRegistration && brand,
+      administratorOnly && onBack && h('button',{type:'button',className:'local-auth-secondary',onClick:onBack},'Kthehu'),
       h('section', { className: 'local-auth-card', 'aria-labelledby': 'local-auth-title' },
-        h('header', { className: 'local-auth-heading' }, isRegistration ? brand : h('span', { className: 'local-auth-emblem' }, icon(created ? 'M5 12l4 4L19 6' : 'M5 21v-3a7 7 0 0114 0v3M16 7a4 4 0 11-8 0 4 4 0 018 0')), h('h1', { id: 'local-auth-title' }, created ? 'Llogaria u krijua' : mode === 'signup' ? 'Krijo llogarinë' : mode === 'recover' ? 'Rikthe hyrjen' : 'Mirë se erdhe'), h('p', null, created ? 'Ruaje kodin për rikuperimin e fjalëkalimit.' : mode === 'signup' ? 'Plotëso profilin. Qasja hapet pas aprovimit nga Grent Hoxha.' : mode === 'recover' ? 'Përdor kodin që ruajte kur krijove llogarinë.' : 'Hyr për të vazhduar me profilin tënd.')),
+        h('header', { className: 'local-auth-heading' }, isRegistration ? brand : h('span', { className: 'local-auth-emblem' }, icon(created ? 'M5 12l4 4L19 6' : 'M5 21v-3a7 7 0 0114 0v3M16 7a4 4 0 11-8 0 4 4 0 018 0')), h('h1', { id: 'local-auth-title' }, created ? 'Llogaria u krijua' : mode === 'signup' ? 'Krijo llogarinë' : mode === 'recover' ? 'Rikthe hyrjen' : administratorOnly ? 'Administrimi' : 'Mirë se erdhe'), h('p', null, created ? 'Ruaje kodin për rikuperimin e fjalëkalimit.' : mode === 'signup' ? 'Plotëso profilin. Qasja hapet pas aprovimit nga Grent Hoxha.' : mode === 'recover' ? 'Përdor kodin që ruajte kur krijove llogarinë.' : administratorOnly ? 'Hyr me llogarinë e administratorit. Qasja verifikohet online.' : 'Hyr për të vazhduar me profilin tënd.')),
         created ? h('div', { className: 'local-auth-recovery' },
           h('span', { className: 'local-auth-email' }, created.email),
           h('code', { className: 'local-auth-code' }, created.recoveryCode),
           h('button', { type: 'button', className: 'local-auth-secondary', onClick: async () => { try { await navigator.clipboard.writeText(created.recoveryCode); setNotice('Kodi u kopjua.'); } catch { setNotice('Mbaje shtypur kodin për ta kopjuar.'); } } }, icon('M9 9h12v12H9zM3 15V3h12'), 'Kopjo kodin'),
           h('p', { className: 'local-auth-help' }, 'Ky kod të lejon të vendosësh fjalëkalim të ri për llogarinë në këtë pajisje.'),
           h('button', { type: 'button', className: 'local-auth-primary', onClick: finish }, 'E ruajta, vazhdo', icon('M5 12h14M13 6l6 6-6 6'))) : h(React.Fragment, null,
-          mode !== 'recover' && h('div', { className: 'local-auth-tabs', role: 'tablist', 'aria-label': 'Hyrja në llogari' }, [['signup', 'Krijo llogari'], ['signin', 'Hyr']].map(([id, text]) => h('button', { key: id, type: 'button', role: 'tab', 'aria-selected': mode === id, disabled: busy, onClick: () => changeMode(id) }, text))),
+          !administratorOnly && mode !== 'recover' && h('div', { className: 'local-auth-tabs', role: 'tablist', 'aria-label': 'Hyrja në llogari' }, [['signup', 'Krijo llogari'], ['signin', 'Hyr']].map(([id, text]) => h('button', { key: id, type: 'button', role: 'tab', 'aria-selected': mode === id, disabled: busy, onClick: () => changeMode(id) }, text))),
           h('form', { onSubmit: submit, className: 'local-auth-form', 'aria-busy': busy },
             mode === 'signup' && h('div', { className: 'local-auth-name-row' },
               input('Emri', { type: 'text', value: firstName, onChange: e => setFirstName(e.target.value), autoComplete: 'given-name', maxLength: 80, placeholder: 'Emri yt' }),

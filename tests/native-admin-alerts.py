@@ -61,6 +61,11 @@ public class ApprovalAlertTest {
   AdminApprovalAlerts.sync(c,grant(id('1'),id('2')));AdminApprovalAlerts.check(c,(d,t)->pending(one),()->true);ok(c.notifications.posts==4&&c.opened.extras.get(AdminApprovalAlerts.OPEN).equals(id('1')));
   AdminApprovalAlerts.check(c,(d,t)->new AdminApprovalAlerts.Reply(401,"{\"error\":\"ALERT_TOKEN_INVALID\"}"),()->true);ok(AdminApprovalAlerts.scope(c).isEmpty()&&c.notifications.active.isEmpty()&&c.jobs.job==null);
   AdminApprovalAlerts.sync(c,grant(device,token));AdminApprovalAlerts.prefs(c).edit().putLong("expires",1).apply();AdminApprovalAlerts.check(c,(d,t)->{throw new AssertionError("expired token must not fetch");},()->true);ok(AdminApprovalAlerts.scope(c).isEmpty()&&c.jobs.job==null);
+  Context access=new Context();AdminApprovalAlerts.sync(access,grant(device,token));AdminApprovalAlerts.prefs(access).edit().putLong("access_since",System.currentTimeMillis()-10000).apply();
+  JSONArray events=new JSONArray().put(new JSONObject().put("id","9".repeat(32)).put("kind","login").put("createdAt",System.currentTimeMillis()));
+  AdminApprovalAlerts.Reply activity=new AdminApprovalAlerts.Reply(200,new JSONObject().put("ids",new JSONArray()).put("pending",0).put("events",events).toString());
+  AdminApprovalAlerts.check(access,(d,t)->activity,()->true);ok(access.notifications.posts==1&&access.notifications.active.get(AdminApprovalAlerts.ACCESS_NOTICE).title.equals("Hyrje e re në app"));ok(access.notifications.active.get(AdminApprovalAlerts.ACCESS_NOTICE).publicVersion.text.equals("Aktiviteti i llogarive"));
+  AdminApprovalAlerts.check(access,(d,t)->activity,()->true);ok(access.notifications.posts==1);AdminApprovalAlerts.clear(access);ok(access.notifications.active.isEmpty());
   System.out.println("PASS: "+checks+" native approval scheduling, deduplication, permission, privacy, scope, expiry and revocation checks");
  }
 '''

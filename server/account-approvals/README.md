@@ -53,3 +53,9 @@ The deployed Sites Worker routes `/api/materials/` to `handleCourseMaterial(requ
 ```sh
 node --test tests/course-materials.test.mjs
 ```
+
+## Access activity
+
+Signed `POST /api/access-session` records one account-bound session ID without changing access rights. Recent successful registration/login already provides that event and suppresses a second open event. `GET /api/admin/access` requires a verified administrator signature; it returns the latest 100 access events from 24 hours with account identity. `GET /api/admin/alerts/activity` uses the existing revocable native credential and returns pending counts/IDs plus opaque event IDs, kind and time only. The older `/pending` contract is unchanged. No password, IP address, study data or signing key is stored in access activity. TV is blocked by the entry surface; the desktop administrator exception requires a fresh server decision, with in-memory continuity only after that verification.
+
+Run `node --test tests/admin-access.test.mjs` for session deduplication, real login events and authorization checks. Android remains periodic in the background; real push is not configured.

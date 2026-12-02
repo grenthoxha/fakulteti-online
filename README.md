@@ -2,7 +2,7 @@
 
 ## Instalo në Android
 
-### [⬇️ Shkarko Fakulteti — APK 1.0.12](https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.12-android-preview/Fakulteti-Online.apk)
+### [⬇️ Shkarko Fakulteti — APK 1.0.13](https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.13-android-preview/Fakulteti-Online.apk)
 
 Lidhja më sipër shkarkon direkt APK-në, pa kërkuar te dosjet e projektit.
 
@@ -10,7 +10,7 @@ Lidhja më sipër shkarkon direkt APK-në, pa kërkuar te dosjet e projektit.
 2. Nëse e ke app-in, instaloje si **përditësim**, pa e çinstaluar. Të dhënat lokale ruhen.
 3. Për widget-et: **Profili → ⚙️ Cilësimet → Widget-et e telefonit**.
 
-[Hape app-in në shfletues](https://grenthoxha.github.io/fakulteti-online/) · [Detajet e APK-së dhe versionit](https://github.com/grenthoxha/fakulteti-online/releases/tag/v1.0.12-android-preview)
+[Hape app-in në shfletues](https://grenthoxha.github.io/fakulteti-online/) · [Detajet e APK-së dhe versionit](https://github.com/grenthoxha/fakulteti-online/releases/tag/v1.0.13-android-preview)
 
 ## Njoftimet për përdoruesit
 
@@ -132,3 +132,11 @@ Shenja lart ruan faqen. Butoni i përmbajtjes hap faqeshënuesit dhe kapitujt q�
 Librat personalë përdorin të njëjtat kontrolle të pastra, duke ruajtur kërkimin, përmbajtjen, faqeshënuesit, theksimet dhe veprimet mbi tekstin. **Aa** i mban mjetet shtesë jashtë faqes kryesore të leximit. Back mbyll fillimisht panelin e hapur dhe pastaj librin.
 
 Kontrollet: `node tests/course-material-reader.cjs`, `node tests/course-materials.cjs`, `node tests/media-paging.cjs`, `node tests/app-resume.cjs`, `node tests/bottom-navigation.cjs`. Ndryshimi shpërndahet online edhe në APK-në ekzistuese, pa riinstalim.
+
+## Njoftimet e administratorit për qasjet
+
+Administratori i verifikuar merr njoftime për kërkesa të reja, hyrje në llogari dhe seanca të reja të app-it. Me app-in të hapur dhe të dukshëm, aktiviteti kontrollohet çdo 5 sekonda. APK 1.0.13 kontrollon të njëjtat ngjarje rreth çdo 15 minuta në sfond, sipas kufizimeve të Android-it. Ky version nuk përdor Firebase push, ndaj nuk garanton njoftim të çastit kur app-i është i mbyllur.
+
+Njoftimet përdorin logon e Fakultetit dhe hapin administrimin. Hyrjet e reja shfaqen edhe te zilja në app. Kërkesa ose ngjarja e njëjtë nuk njoftohet sërish gjatë ndërrimit të faqeve, rifreskimit ose rikthimit nga sfondi. Shërbimi regjistron vetëm identitetin e llogarisë, llojin e qasjes dhe kohën; nuk dërgon shënime, materiale apo fjalëkalime. Kredenciali i leximit në sfond merr vetëm numra dhe identifikues anonimë, me kontrollin ekzistues të administratorit dhe revokimit.
+
+Administratori mund ta hapë app-in edhe në kompjuter ose tablet, pas verifikimit online. Studentët ruajnë hyrjen vetëm nga telefoni. Pajisjet TV të identifikuara mbeten të bllokuara edhe për administratorin. Flamuri lokal, emri ose emaili pa verifikim nuk e hap përjashtimin.

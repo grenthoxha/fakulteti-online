@@ -8,7 +8,7 @@
   const read=()=>{try{return JSON.parse(accounts.storage.getItem(KEY)||'{}');}catch{return {};}};
   const write=value=>accounts.storage.setItem(KEY,JSON.stringify(value));
   const emit=()=>root.dispatchEvent(new CustomEvent('fakulteti:admin-alerts',{detail:snapshot()}));
-  const snapshot=()=>({...state,supported:supported(),wanted:read().enabled!==false,error});
+  const snapshot=()=>({...state,...(!supported()&&root.Notification?{enabled:read().enabled!==false&&root.Notification.permission==='granted',permission:root.Notification.permission==='granted'}:{}),supported:supported(),wanted:read().enabled!==false,error});
   const send=command=>root.fakultetiAndroid?.send(command);
   async function sync(requestPermission=false){
     if(!api.policy)return; // Keep a cold notification tap until the account has been verified.
@@ -36,7 +36,7 @@
     })().finally(()=>{syncing=null;});
     return syncing;
   }
-  async function enable(){write({...read(),enabled:true});await sync(true);}
+  async function enable(){write({...read(),enabled:true});if(!supported()&&root.Notification){try{await root.Notification.requestPermission();}catch{}emit();return;}await sync(true);}
   async function disable(){write({enabled:false});state={enabled:false,registered:false,permission:state.permission};send('approval-alerts-clear');emit();try{await api.alertsRevoke();}catch{}}
   root.addEventListener('fakulteti:approval',()=>sync());
   root.addEventListener('fakulteti:android-ready',()=>sync());
@@ -52,7 +52,7 @@
     root.React.useEffect(()=>{const update=()=>setValue(snapshot());root.addEventListener('fakulteti:admin-alerts',update);sync();return()=>root.removeEventListener('fakulteti:admin-alerts',update);},[]);
     if(!api.isAdmin())return null;
     const toggle=async()=>{setBusy(true);try{await(value.enabled?disable():enable());}finally{setBusy(false);setValue(snapshot());}};
-    return h('div',{className:'approval-alert-settings'},h('div',null,h('strong',null,'Njoftimet në telefon'),h('p',null,value.supported?(value.enabled?'Aktive · Kontroll rreth çdo 15 minuta, edhe kur APK-ja është e mbyllur.':'Lejo njoftimet për të marrë kërkesat e reja për aprovim.'):'Për këtë mundësi nevojitet APK-ja 1.0.10 ose më e re.'),value.error&&h('p',{role:'alert',className:'approval-error'},value.error)),
-      value.supported?h('button',{type:'button',className:'approval-secondary',disabled:busy,onClick:toggle,'aria-pressed':value.enabled},busy?'Po lidhet…':value.enabled?'Ndali':'Aktivizo'):h('a',{className:'approval-secondary',href:'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.12-android-preview/Fakulteti-Online.apk'},'Përditëso APK-në'));
+    return h('div',{className:'approval-alert-settings'},h('div',null,h('strong',null,'Njoftimet në telefon'),h('p',null,value.supported?(value.enabled?'Aktive · Gjatë përdorimit kontrollohen çdo 5 sekonda; me APK-në të mbyllur rreth çdo 15 minuta.':'Lejo njoftimet për kërkesat dhe hyrjet e reja.'):root.Notification?'Në browser, njoftimet merren gjatë përdorimit. Për punë në sfond përdor APK-në.':'Për këtë mundësi nevojitet APK-ja 1.0.13 ose më e re.'),value.error&&h('p',{role:'alert',className:'approval-error'},value.error)),
+      (value.supported||root.Notification)?h('button',{type:'button',className:'approval-secondary',disabled:busy,onClick:toggle,'aria-pressed':value.enabled},busy?'Po lidhet…':value.enabled?'Ndali':'Aktivizo'):h('a',{className:'approval-secondary',href:'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.13-android-preview/Fakulteti-Online.apk'},'Përditëso APK-në'),value.supported&&!root.fakultetiAndroid?.adminAccessSupported&&h('a',{className:'approval-secondary',href:'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.13-android-preview/Fakulteti-Online.apk'},'Përditëso për njoftimet e hyrjeve'));
   };
 })(window);

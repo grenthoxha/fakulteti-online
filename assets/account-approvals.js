@@ -101,6 +101,7 @@
     get policy() { return currentPolicy; }, isAdmin: () => Boolean(currentPolicy?.isAdmin),
     adminLink: () => call('/api/admin-link','POST',{}),
     audit: () => call('/api/admin/audit'),
+    accessActivity: () => call('/api/admin/access'), accessSession:sessionId=>call('/api/access-session','POST',{sessionId}),
     alertsEnroll:()=>call('/api/admin/alerts','POST',{}),alertsRevoke:()=>call('/api/admin/alerts','DELETE'),
     accountAlertsEnroll:()=>call('/api/account/alerts','POST',{}),accountAlertsRevoke:()=>call('/api/account/alerts','DELETE'),
     list: () => call('/api/admin/requests'), update: async (id, policy) => {const result=await call('/api/admin/requests/' + id,'PATCH',policy);root.dispatchEvent(new CustomEvent('fakulteti:requests-updated'));return result;} };
@@ -121,17 +122,18 @@
   root.FakultetiApprovalGate = function ApprovalGate({children}) {
     const [policy,setPolicy] = useState(null), [error,setError] = useState(''), [busy,setBusy] = useState(true), [managerOpen,setManagerOpen] = useState(false);
     const [needsProfile,setNeedsProfile]=useState(false),[firstName,setFirstName]=useState(storage.getItem('u_real_first_name')||''),[lastName,setLastName]=useState(storage.getItem('u_real_last_name')||'');
-    const alive = useRef(true);
+    const alive = useRef(true), verifiedAdmin = useRef('');
+    const rememberAdmin = result => { if(!result.offline) verifiedAdmin.current = result.status === 'approved' && result.isAdmin ? result.id : ''; };
     const refresh = async () => {
       setBusy(true); setError('');
-      try { const result = await check(); if(alive.current) setPolicy(result); }
+      try { const result = await check(); if(alive.current) { rememberAdmin(result); setPolicy(result); } }
       catch(error) { const local=cached(); if(alive.current) { if(local) setPolicy(changed(local)); else {setNeedsProfile(error.message==='PROFILE_REQUIRED');setError(errorText(error));} } }
       finally { if(alive.current) setBusy(false); }
     };
     useEffect(() => {
       alive.current=true; refresh();
       const resume=()=>{if(!root.document.hidden) refresh();};
-      const policyChecked=event=>{if(alive.current && event.detail===api.policy)setPolicy(api.policy);};
+      const policyChecked=event=>{if(alive.current && event.detail===api.policy){rememberAdmin(api.policy);setPolicy(api.policy);}};
       root.addEventListener('fakulteti:approval',policyChecked);
       const timer=setInterval(resume,30000), openManager=()=>{if(api.isAdmin())setManagerOpen(true);};
       root.addEventListener('fakulteti:manage-accounts',openManager);
@@ -139,6 +141,10 @@
       return()=>{alive.current=false;clearInterval(timer);root.removeEventListener('fakulteti:approval',policyChecked);root.removeEventListener('fakulteti:manage-accounts',openManager);root.removeEventListener('online',resume);root.removeEventListener('pageshow',resume);root.document.removeEventListener('visibilitychange',resume);};
     },[]);
     useEffect(()=>{if(policy&&policy.status!=='approved'){root.fakultetiAndroid?.send('notification-clear');root.fakultetiAndroid?.send('widget-clear');root.fakultetiAndroid?.send('focus-unlock');}},[policy?.status]);
+    const deviceEntry=root.FakultetiPhoneEntry;
+    if(deviceEntry && !deviceEntry.allowed && (policy || (!busy && error)) && !deviceEntry.canOpen(root.navigator,policy,verifiedAdmin.current)) return h(deviceEntry.View,{
+      onRetry:refresh,busy,onAdmin:()=>{accounts.signOut();root.location.reload();}
+    });
     if(policy?.status==='approved') return h(React.Fragment,null,React.cloneElement(children,{key:JSON.stringify([policy.id,policy.role,Boolean(policy.isAdmin),[...(policy.permissions||[])].sort()])}),api.isAdmin()&&root.FakultetiRoomWatchBridge&&h(root.FakultetiRoomWatchBridge),root.FakultetiAccountAlertPrompt&&h(root.FakultetiAccountAlertPrompt),root.FakultetiAppRefresh&&h(root.FakultetiAppRefresh,{onRefresh:root.fakultetiRefreshApp}),managerOpen&&api.isAdmin()&&ReactDOM.createPortal(h(root.FakultetiAccessManager,{onClose:()=>setManagerOpen(false)}),root.document.body));
     // Only cold entry waits behind the logo. Background checks keep the approved tree mounted.
     if(!policy && busy && !needsProfile && !error) return h('main',{className:'approval-launch',role:'status','aria-label':'Po ngarkohet Fakulteti','aria-busy':true},
@@ -219,7 +225,7 @@
         h('label',null,'Faqja që hapet',h('select',{value:draft.landing,onChange:e=>setDraft({...draft,landing:e.target.value})},[['auto','Sipas profilit'],['home','Kreu'],['week','Orari'],['courses','Lëndët'],['student','Provimet'],['studentservices','Shërbimet studentore'],['freerooms','Sallat e lira'],['articles','Artikujt'],['settings','Profili']].filter(([view])=>view==='auto'||view==='settings'||draft.permissions.includes(ROUTES[view])).map(([value,label])=>h('option',{key:value,value},label))))),
         h('div',{className:'approval-save-actions'},h('button',{type:'button',disabled:busy,className:'approval-primary',onClick:()=>save('approved')},selected.status==='approved'?'Ruaj qasjen':'Aprovo llogarinë'),selected.status==='approved'&&h('button',{type:'button',disabled:busy,className:'approval-secondary',onClick:()=>save('suspended')},'Pezullo qasjen'),selected.status!=='approved'&&h('button',{type:'button',disabled:busy,className:'approval-text-button',onClick:()=>save('rejected')},'Refuzo kërkesën')),
         h('section',{className:'approval-permissions'},h('h3',null,'Aktiviteti i llogarisë'),
-          events.filter(event=>event.email===selected.email).slice(0,8).map((event,index)=>h('p',{key:index,className:'text-sm text-secondary'},({register:'Regjistrim',login:'Hyrje',recover:'Rikuperim','academic:assigned':'U caktua drejtimi','access:approved':'Qasja u aprovua','access:suspended':'Qasja u pezullua','access:rejected':'Kërkesa u refuzua'})[event.action]||event.action,' · ',new Date(event.createdAt).toLocaleString('sq')))),
+          events.filter(event=>event.email===selected.email).slice(0,8).map((event,index)=>h('p',{key:index,className:'text-sm text-secondary'},({register:'Regjistrim',request:'Kërkesë për qasje',login:'Hyrje',recover:'Rikuperim','access:opened':'Qasje në app','access:requested':'U kërkua qasje','academic:assigned':'U caktua drejtimi','access:approved':'Qasja u aprovua','access:suspended':'Qasja u pezullua','access:rejected':'Kërkesa u refuzua'})[event.action]||event.action,' · ',new Date(event.createdAt).toLocaleString('sq')))),
         notice&&h('p',{role:'status',className:'approval-notice'},notice)) : h('div',{className:'approval-empty'},icon('M12 3l8 4v5c0 5-8 9-8 9s-8-4-8-9V7zM8 12l3 3 5-6'),h('p',null,'Zgjidh një përdorues për aprovimin dhe qasjen.')))),
       error&&h('p',{className:'approval-error approval-manager-error',role:'alert'},error)));
   };
