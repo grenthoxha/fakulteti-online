@@ -63,6 +63,62 @@
     const words = fold(query).trim().split(/\s+/).filter(Boolean);
     return entries.filter(entry => (category === 'all' || entry.category === category) && words.every(word => fold(entry.title + ' ' + entry.files.map(file => file.title + ' ' + file.folder).join(' ')).includes(word)));
   };
+  function searchEntries(courseIds, query) {
+    const words = fold(query).trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const results = [];
+    for (const courseId of new Set(courseIds)) {
+      const data = catalogues.get(courseId), info = source.courses[courseId];
+      if (!data || !info) continue;
+      for (const entry of buildEntries(data.files)) {
+        const start = entry.files.findIndex(file => {
+          const text = fold([entry.title, file.title, labelOf(file), file.folder, info.title, CATEGORIES[entry.category], formatOf(file)].join(' '));
+          return words.every(word => text.includes(word));
+        });
+        if (start >= 0) results.push({
+          courseId, key: `library_${courseId}_${entry.id}`, title: entry.title,
+          sub: [info.title, CATEGORIES[entry.category], entry.kind === 'gallery' ? `${entry.files.length} foto` : formatOf(entry.files[0])].join(' · '),
+          selection: { ...entry, start }
+        });
+      }
+    }
+    return results;
+  }
+  function useSearch({ enabled, courseIds, query }) {
+    const scope = JSON.stringify([...new Set(courseIds)].filter(hasCourse).sort());
+    const ids = React.useMemo(() => JSON.parse(scope), [scope]);
+    const [state, setState] = React.useState({ scope: '', loading: false, failed: 0 });
+    const [attempt, setAttempt] = React.useState(0);
+    React.useEffect(() => {
+      if (!enabled || !ids.length) return;
+      let alive = true, next = 0, failed = 0;
+      const missing = ids.filter(id => !catalogues.has(id));
+      setState({ scope, loading: missing.length > 0, failed: 0 });
+      const worker = async () => {
+        while (alive && next < missing.length) {
+          const id = missing[next++];
+          try { await load(id); } catch { failed++; }
+          if (alive) setState({ scope, loading: true, failed });
+        }
+      };
+      Promise.all(Array.from({ length: Math.min(4, missing.length) }, worker)).then(() => {
+        if (alive) setState({ scope, loading: false, failed });
+      });
+      return () => { alive = false; };
+    }, [enabled, scope, attempt]);
+    return {
+      items: React.useMemo(() => enabled ? searchEntries(ids, query) : [], [enabled, scope, query, state]),
+      loading: Boolean(enabled && ids.length && (state.scope !== scope || state.loading)),
+      failed: enabled && state.scope === scope ? state.failed : 0,
+      retry: () => setAttempt(value => value + 1)
+    };
+  }
+  function SearchViewer({ result, onClose, storage, Portal }) {
+    const visit = file => {
+      try { const saved = JSON.parse(storage?.getItem(RECENT_KEY) || '{}'); storage?.setItem(RECENT_KEY, JSON.stringify({ ...saved, [result.courseId]: file.id })); } catch {}
+    };
+    return h(Viewer, { key: result.key, selection: result.selection, onClose, onVisit: visit, storage, Portal });
+  }
   function relatedEntries(entries, chapter) {
     const ids = new Set(Array.isArray(chapter.materialIds) ? chapter.materialIds : []);
     const titles = [chapter.title, ...(Array.isArray(chapter.resourceTitles) ? chapter.resourceTitles : [])].filter(Boolean).map(value => fold(labelOf({ title: value })));
@@ -159,5 +215,5 @@
             shown.length > limit && h('button', { type: 'button', className: 'cl-more', onClick: () => setLimit(value => value + 12) }, `Shiko më shumë (${shown.length - limit})`))),
       selection && h(Viewer, { key: selection.id, selection, onClose: () => setSelection(null), onVisit: visit, Portal, storage }));
   }
-  global.FakultetiCourseMaterials = { hasCourse, register, load, buildEntries, filterEntries, previewUrl, relatedEntries, RelatedMaterials, Section, Viewer, categories: CATEGORIES };
+  global.FakultetiCourseMaterials = { hasCourse, register, load, buildEntries, filterEntries, searchEntries, useSearch, SearchViewer, previewUrl, relatedEntries, RelatedMaterials, Section, Viewer, categories: CATEGORIES };
 })(window);

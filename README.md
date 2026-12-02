@@ -38,6 +38,12 @@ Kodi i rikuperimit ruhet nga përdoruesi; dërgimi i emailit për verifikim/riku
 
 APK-ja 1.0.12 më sipër ngarkon app-in e përditësuar nga GitHub Pages. Ndryshimet e databazës merren pas rihapjes; nuk kërkohet instalim i pastër.
 
+## Kërkimi i materialeve
+
+Nga lupa në shiritin lart mund të kërkosh edhe materialet e ngarkuara në të gjitha lëndët ku ke qasje, përfshirë vitet e mëparshme të regjistruara. Kërko sipas emrit të skedarit, lëndës ose llojit (PDF, slajde, shënime, teste). Shkrimi pa ë/ç pranohet. Te filtri **Materiale** shfaqet lënda përkatëse dhe prekja hap direkt lexuesin brenda app-it; albumet hapen te fotoja që përputhet. Kërkimi kontrollon emrat dhe kategoritë, jo tekstin brenda PDF-ve.
+
+Listat ngarkohen vetëm kur përdoret kërkimi; dokumentet hapen vetëm kur përzgjidhen. Për listat që nuk hapen ofrohet **Provo përsëri**. Kjo punon edhe në APK-në ekzistuese, e cila ngarkon app-in nga GitHub Pages.
+
 ## Mesazhet lokale
 
 Te **Mesazhet → +** mund të krijosh grup me logon e app-it si foto fillestare, ta ndryshosh foton dhe përshkrimin, të shtosh kontakte me emër/email e rol dhe të ruash mesazhe e foto në bisedë. Prek emrin e grupit për detajet dhe anëtarët. Fotot hapen veçmas; ndryshimi dhe fshirja e grupit bëhen nga detajet, me konfirmim para fshirjes.

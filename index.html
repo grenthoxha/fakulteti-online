@@ -1754,7 +1754,7 @@
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
   <script src="./assets/course-material-reader.js?v=20261202-1"></script>
-  <script src="./assets/course-materials.js?v=20261202-1"></script>
+  <script src="./assets/course-materials.js?v=20261202-2"></script>
   <script src="./assets/course-learning-path.js?v=20261125-4"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
   <script>
@@ -12133,6 +12133,10 @@ function AcademyApp({
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchFilter, setSearchFilter] = useState('all');
+  const [searchMaterialLimit, setSearchMaterialLimit] = useState(36);
+  const [globalMaterialResult, setGlobalMaterialResult] = useState(null);
+  useEffect(() => { setSearchMaterialLimit(36); }, [search, searchFilter]);
+  useEffect(() => { setGlobalMaterialResult(null); }, [branchId, yearId]);
   const openHeaderSearch = () => {
     setNotificationPreviewOpen(false);
     setNotificationCenterOpen(false);
@@ -20438,6 +20442,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const searchQuery = search.trim().toLocaleLowerCase('sq');
   const searchableCourses = actualRole === 'admin' ? allCourses : isInstructorAccount ? allCourses.filter(c => instructorCourseIds.includes(c.id)) : enrolledCourses;
   const searchResults = searchQuery ? searchableCourses.filter(c => [c.title, c.code, c.desc, c.prof, ...(c.chapters || []).flatMap(chapter => [chapter.title, chapter.summary, ...(chapter.tags || [])])].filter(Boolean).join(' ').toLocaleLowerCase('sq').includes(searchQuery)) : [];
+  const materialSearchCourses = (!window.FakultetiApprovals || window.FakultetiApprovals.can('courses'))
+    ? (actualRole === 'admin' ? allCourses : isInstructorAccount ? allCourses.filter(c => instructorCourseIds.includes(c.id)) : allCourses.filter(c => retainedEnrolledCourseIds.includes(c.id))) : [];
+  const courseMaterialSearch = window.FakultetiCourseMaterials.useSearch({
+    enabled: searchOpen && Boolean(search.trim()), courseIds: materialSearchCourses.map(c => c.id), query: search
+  });
   const hour = new Date().getHours();
   let greeting = 'Mirë se vjen';
   if (hour < 12) greeting = 'Mirëmëngjes';else if (hour < 18) greeting = 'Mirëdita';else greeting = 'Mirëmbrëma';
@@ -32962,6 +32971,14 @@ Nënshkrimi: _____________________`;
       const noteText = [courseNotes[c.id], myNotes[c.id]].filter(Boolean).join('\n');
       if (noteText && has(noteText)) notes.push({ key: `n_${c.id}`, icon: UNIT_UI_ICONS.note, title: `Shënimet · ${c.title}`, sub: `“${snippet(noteText)}”`, action: () => openCourseSection(c, 'notes') });
     });
+    courseMaterialSearch.items.forEach(result => {
+      const selectedCourse = materialSearchCourses.find(c => c.id === result.courseId);
+      if (selectedCourse) materials.push({ ...result, icon: UNIT_UI_ICONS.material, action: () => {
+        if (window.FakultetiApprovals && !window.FakultetiApprovals.can('courses')) return;
+        openCourseSection(selectedCourse, 'materials');
+        setGlobalMaterialResult(result);
+      } });
+    });
     courseVideoFeed.forEach((v, idx) => {
       if (has(v.title, v.summary, v.category, v.courseTitle, v.topicTitle)) videos.push({ key: `v_${v.id || idx}`, icon: UNIT_UI_ICONS.video, title: v.title || 'Video', sub: ['Video', v.duration, v.courseTitle].filter(Boolean).join(' · '), action: () => openCourseVideoFeed(idx) });
     });
@@ -33013,13 +33030,17 @@ Nënshkrimi: _____________________`;
               "aria-pressed": searchFilter === ch.id,
               className: `h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${searchFilter === ch.id ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'card-surface border border-default text-secondary'}`
             }, ch.id === 'all' ? ch.label : `${ch.label} · ${ch.count}`))),
-          ce("p", { className: "mt-5 text-[13px] text-tertiary" }, total ? ce(React.Fragment, null, `${total} ${total === 1 ? 'rezultat' : 'rezultate'} për `, ce("b", { className: "text-primary font-semibold" }, `“${search.trim()}”`)) : `Asnjë rezultat për “${search.trim()}”. Provo një fjalë tjetër ose më të shkurtër.`),
+          courseMaterialSearch.loading && ce('p', { className: 'mt-4 text-[13px] text-secondary', role: 'status' }, 'Duke kërkuar në materialet e lëndëve…'),
+          courseMaterialSearch.failed > 0 && ce('div', { className: 'mt-4 text-[13px] text-secondary', role: 'status' },
+            ce('p', null, 'Disa lista materialesh nuk u hapën. Rezultatet mund të jenë të paplota.'),
+            ce('button', { type: 'button', onClick: courseMaterialSearch.retry, className: 'mt-2 text-brand-600 dark:text-brand-300 font-semibold' }, 'Provo përsëri')),
+          ce("p", { className: "mt-5 text-[13px] text-tertiary", 'aria-live': 'polite' }, total ? ce(React.Fragment, null, `${total} ${total === 1 ? 'rezultat' : 'rezultate'} për `, ce("b", { className: "text-primary font-semibold" }, `“${search.trim()}”`)) : courseMaterialSearch.loading ? 'Po kontrollohen materialet…' : courseMaterialSearch.failed ? 'Kontrollo lidhjen me internetin dhe provo përsëri.' : `Asnjë rezultat për “${search.trim()}”. Provo një fjalë tjetër ose më të shkurtër.`),
           visible.map(g => ce("section", { key: g.id, className: "mt-5 space-y-2.5" },
             ce("div", { className: "flex items-baseline justify-between" },
               ce("h2", { className: "text-[13px] font-semibold text-tertiary" }, g.label),
               ce("span", { className: "text-[13px] text-tertiary tabular-nums" }, g.items.length)),
             ce("div", { className: "card-surface border border-default rounded-[18px] px-4" },
-              (searchFilter === 'all' ? g.items.slice(0, 5) : g.items).map((item, i) => ce("button", {
+              (searchFilter === 'all' ? g.items.slice(0, 5) : g.id === 'materials' ? g.items.slice(0, searchMaterialLimit) : g.items).map((item, i) => ce("button", {
                 key: item.key,
                 type: "button",
                 onClick: () => { rememberSearch(); closeSearchPage(); item.action(); },
@@ -33030,14 +33051,15 @@ Nënshkrimi: _____________________`;
                   ce("span", { className: "block text-[15px] font-semibold text-primary leading-snug" }, item.title),
                   ce("span", { className: "block text-[13px] text-tertiary leading-snug mt-0.5" }, item.sub)),
                 unitUiIcon(UNIT_UI_ICONS.chev, "w-4 h-4 text-tertiary shrink-0")))),
-            searchFilter === 'all' && g.items.length > 5 && ce("button", { type: "button", onClick: () => setSearchFilter(g.id), className: "text-[13px] font-semibold text-brand-600 dark:text-brand-300 cursor-pointer" }, `Shiko të gjitha (${g.items.length})`)))
+            searchFilter === 'all' && g.items.length > 5 && ce("button", { type: "button", onClick: () => setSearchFilter(g.id), className: "text-[13px] font-semibold text-brand-600 dark:text-brand-300 cursor-pointer" }, `Shiko të gjitha (${g.items.length})`),
+            searchFilter === 'materials' && g.id === 'materials' && g.items.length > searchMaterialLimit && ce('button', { type: 'button', onClick: () => setSearchMaterialLimit(value => value + 36), className: 'text-[13px] font-semibold text-brand-600 dark:text-brand-300 cursor-pointer' }, `Shiko më shumë (${g.items.length - searchMaterialLimit})`)))
         ) : ce("div", { className: "mt-6 space-y-6" },
           recentSearches.length > 0 && ce("section", { className: "space-y-2.5" },
             ce("div", { className: "flex items-baseline justify-between" },
               ce("h2", { className: "text-[13px] font-semibold text-tertiary" }, "Kërkimet e fundit"),
               ce("button", { type: "button", onClick: () => { setRecentSearches([]); try { unitStorage.removeItem('u_recent_searches'); } catch (e) {} }, className: "text-[13px] text-tertiary hover:text-primary cursor-pointer" }, "Pastro")),
             ce("div", { className: "flex flex-wrap gap-2" }, recentSearches.map(item => ce("button", { key: item, type: "button", onClick: () => setSearch(item), className: "h-8 px-3 rounded-[10px] card-surface border border-default text-[13px] text-secondary flex items-center gap-1.5 cursor-pointer" }, unitUiIcon(UNIT_UI_ICONS.history, "w-3.5 h-3.5 text-tertiary"), item)))),
-          ce("p", { className: "text-sm text-tertiary leading-relaxed" }, "Kërko në lëndët, videot dhe shënimet e tua.")))));
+          ce("p", { className: "text-sm text-tertiary leading-relaxed" }, "Kërko lëndë, materiale, video ose shënime.")))));
   };
 
   /* ── 11 · NJOFTIMET ── */
@@ -37991,7 +38013,9 @@ Nënshkrimi: _____________________`;
     studentName,
     language: uiLanguage,
     onClose: () => setGroupMessagesOpen(false)
-  }), renderNotificationCenter(), renderStudentCard(), renderPremiumModal(), renderLibraryReader(), scheduleInsightsOpen && renderScheduleInsightsModal(), searchOpen && renderSearchPage(), materialDraft && (() => {
+  }), renderNotificationCenter(), renderStudentCard(), renderPremiumModal(), renderLibraryReader(), scheduleInsightsOpen && renderScheduleInsightsModal(), searchOpen && renderSearchPage(), globalMaterialResult && React.createElement(window.FakultetiCourseMaterials.SearchViewer, {
+    key: globalMaterialResult.key, result: globalMaterialResult, onClose: () => setGlobalMaterialResult(null), storage: unitStorage, Portal: ModalPortal
+  }), materialDraft && (() => {
     const selectedCourse = allCourses.find(c => c.id === materialDraft.courseId);
     const courseSessions = academicSchedule.filter(item => item.courseId === materialDraft.courseId).sort((a, b) => Number(a.dayOfWeek) - Number(b.dayOfWeek) || a.start.localeCompare(b.start));
     const resources = getCourseResources(selectedCourse);
