@@ -1704,7 +1704,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-12">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-13">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -21143,12 +21143,12 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
             active: showNotes ? 'notes' : 'path', hasLearning: chapters.length > 0, hasMaterials: hasCourseMaterials,
             onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
           })),
-        showNotes && lh(CourseDailyNotes, {
+        showNotes ? lh(CourseDailyNotes, {
           key: course.id,
           record: courseNoteRecords[course.id],
           onChange: (day,text) => saveCourseDayNote(course.id,day,()=>text),
           onCopy: () => navigator.clipboard?.writeText ? copyToClipboard(courseNotes[course.id], 'Teksti') : showToast('Kopjimi nuk mbështetet në këtë shfletues.', 'ℹ️')
-        }),
+        }) : lh(React.Fragment, null,
         lh('div', { className: 'course-overview-entries' },
           lh('section', { className: 'course-overview-learning' },
             row('study', chapters.length ? 'Ligjërata dhe kapituj' : 'Leximi im', chapters.length ? [`${courseLearningModel.groups.length} ligjërata`, `${chapters.length} kapituj`].join(' · ') : 'Shto librin tënd për lexim', chapters.length ? READ_ICONS.play : READ_ICONS.book, () => openCourseTab('study'),
@@ -21160,7 +21160,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           lh('h2', null, 'Mjete mësimi'),
           chapters.length > 0 && row('summary', 'Përmbledhja', null, READ_ICONS.list, () => openCourseTab('cheatsheet')),
           (cards.length > 0 || quizzes.length > 0) && row('practice', 'Praktiko', practiceSub, READ_ICONS.bolt, openCoursePractice),
-          row('notes', 'Shënimet e mia', null, 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5', () => openCourseTab('notes'))));
+          row('notes', 'Shënimet e mia', null, 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5', () => openCourseTab('notes')))));
     };
     const renderCourseLearning = () => {
       return lh(React.Fragment, null,

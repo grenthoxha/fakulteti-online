@@ -115,7 +115,8 @@ noteContext.unitStorage.setItem=()=>{throw Error('storage full');};
 ok(noteContext.save(course.id,'2026-12-03',()=> 'Gabim')===false&&noteErrors.length===1&&noteContext.read(noteContext.unitStorage)[course.id]['2026-12-03'].includes('Citimi'),'failed save reports the error and preserves saved notes');
 Object.assign(c,{CourseDailyNotes:'DailyNotes',courseNoteRecords:updatedNotes});
 const notesView=c.path(true), noteViewNodes=nodes(notesView);
-ok(noteViewNodes.some(n=>n.type==='DailyNotes')&&noteViewNodes.some(n=>n.type==='h1')&&noteViewNodes.some(n=>n.type==='MaterialEntry'),'notes expand under the course tabs while the existing content remains on the page');
+ok(noteViewNodes.some(n=>n.type==='DailyNotes')&&noteViewNodes.some(n=>n.type==='h1'),'notes appear below the retained course header and tabs');
+ok(!noteViewNodes.some(n=>n.type==='MaterialEntry'||['course-overview-entries','course-overview-tools'].includes(n.props.className)),'the Notes tab shows only notes below the tabs');
 const tabMotion=[];
 let rawTab, notesOpen;
 const tabContext=vm.createContext({
