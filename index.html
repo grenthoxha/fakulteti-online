@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./assets/local-auth.css?v=4">
   <link rel="stylesheet" href="./assets/account-approvals.css?v=20261203-3">
   <link rel="stylesheet" href="./assets/student-support.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/home-reference.css?v=20261126-3">
+  <link rel="stylesheet" href="./assets/home-reference.css?v=20261203-1">
   <link rel="stylesheet" href="./assets/app-refresh.css?v=20261127-1">
   <style id="profile-refinement">
     .profile-minimal.profile-refined {display:flex;flex-direction:column;gap:12px;padding-top:18px;}
@@ -1706,7 +1706,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-19">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-20">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -11669,6 +11669,7 @@ function AcademyApp({
   const [openExamId, setOpenExamId] = useState(null);
   const [examActionId, setExamActionId] = useState(null);
   const [examSwipeId, setExamSwipeId] = useState(null);
+  const examPressRef = useRef({ pointerId: null });
   const [examSelect, setExamSelect] = useState({ on: false, ids: [] });
   const [examAddMenu, setExamAddMenu] = useState(false);
   const [examImport, setExamImport] = useState({ open: false, url: '', status: 'idle', items: [], error: '' });
@@ -33535,11 +33536,13 @@ Nënshkrimi: _____________________`;
     const totalRead = stats.reduce((sum, s) => sum + s.read, 0);
     const semesterPct = totalChapters ? Math.round((totalRead / totalChapters) * 100) : 0;
     const R = 19, C = 2 * Math.PI * R;
-    const ring = pct => ce("span", { className: "course-progress-ring relative w-[34px] h-[34px] shrink-0", "aria-label": `${pct}% e lëndës e përfunduar` },
+    const ring = pct => ce("span", { className: "course-progress-ring", role: "img", "aria-label": `${pct}% e lëndës e përfunduar` },
       ce("svg", { width: 34, height: 34, viewBox: "0 0 46 46", "aria-hidden": "true" },
         ce("circle", { cx: 23, cy: 23, r: R, fill: "none", stroke: "currentColor", strokeWidth: 5, className: "text-black/[0.07] dark:text-white/10" }),
-        pct > 0 && ce("circle", { cx: 23, cy: 23, r: R, fill: "none", stroke: "currentColor", strokeWidth: 5, strokeLinecap: "round", strokeDasharray: `${(pct / 100) * C} ${C}`, transform: "rotate(-90 23 23)", className: "course-card-accent" })),
-      ce("span", { className: `absolute inset-0 flex items-center justify-center text-[9px] font-semibold tabular-nums ${pct > 0 ? 'text-primary' : 'text-tertiary'}` }, `${pct}%`));
+        pct > 0 && ce("circle", { cx: 23, cy: 23, r: R, fill: "none", stroke: "currentColor", strokeWidth: 5, strokeLinecap: "round", strokeDasharray: `${(pct / 100) * C} ${C}`, transform: "rotate(-90 23 23)", className: "course-card-accent" }),
+        ce("text", { x: 23, y: 23, textAnchor: "middle", dominantBaseline: "central", fontSize: pct >= 100 ? 12 : 14,
+          textLength: pct >= 100 ? 28 : undefined, lengthAdjust: "spacingAndGlyphs",
+          fill: "currentColor", className: pct > 0 ? "text-primary" : "text-tertiary" }, `${pct}%`)));
     const dueFor = item => (item.cards || []).length ? getFlashcardReviewQueue(item.cards, (fcReviews.courses || {})[item.id] || {}, 'due', Date.now()).dueEntries.length : 0;
     const examFor = item => sortedDeadlines.find(d => d.type === 'exam' && d.courseId === item.id && daysUntil(d.date) >= 0);
     const row = (s, i) => {
@@ -33862,7 +33865,8 @@ Nënshkrimi: _____________________`;
       return typeof ReactDOM !== 'undefined' && ReactDOM.createPortal && document.body ? ReactDOM.createPortal(sheet, document.body) : sheet;
     })();
 
-    const OPEN_W = 156;
+    const swipeWidth = 144;
+    const press = examPressRef.current;
     const row = (exam, idx, list) => {
       const d = daysUntil(exam.date);
       const open = openExamId === exam.id;
@@ -33871,62 +33875,63 @@ Nënshkrimi: _____________________`;
       const revealed = !selecting && examSwipeId === exam.id;
       const isLast = idx === list.length - 1;
       const pillCls = d <= 7 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : d <= 21 ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'bg-slate-500/10 text-secondary';
-      const press = window.__examPress || (window.__examPress = { fired: false, timer: null, x: 0, y: 0, axis: null, dragging: false, tx: 0, openId: null });
-      press.openId = examSwipeId;
-      const actsOf = el => el.parentElement && el.parentElement.querySelector('[data-swipe-actions]');
+      const ownsPress = e => press.pointerId === e.pointerId && press.rowId === exam.id;
+      const stopTimer = () => { clearTimeout(press.timer); press.timer = null; };
       const startPress = e => {
-        press.fired = false; press.dragging = false; press.axis = null;
-        if (selecting || e.isPrimary === false || (e.button != null && e.button !== 0)) return;
-        press.pointerId = e.pointerId; press.rowId = exam.id;
-        clearTimeout(press.timer); press.x = e.clientX; press.y = e.clientY;
-        if (press.openId && press.openId !== exam.id) setExamSwipeId(null);
-        if (e.pointerType !== 'mouse') press.timer = setTimeout(() => { press.fired = true; press.timer = null; try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {} setExamActionId(exam.id); }, 450);
+        if (selecting || press.pointerId != null || e.isPrimary === false || (e.button != null && e.button !== 0) || e.target?.closest?.('details')) return;
+        Object.assign(press, { pointerId:e.pointerId, rowId:exam.id, x:e.clientX, y:e.clientY, dx:0, axis:null, open:revealed, suppressClick:null });
+        if (examSwipeId && examSwipeId !== exam.id) setExamSwipeId(null);
+        if (e.pointerType !== 'mouse') press.timer = setTimeout(() => {
+          press.timer = null; press.suppressClick = exam.id;
+          try { navigator.vibrate?.(12); } catch {}
+          setExamActionId(exam.id);
+        }, 450);
       };
       const movePress = e => {
-        if (selecting || press.pointerId !== e.pointerId || press.rowId !== exam.id) return;
+        if (!ownsPress(e) || press.suppressClick === exam.id) return;
         const dx = e.clientX - press.x, dy = e.clientY - press.y;
-        if (!press.axis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) { press.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; clearTimeout(press.timer); press.timer = null; }
-        if (press.axis === 'x') {
-          press.dragging = true;
-          if (e.cancelable) e.preventDefault();
+        const el = e.currentTarget;
+        if (!press.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 8) {
+          stopTimer();
+          press.axis = Math.abs(dx) >= Math.abs(dy) * 1.2 ? 'x' : 'y';
+          if (press.axis !== 'x') return;
           try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
-          const el = e.currentTarget, act = actsOf(el);
-          const base = press.openId === exam.id ? -OPEN_W : 0;
-          const tx = Math.max(-OPEN_W - 24, Math.min(0, base + dx));
-          press.tx = tx;
-          el.style.transition = 'none'; el.style.background = 'var(--surface)'; el.style.transform = `translateX(${tx}px)`;
-          if (act) act.style.visibility = 'visible';
+          el.parentElement.setAttribute('data-dragging', 'true');
         }
+        if (press.axis !== 'x') return;
+        if (e.cancelable) e.preventDefault();
+        press.dx = dx;
+        const offset = Math.max(-swipeWidth, Math.min(0, (press.open ? -swipeWidth : 0) + dx));
+        el.style.setProperty('--exam-swipe-drag', `${offset}px`);
       };
       const endPress = e => {
-        if (press.pointerId !== e.pointerId || press.rowId !== exam.id) return;
+        if (!ownsPress(e)) return;
         press.pointerId = null;
-        clearTimeout(press.timer); press.timer = null;
-        if (!press.dragging) return;
-        press.dragging = false; press.fired = true;
-        const el = e.currentTarget, act = actsOf(el);
-        const goOpen = /cancel|lostpointercapture/.test(e.type || '') ? revealed : press.tx < -OPEN_W / 2;
-        el.style.transition = ''; el.style.transform = `translateX(${goOpen ? -OPEN_W : 0}px)`;
-        if (!goOpen) setTimeout(() => { if (press.openId !== exam.id) { el.style.background = ''; if (act) act.style.visibility = 'hidden'; } }, 260);
+        stopTimer();
+        if (press.axis !== 'x') return;
+        press.suppressClick = exam.id;
+        const el = e.currentTarget;
+        const goOpen = e.type !== 'pointerup' ? press.open : press.open ? press.dx < 36 : press.dx <= -40;
+        el.parentElement.removeAttribute('data-dragging');
+        el.style.removeProperty('--exam-swipe-drag');
         setExamSwipeId(goOpen ? exam.id : null);
       };
-      const stopTimer = () => { clearTimeout(press.timer); press.timer = null; };
-      const toggleRow = () => {
-        if (press.fired) { press.fired = false; return; }
+      const toggleRow = event => {
+        if (press.suppressClick === exam.id && event?.detail !== 0) { press.suppressClick = null; return; }
         if (selecting) { setExamSelect(prev => ({ ...prev, ids: prev.ids.includes(exam.id) ? prev.ids.filter(x => x !== exam.id) : [...prev.ids, exam.id] })); return; }
-        if (press.openId) { setExamSwipeId(null); if (press.openId === exam.id) return; }
+        if (examSwipeId) { setExamSwipeId(null); if (examSwipeId === exam.id) return; }
         setOpenExamId(open ? null : exam.id);
       };
       return ce("div", { key: exam.id, className: "-mx-[18px]", "data-swipe-ignore": true },
-        ce("div", { className: "relative overflow-hidden" },
-          ce("div", { "data-swipe-actions": true, className: "absolute right-0 inset-y-0 flex", style: { visibility: revealed ? 'visible' : 'hidden' } },
-            ce("button", { type: "button", tabIndex: revealed ? 0 : -1, onClick: () => { setExamSwipeId(null); openEdit(exam); }, className: "w-[78px] h-full bg-brand-600 text-white text-[13px] font-semibold cursor-pointer" }, "Ndrysho"),
-            ce("button", { type: "button", tabIndex: revealed ? 0 : -1, onClick: () => { setExamSwipeId(null); removeDeadline(exam.id); }, className: "w-[78px] h-full bg-red-500 text-white text-[13px] font-semibold cursor-pointer" }, "Fshi")),
+        ce("div", { className: "exam-swipe-track", "data-revealed": revealed || undefined, style: { '--exam-swipe-width': `${swipeWidth}px` } },
+          ce("div", { "data-swipe-actions": true, className: "exam-swipe-actions", "aria-hidden": !revealed },
+            ce("button", { type: "button", tabIndex: revealed ? 0 : -1, onClick: () => { setExamSwipeId(null); openEdit(exam); }, className: "bg-brand-600 text-white text-[13px] font-semibold cursor-pointer" }, "Ndrysho"),
+            ce("button", { type: "button", tabIndex: revealed ? 0 : -1, onClick: () => { setExamSwipeId(null); removeDeadline(exam.id); }, className: "bg-red-600 text-white text-[13px] font-semibold cursor-pointer" }, "Fshi")),
           ce("div", {
-            className: "relative flex items-center gap-3 px-[18px] py-3 select-none",
-            style: { WebkitTouchCallout: 'none', touchAction: 'pan-y', transform: `translateX(${revealed ? -OPEN_W : 0}px)`, transition: 'transform .22s ease', background: revealed ? 'var(--surface)' : undefined },
-            onPointerDown: startPress, onPointerMove: movePress, onPointerUp: endPress, onPointerCancel: endPress, onLostPointerCapture: endPress, onPointerLeave: stopTimer,
-            onContextMenu: e => { if (!selecting && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) { e.preventDefault(); setExamActionId(exam.id); } }
+            className: "exam-swipe-face relative flex items-center gap-3 px-[18px] py-3 select-none",
+            onPointerDown: startPress, onPointerMove: movePress, onPointerUp: endPress, onPointerCancel: endPress, onLostPointerCapture: endPress,
+            onPointerLeave: e => { if (ownsPress(e) && press.axis !== 'x') endPress(e); },
+            onContextMenu: e => { if (!selecting && window.matchMedia?.('(pointer: coarse)').matches) { e.preventDefault(); stopTimer(); press.suppressClick = exam.id; setExamActionId(exam.id); } }
           },
             ce("button", {
               type: "button",
@@ -33934,16 +33939,16 @@ Nënshkrimi: _____________________`;
               "aria-expanded": selecting ? undefined : open,
               role: selecting ? "checkbox" : undefined,
               "aria-checked": selecting ? picked : undefined,
-              className: "flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
+              className: "exam-card-summary flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
             },
               selecting && ce("span", { className: `w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center shrink-0 ${picked ? 'bg-brand-600 border-brand-600 text-white' : 'border-black/20 dark:border-white/25'}`, "aria-hidden": true }, picked ? unitUiIcon("M5 12.5l4.5 4.5L19 7.5", "w-3 h-3") : null),
-              ce("span", { className: "w-12 shrink-0 text-center" },
+              ce("span", { className: "exam-card-date w-12 shrink-0 text-center" },
                 ce("span", { className: "block text-[17px] leading-5 font-bold text-primary tabular-nums" }, dayNumOf(exam.date)),
                 ce("span", { className: "block text-[11px] leading-[14px] font-semibold text-tertiary" }, monthOf(exam.date))),
               ce("span", { className: "flex-1 min-w-0" },
-                ce("span", { className: "block text-[15px] font-semibold text-primary leading-5" }, nameOf(exam)),
+                ce("span", { className: "exam-card-title block text-[15px] font-semibold text-primary leading-5" }, nameOf(exam)),
                 examMeta(exam) ? ce("span", { className: "block text-[12.5px] text-tertiary mt-px" }, examMeta(exam)) : null),
-              !selecting && ce("span", { className: `shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold ${pillCls}` }, d === 0 ? 'Sot' : d === 1 ? 'Nesër' : `${d} ditë`)),
+              !selecting && ce("span", { className: `exam-card-countdown shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold ${pillCls}` }, d === 0 ? 'Sot' : d === 1 ? 'Nesër' : `${d} ditë`)),
             !selecting && (!String(exam.time || '').trim() || !String(exam.room || '').trim()) && ce('button', {
               type:'button',className:'exam-complete-details',
               'aria-label':`Plotëso orën ose sallën: ${nameOf(exam)}`,

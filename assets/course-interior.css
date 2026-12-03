@@ -41,7 +41,9 @@
 }
 .courses-page .course-summary-card{transition:border-color .18s ease,box-shadow .18s ease}
 .courses-page .course-summary-card:hover{border-color:color-mix(in srgb,var(--course-ink) 34%,var(--line));box-shadow:0 5px 16px -9px color-mix(in srgb,var(--course-ink) 30%,transparent)}
-.courses-page .course-progress-ring{border-radius:50%;background:var(--course-tint)}
+.courses-page .course-progress-ring{display:block;flex:none;width:34px;height:34px;border-radius:50%;background:var(--course-tint)}
+.course-progress-ring svg{display:block}
+.course-progress-ring text{font-weight:650;font-variant-numeric:tabular-nums}
 .courses-page .course-card-accent{color:var(--course-ink)}
 html .app-shell nav.mobile-nav--course {
   background:var(--course-tint) !important;

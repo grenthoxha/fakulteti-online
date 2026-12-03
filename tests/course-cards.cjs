@@ -41,6 +41,11 @@ ok(!text(cards[1]).includes('Prof.')&&!text(cards[1]).includes('Asist.'),'unknow
 ok(text(cards[0]).includes('50%'),'original chapter and exam progress calculation retained');
 cards[0].props.onClick();ok(opened[0]==='course-a','course opening action preserved');
 const ring=nodes(cards[0]).find(n=>n.props.className?.includes('course-progress-ring'));ok(ring.props['aria-label'].startsWith('50%'),'compact ring exposes progress to accessibility');
+c.done=[course.id];
+const fullRing=nodes(c.render()).find(n=>n.props.className==='course-progress-ring');
+const fullLabel=nodes(fullRing).find(n=>n.type==='text');
+ok(text(fullLabel)==='100%'&&fullLabel.props.textAnchor==='middle'&&fullLabel.props.x===23&&fullLabel.props.textLength===28,'the widest percentage stays centered within the ring');
+c.done=[];
 // Upcoming exam badges follow the exam records and update on edits/deletion.
 c.daysUntil=date=>({'past':-1,'today':0,'tomorrow':1,'later':8}[date]);
 c.sortedDeadlines=[{courseId:course.id,date:'past',type:'exam'},{courseId:course.id,date:'today',type:'task',title:'Detyrë'},{courseId:'other',date:'today',type:'exam'},{courseId:course.id,date:'tomorrow',type:'exam'},{courseId:course.id,date:'later',type:'exam'}];
