@@ -10,6 +10,7 @@ function exams(records,extra={}) {
  const calls=[],c=vm.createContext({React:{createElement:h,Fragment:'fragment'},window:{},navigator:{},allCourses:[{id:'psych',title:'Hyrje në psikologji',chapters:[]}],enrolledCourses:[],readChapters:{},examDeadlines:records,examActionId:null,examSwipeId:null,examSelect:{on:false,ids:[]},examAddMenu:false,examImport:{open:false},deadlineDraft:{},openExamId:null,today:'2026-11-26',openExamAdd(){},formatDateSq:(d,o)=>o.day?'1':o.month?'dhjetor':'e martë',capFirst:v=>v,daysUntil:()=>5,unitUiIcon:d=>h('svg',{},h('path',{d})),setTimeout,clearTimeout,...extra});
  for(const [name,key] of [['setDeadlineDraft','deadlineDraft'],['setOpenExamId','openExamId'],['setExamActionId','examActionId']]) c[name]=value=>{c[key]=typeof value==='function'?value(c[key]):value;calls.push([name,c[key]]);};
  c.examPressRef={current:{pointerId:null}};
+ c.ExamSwipeFace='ExamSwipeFace';
  vm.runInContext(source+'this.render=renderExamsMinimal;',c);return{c,calls,render:()=>c.render()};
 }
 const exam={id:'personal-exam',courseId:'psych',title:'Provimi: Hyrje në psikologji',date:'2026-12-01',time:'',room:''};

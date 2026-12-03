@@ -107,6 +107,7 @@ html[data-density] main.app-main .home-dashboard > :not([hidden]) ~ .home-sectio
 .exam-complete-details {display:grid;place-items:center;flex-shrink:0;width:30px;height:32px;border:0;border-radius:9px;background:rgba(var(--brand-rgb),.07);color:rgb(var(--brand-rgb));cursor:pointer;}
 .exam-complete-details:focus-visible {outline:2px solid #5b9bea;outline-offset:2px;}
 
+.exam-upcoming-card{overflow:hidden}
 .exam-swipe-track{position:relative;overflow:hidden;touch-action:pan-y}
 .exam-swipe-track[data-revealed]{--exam-swipe-rest:calc(-1 * var(--exam-swipe-width))}
 .exam-swipe-actions{position:absolute;inset:0 0 0 auto;display:flex;visibility:hidden;pointer-events:none;transition:visibility 0s linear .18s}
@@ -121,9 +122,13 @@ html[data-density] main.app-main .home-dashboard > :not([hidden]) ~ .home-sectio
 }
 .exam-swipe-track[data-dragging] .exam-swipe-face{transition:none}
 .exam-card-title{overflow-wrap:anywhere}
+.exam-card-menu{display:grid;place-items:center;width:36px;min-height:44px;flex:none;border-radius:10px;color:var(--muted);cursor:pointer}
+.exam-card-menu:hover,.exam-card-menu:focus-visible{background:var(--surface-muted);color:var(--ink)}
+.exam-card-menu:focus-visible{outline:2px solid #5b9bea;outline-offset:-2px}
 @media(max-width:380px){
   .exams-minimal :is(.exam-swipe-face,.exam-card-summary){gap:8px}
-  .exams-minimal .exam-card-date{width:36px}
+  .exams-minimal .exam-swipe-face{padding-inline:12px}
+  .exams-minimal .exam-card-date{width:34px}
   .exams-minimal .exam-card-countdown{padding-inline:7px}
 }
 @media(prefers-reduced-motion:reduce){.exam-swipe-face,.exam-swipe-actions{transition:none}}
