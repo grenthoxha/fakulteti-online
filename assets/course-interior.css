@@ -210,9 +210,29 @@ html .app-shell nav.mobile-nav--course {
 .course-daily-note-toggle small{display:block;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted)}
 .course-daily-note-toggle>svg{flex:none;color:var(--course-ink)}
 .course-daily-note-toggle[aria-expanded=true]>svg{transform:rotate(90deg)}
-.course-daily-note textarea{width:100%;min-height:112px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--course-edge);border-radius:12px;background:var(--surface);color:var(--ink);font-size:16px;line-height:1.5;resize:vertical}
-.course-daily-notes-copy{justify-self:end;min-height:44px;padding:7px 6px;color:var(--course-ink);font-size:13px;font-weight:650}
+.course-daily-notes textarea{width:100%;min-height:112px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--course-edge);border-radius:12px;background:var(--surface);color:var(--ink);font-size:16px;line-height:1.5;resize:vertical}
+.course-daily-notes-actions{display:flex;align-items:center;gap:12px;padding:12px 2px 0}
+.course-daily-notes-copy{min-height:44px;padding:7px 6px;color:var(--course-ink);font-size:13px;font-weight:650}
+.course-daily-notes-add {
+  display:grid;
+  place-items:center;
+  width:46px;
+  height:46px;
+  margin-inline-start:auto;
+  border-radius:50%;
+  background:var(--course-ink);
+  color:var(--surface);
+  cursor:pointer;
+}
+.course-daily-note-compose{padding:12px 6px;border-bottom:1px solid var(--line);scroll-margin:12px}
+.course-daily-note-compose label{display:block;color:var(--ink);font-size:14px;font-weight:650}
+.course-daily-note-compose textarea{display:block;margin:7px 0;font-weight:400}
+.course-daily-note-compose-actions{display:flex;justify-content:flex-end;gap:6px}
+.course-daily-note-compose-actions button{min-height:44px;padding:0 14px;border-radius:10px;color:var(--course-ink);font-size:13px;font-weight:650}
+.course-daily-note-compose-actions button[type=submit]{background:var(--course-ink);color:var(--surface)}
+.course-daily-note-compose-actions button:disabled{opacity:.55}
 .course-daily-notes :is(button,textarea):focus-visible{outline:2px solid var(--course-ink);outline-offset:-2px}
+.course-daily-notes :is(.course-daily-notes-add,button[type=submit]):focus-visible{outline-offset:2px}
 
 .course-detail-page .lms-course-navigation{gap:5px;margin:0 auto 16px;padding:3px;border:0;border-radius:24px;background:var(--course-tint)}
 .course-detail-page .course-overview-banner .lms-course-navigation{margin:0 0 2px}

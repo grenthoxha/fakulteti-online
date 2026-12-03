@@ -1704,7 +1704,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-16">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-17">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -7518,12 +7518,20 @@ function courseNoteText(record) {
     .sort(([a],[b]) => a === 'undated' ? -1 : b === 'undated' ? 1 : a.localeCompare(b))
     .map(([, text]) => text).join('\n\n');
 }
-function CourseDailyNotes({ record, onChange, onCopy }) {
+function CourseDailyNotes({ record, onChange, onAdd, onCopy }) {
   const h = React.createElement, today = dateKey();
   const days = courseNotesByDay(record);
   const [openDay, setOpenDay] = React.useState(null);
+  const [draft, setDraft] = React.useState(null);
+  const addButton = React.useRef(null), draftField = React.useRef(null);
   const dated = [...new Set([today, ...Object.keys(days).filter(day => day !== 'undated' && days[day].trim()), ...(openDay && openDay !== 'undated' ? [openDay] : [])])].sort().reverse();
   const visible = days.undated?.trim() || openDay === 'undated' ? [...dated, 'undated'] : dated;
+  const closeDraft = () => { setDraft(null); addButton.current?.focus(); };
+  const saveDraft = event => {
+    event.preventDefault();
+    const text = draft?.trim();
+    if (text && onAdd(text)) closeDraft();
+  };
   return h('section', { className: 'course-daily-notes', 'aria-label': 'Shënimet sipas datës' },
     visible.map(day => {
       const value = days[day] || '', open = openDay === day;
@@ -7537,7 +7545,18 @@ function CourseDailyNotes({ record, onChange, onCopy }) {
           h('svg', { width:16, height:16, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:1.7, 'aria-hidden':true }, h('path', { d:'m9 6 6 6-6 6', strokeLinecap:'round', strokeLinejoin:'round' }))),
         open && h('textarea', { value, onChange:event=>onChange(day,event.target.value), 'aria-label':`Shënimet · ${label}`, placeholder:'Shkruaj shënimet e tua…', rows:5 }));
     }),
-    visible.some(day => days[day]?.trim()) && h('button', { type:'button', className:'course-daily-notes-copy', onClick:onCopy }, 'Kopjo shënimet'));
+    draft !== null && h('form', { className:'course-daily-note-compose', onSubmit:saveDraft },
+      h('label', null, 'Shënim i ri', h('textarea', { ref:draftField, autoFocus:true, value:draft,
+        onChange:event=>setDraft(event.target.value), placeholder:'Shkruaj shënimin…', rows:4 })),
+      h('div', { className:'course-daily-note-compose-actions' },
+        h('button', { type:'button', onClick:closeDraft }, 'Anulo'),
+        h('button', { type:'submit', disabled:!draft.trim() }, 'Ruaj'))),
+    h('footer', { className:'course-daily-notes-actions' },
+      visible.some(day => days[day]?.trim()) && h('button', { type:'button', className:'course-daily-notes-copy', onClick:onCopy }, 'Kopjo shënimet'),
+      h('button', { ref:addButton, type:'button', className:'course-daily-notes-add', 'aria-label':'Shto shënim', title:'Shto shënim', 'aria-expanded':draft !== null,
+        onClick:() => { if (draft !== null) draftField.current?.focus(); else { setOpenDay(null); setDraft(''); } } },
+        h('svg', { width:22, height:22, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:1.8, 'aria-hidden':true },
+          h('path', { d:'M12 5v14M5 12h14', strokeLinecap:'round' })))));
 }
 const daysUntil = key => {
   const today = new Date(`${dateKey()}T12:00:00`);
@@ -21180,6 +21199,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     const appendCourseNote = text => {
       const saved = saveCourseDayNote(course.id, dateKey(), current => [current.trimEnd(),text].filter(Boolean).join('\n\n'));
       if (saved) showToast('U shtua te shënimet e lëndës.', '📝');
+      return saved;
     };
     const renderCoursePath = (showNotes = false) => {
       const hasSeparateLearningPage = chapters.length > 0 && !course.syllabusPreview;
@@ -21206,6 +21226,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           key: course.id,
           record: courseNoteRecords[course.id],
           onChange: (day,text) => saveCourseDayNote(course.id,day,()=>text),
+          onAdd: appendCourseNote,
           onCopy: () => navigator.clipboard?.writeText ? copyToClipboard(courseNotes[course.id], 'Teksti') : showToast('Kopjimi nuk mbështetet në këtë shfletues.', 'ℹ️')
         }) : lh(React.Fragment, null,
           (chapters.length > 0 || hasCourseMaterials || courseBook) && lh('div', { className: 'course-overview-entries' },
