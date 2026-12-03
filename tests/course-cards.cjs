@@ -66,7 +66,7 @@ ok(staffIndex>=0&&staffIndex<detailNodes.findIndex(n=>n.type==='button'&&text(n)
 const identity=detailNodes.find(n=>n.props.className==='course-overview-identity');
 ok(nodes(identity).some(n=>n.type==='h1')&&nodes(identity).some(n=>n.props.className?.includes('course-teaching-staff')),'the course title and teaching staff share the text column beside the art');
 ok(!text(detail).includes('Sipas caktimit'),'generic professor placeholder is not duplicated in course subtitle');
-c.chapters=[];detail=c.path();ok(text(detail).includes('Linda Hoxha')&&text(detail).indexOf('Linda Hoxha')<text(detail).indexOf('Materialet e kësaj lënde'),'course without chapters still displays staff first');
+c.chapters=[];detail=c.path();ok(text(detail).includes('Linda Hoxha')&&!text(detail).includes('Materialet e kësaj lënde ende nuk janë shtuar.'),'course without chapters displays staff without the redundant material notice');
 ok(nodes(detail).some(n=>n.type==='button'&&text(n).includes('Shënimet e mia')),'personal notes remain available even before a master or bachelor course has uploaded learning content');
 const maCourse={id:'up_socm_01_01',title:'Metodat e hulumtimit empirik',chapters:[]};
 const maStaff=c.staff(maCourse,{program:{groupName:'Sociologji',studyLevel:'master'},data:{rooms:[{e:[{t:maCourse.title,p:'Prof. Master Ligjërues',a:'Ligjërata',g:'Psikologji-1BA · Sociologji-1MA'},{t:maCourse.title,p:'Prof. Bachelor Ligjërues',a:'Ligjërata',g:'Sociologji-1BA'}]}]},yearId:1});
@@ -85,6 +85,36 @@ c.chapters=[];const emptyLearning=c.learning();ok(nodes(emptyLearning).some(n=>n
 ok(nodes(learning).find(n=>n.type==='LearningPath').props.model===c.courseLearningModel,'weekly view uses the account-scoped progression model');
 ok(!nodes(learning).some(n=>n.type==='MaterialEntry')&&!nodes(learning).some(n=>n.props.className?.includes('course-teaching-staff')),'learning does not duplicate staff or the material browser');
 ok(html.includes("currentTab === 'materials' && renderCourseMaterials(course, true)")&&html.includes("currentTab === 'study' && renderCourseLearning()"),'course routes render both pages inside the existing app shell');
+const oldNote='Shënimi i ruajtur më parë', store=new Map([['u_course_personal_notes',JSON.stringify({[course.id]:oldNote,other:'Lëndë tjetër'})]]);
+const noteErrors=[];
+let selectedDay=null, updatedNotes;
+const noteContext=vm.createContext({
+  Date:class extends Date{constructor(...args){super(...(args.length?args:[2026,11,3,12]));}},
+  activeUiLanguage:'sq', React:{createElement:h,useState:()=>[selectedDay,day=>{selectedDay=day;}]},
+  unitStorage:{getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)},
+  setCourseNoteRecords:value=>{updatedNotes=value;},showToast:message=>noteErrors.push(message)
+});
+vm.runInContext(part('const dateKey =','const daysUntil =')+part('  const saveCourseDayNote =','  const [done, setDone]')+
+  'this.View=CourseDailyNotes;this.save=saveCourseDayNote;this.read=readCourseNoteRecords;this.noteText=courseNoteText;',noteContext);
+noteContext.save(course.id,'2026-12-01',()=> 'Ditë e parë');
+noteContext.save(course.id,'2026-12-03',()=> 'Shënimi i sotëm');
+noteContext.save(course.id,'2026-12-03',current=>current+'\nCitimi');
+ok(updatedNotes[course.id].undated===oldNote&&updatedNotes.other==='Lëndë tjetër','first dated save preserves legacy notes and other courses');
+ok(noteContext.noteText(updatedNotes[course.id])===`${oldNote}\n\nDitë e parë\n\nShënimi i sotëm\nCitimi`,'copy, search and profile can still read all notes as text');
+const changes=[];
+const noteProps={record:noteContext.read(noteContext.unitStorage)[course.id],onChange:(...args)=>changes.push(args),onCopy(){}};
+let noteTree=noteContext.View(noteProps);
+const dayLabels=nodes(noteTree).filter(n=>n.props.className==='course-daily-note-toggle');
+ok(dayLabels.map(n=>text(n.children[0].children[0])).join('|')==='Sot · 3 dhjetor 2026|1 dhjetor 2026|Pa datë','daily notes render newest first with undated notes last');
+dayLabels[1].props.onClick();noteTree=noteContext.View(noteProps);
+const dayEditor=nodes(noteTree).find(n=>n.type==='textarea');
+dayEditor.props.onChange({target:{value:'Shënim i redaktuar'}});
+ok(dayEditor.props.value==='Ditë e parë'&&changes[0][0]==='2026-12-01','editing a past day targets that day');
+noteContext.unitStorage.setItem=()=>{throw Error('storage full');};
+ok(noteContext.save(course.id,'2026-12-03',()=> 'Gabim')===false&&noteErrors.length===1&&noteContext.read(noteContext.unitStorage)[course.id]['2026-12-03'].includes('Citimi'),'failed save reports the error and preserves saved notes');
+Object.assign(c,{CourseDailyNotes:'DailyNotes',courseNoteRecords:updatedNotes});
+const notesView=c.path(true), noteViewNodes=nodes(notesView);
+ok(noteViewNodes.some(n=>n.type==='DailyNotes')&&noteViewNodes.some(n=>n.type==='h1')&&!noteViewNodes.some(n=>n.type==='MaterialEntry'),'notes replace the content below the retained course banner');
 const sharedLink = part('  const sharedCourseId =','  const buildMockExamQuestions =');
 function sharedCourse(search, allowed, courses) {
   const opened = [], messages = [];

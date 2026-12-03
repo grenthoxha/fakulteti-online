@@ -11,6 +11,7 @@
 .course-detail-page {
   background:linear-gradient(180deg,var(--course-tint),var(--surface) 240px);
   min-height:calc(100dvh - var(--app-header-height,64px));
+  padding-top:9px!important;
   padding-inline:16px!important;
   padding-bottom:calc(var(--app-mobile-nav-space,70px) + 24px)!important;
 }
@@ -123,7 +124,17 @@ html .app-shell nav.mobile-nav[data-course-palette] {
 .course-detail-page .course-overview-tools .course-overview-row{min-height:52px;padding:9px 0;gap:12px;border-radius:0}
 .course-detail-page .course-overview-tools .course-overview-icon{width:32px;height:32px;border-radius:9px}
 .course-detail-page .course-overview-tools .course-overview-copy strong{font-size:13px;font-weight:550}
-.course-detail-page .course-overview-empty{padding:0 4px;font-size:12px;line-height:19px}
+.course-daily-notes{display:grid;min-width:0;border-top:1px solid var(--line)}
+.course-daily-note{border-bottom:1px solid var(--line);min-width:0}
+.course-daily-note-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:57px;padding:8px 6px;color:var(--ink);text-align:start}
+.course-daily-note-toggle>span{min-width:0}
+.course-daily-note-toggle strong{display:block;font-size:14px;font-weight:650;line-height:1.4}
+.course-daily-note-toggle small{display:block;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted)}
+.course-daily-note-toggle>svg{flex:none;color:var(--course-ink)}
+.course-daily-note-toggle[aria-expanded=true]>svg{transform:rotate(90deg)}
+.course-daily-note textarea{width:100%;min-height:112px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--course-edge);border-radius:12px;background:var(--surface);color:var(--ink);font-size:16px;line-height:1.5;resize:vertical}
+.course-daily-notes-copy{justify-self:end;min-height:44px;padding:7px 6px;color:var(--course-ink);font-size:13px;font-weight:650}
+.course-daily-notes :is(button,textarea):focus-visible{outline:2px solid var(--course-ink);outline-offset:-2px}
 
 .course-detail-page .lms-course-navigation{gap:5px;margin:0 auto 16px;padding:3px;border:0;border-radius:24px;background:var(--course-tint)}
 .course-detail-page .course-overview-banner .lms-course-navigation{margin:0 0 2px}
