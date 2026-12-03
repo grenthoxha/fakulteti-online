@@ -90,12 +90,16 @@ function event(touches=[],other={}){return{touches,cancelable:true,prevented:fal
  // A large book mounts only the current sheet, then prepaints its two neighbours.
  const deck=element(),pageViewport=element(),pagePaper=element(),seen=[],zooms=[];
  deck.scrollTo=({left})=>{deck.scrollLeft=left;};
- const bookProps={count:1000,start:42,ratio:.75,zoom:1,onZoom:n=>zooms.push(n),onPage:n=>seen.push(n),renderPage:(number,width,onRatio)=>h('book-page-renderer',{number,width,onRatio})};
+ const bookProps={count:1000,start:42,ratio:.75,zoom:1,onZoom:n=>zooms.push(n),onPage:n=>seen.push(n),renderPage:(number,width,onRatio,scale,onMargins)=>h('book-page-renderer',{number,width,onRatio,onMargins})};
  const paged=mount(env,api.BookPages,bookProps,value=>nodes(value).forEach(n=>{if(n.props.ref)n.props.ref.current=n.props.className==='br-page-deck'?deck:n.props.className==='br-page-viewport'?pageViewport:pagePaper;}));
  tree=paged.render();env.flushFrames();tree=paged.render();
  ok(nodes(tree).filter(n=>n.props['data-book-page']).length===3&&nodes(tree).filter(n=>n.type==='book-page-renderer').length===1,'a thousand-page book opens with only its active canvas');
  ok(seen.at(-1)===42&&deck.scrollLeft===375,'book restores its saved page into the middle slot');
  ok(nodes(tree).find(n=>n.type==='book-page-renderer').props.width===375,'book pages fill the entire phone width without reserved toolbar margins');
+ const activeSheet=()=>nodes(tree).find(n=>n.props['data-book-page']===42).children[0].children[0];
+ ok(activeSheet().props.style.height===500&&activeSheet().props.style['--br-rest-y']==='50px','a short page centers vertically instead of leaving the leftover space all at the bottom');
+ nodes(tree).find(n=>n.type==='book-page-renderer').props.onMargins(42,[.09,.09]);tree=paged.render();
+ ok(Math.abs(activeSheet().props.style.height-600)<.001&&Math.abs(nodes(tree).find(n=>n.type==='book-page-renderer').props.width-450)<.001,'confirmed white margins let the PDF fill both axes while preserving proportions');
  env.flushTimers(160);tree=paged.render();ok(nodes(tree).filter(n=>n.type==='book-page-renderer').length===3,'neighbours render after the active page rather than delaying its first paint');
  tree.props.onTouchStart();deck.scrollLeft=750;tree.props.onScroll();env.flushTimers(120);tree=paged.render();ok(seen.at(-1)===42,'holding a swipe does not commit a page prematurely');
  tree.props.onTouchEnd({touches:[]});env.flushTimers(120);tree=paged.render();env.flushFrames();tree=paged.render();
@@ -105,7 +109,7 @@ function event(touches=[],other={}){return{touches,cancelable:true,prevented:fal
  let prevented=false;tree.props.onKeyDown({key:'ArrowRight',target:{tagName:'DIV'},preventDefault(){prevented=true;},stopPropagation(){}});tree.props.onScroll();env.flushTimers(120);tree=paged.render();env.flushFrames();tree=paged.render();ok(prevented&&seen.at(-1)===43,'keyboard page turns use the same snap slots');
  bookProps.zoom=2;tree=paged.render();deck.scrollLeft=750;tree.props.onScroll();env.flushTimers(120);tree=paged.render();ok(seen.at(-1)===43&&deck.style.overflowX==='hidden','a zoomed page pans without accidentally turning the book');
  bookProps.zoom=1;bookProps.start=1000;bookProps.jumpToken=1;tree=paged.render();env.flushFrames();tree=paged.render();ok(seen.at(-1)===1000&&nodes(tree).filter(n=>n.props['data-book-page']).length===2,'jumping to the last page clamps the window at the book boundary');
- deck.clientWidth=844;deck.clientHeight=300;env.events.get('resize')();tree=paged.render();env.flushFrames();tree=paged.render();ok(seen.at(-1)===1000&&nodes(tree).find(n=>n.type==='book-page-renderer'&&n.props.number===1000).props.width===844,'landscape keeps the same page and uses the full screen width');
+ deck.clientWidth=844;deck.clientHeight=300;env.events.get('resize')();tree=paged.render();env.flushFrames();tree=paged.render();ok(seen.at(-1)===1000&&nodes(tree).find(n=>n.type==='book-page-renderer'&&n.props.number===1000).props.width===225,'landscape fits the full page height and keeps the reading position');
  paged.close();ok(pageViewport.listeners.size===0,'closing the book cleans up zoom listeners');
 
  const smoothNode=element(),smoothPaper=element(),smoothCommits=[],smoothLock=[],smoothCleanup=api.bindZoom(smoothNode,smoothPaper,n=>smoothCommits.push(n),1,{min:1,batch:true,onGesture:n=>smoothLock.push(n)});
@@ -126,6 +130,13 @@ function event(touches=[],other={}){return{touches,cancelable:true,prevented:fal
  gesture('wheel',event([],{ctrlKey:true,deltaY:-2000,clientX:150,clientY:200}));env.flushFrames();env.flushTimers(140);ok(gestures.getState().scale===4&&gestureCommits.at(-1)===4,'trackpad pinch shares the same bounded transform model');
  gesture('keydown',event([],{key:'0',target:gestureNode}));animate();ok(gestures.getState().scale===1&&gestureNode.style.touchAction==='pan-x','keyboard fit restores page gestures without browser viewport zoom');
  gesture('dblclick',event([],{clientX:100,clientY:100}));gestures.destroy();animate();ok(gestureNode.listeners.size===0&&!gesturePaper.style.transform,'closing during an animation cancels all listeners and compositor work');
+
+ const centeredNode=element(),centeredPaper=element();centeredPaper.offsetWidth=225;centeredPaper.offsetHeight=300;
+ const centered=api.bindBookZoom(centeredNode,centeredPaper);ok(centered.getState().x===75&&centered.getState().y===150,'the zoom controller starts at the same centered position as the fitted page');
+ centered.setScale(2.3);animate();centered.setScale(1);animate();ok(centered.getState().x===75&&centered.getState().y===150,'zoom out restores the centered fit without drifting to an edge');centered.destroy();
+ const blankEdges=(ink)=>({width:1000,height:20,getContext:()=>({getImageData:(start,y,w,h)=>{const data=new Uint8ClampedArray(w*h*4).fill(255);for(const pixel of ink){if(pixel>=start&&pixel<start+w)data[(pixel-start)*4]=70;}return {data};}})});
+ const safeEdges=api.bookPaperMargins(blankEdges([100,950]));ok(safeEdges[0]===.075&&safeEdges[1]===.024,'only blank space before edge content is trimmed with a safety margin');
+ ok(api.bookPaperMargins(blankEdges([2,998])).every(edge=>edge===0),'full-bleed pages keep edge content intact');
 
  const refresh=environment(),front=element(),refreshPaper=element(),refreshLayer=element(),getRefreshPage=refresh.pdf.getPage;let completeRaster;
  refresh.pdf.getPage=async n=>{const value=await getRefreshPage(n),draw=value.render;value.render=config=>{const task=draw(config);if(config.transform?.[0]>2)task.promise=new Promise(resolve=>{completeRaster=resolve;});return task;};return value;};

@@ -1722,7 +1722,7 @@
 
   </style>
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261202-1">
-  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-6">
+  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-7">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
   <link rel="stylesheet" href="./assets/course-interior.css?v=20261202-1">
 </head>
@@ -1756,7 +1756,7 @@
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
-  <script src="./assets/course-material-reader.js?v=20261203-6"></script>
+  <script src="./assets/course-material-reader.js?v=20261203-7"></script>
   <script src="./assets/course-materials.js?v=20261202-2"></script>
   <script src="./assets/course-learning-path.js?v=20261125-4"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
@@ -7007,10 +7007,11 @@ const UNIT_BOOK_CSS = `
 .ubk-text ::selection{background:rgba(79,91,213,.4)}
 .ubk-text .endOfContent{display:none}
 `;
-const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights, onRatio, renderScale = 1 }) => {
+const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights, onRatio, renderScale = 1, onMargins }) => {
   const h = React.createElement;
   const canvasRef = useRef(null);
   const textRef = useRef(null);
+  const marginsMeasured = useRef(false);
   const [base, setBase] = useState(null);
   useEffect(() => {
     let off = false;
@@ -7044,6 +7045,10 @@ const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights, onRatio, ren
         task = page.render(renderParams);
         await task.promise;
         if (cancelled || !canvasRef.current) return;
+        if (onMargins && !marginsMeasured.current) {
+          marginsMeasured.current = true;
+          onMargins(pageNum, window.FakultetiMaterialReader.bookPaperMargins(shadow));
+        }
         const canvas = canvasRef.current;
         canvas.width = shadow.width;
         canvas.height = shadow.height;
@@ -7074,7 +7079,7 @@ const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights, onRatio, ren
       try { if (task) task.cancel(); } catch { /* ok */ }
       try { if (textTask) textTask.cancel(); } catch { /* ok */ }
     };
-  }, [pdf, pageNum, base, scale, renderScale]);
+  }, [pdf, pageNum, base, scale, renderScale, onMargins]);
   const width = base ? base.w * scale : Math.max(0, boxW);
   const height = base ? base.h * scale : Math.max(0, boxH);
   return h('div', { 'data-bpage': pageNum, style: { position: 'relative', width, height, background: '#fff', boxShadow: '0 2px 14px rgba(15,23,42,.22)', flexShrink: 0 } },
@@ -7459,7 +7464,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   else if (continuous) stageContent = h('div', { className: 'flex flex-col items-center gap-3 mx-auto', style: { padding: 12, minWidth: '100%' } },
     Array.from({ length: numPages }, (_, i) => h(UnitBookScrollPage, { key: i + 1, pdf: pdfDoc, pageNum: i + 1, width: Math.max(1, Math.min(stage.w - 24, 900)), zoom, highlights, rootRef: stageRef, onVisible: num => setPage(num) })));
   else if (!spread) stageContent = h(bookReading.BookPages, { count: numPages, start: page, zoom, onZoom: setZoom, onPage: setPage,
-    renderPage: (number, width, onRatio, renderScale) => h(UnitBookPage, { key: number, pdf: pdfDoc, pageNum: number, boxW: width, boxH: width * 20, zoom: 1, highlights, onRatio, renderScale }) });
+    renderPage: (number, width, onRatio, renderScale, onMargins) => h(UnitBookPage, { key: number, pdf: pdfDoc, pageNum: number, boxW: width, boxH: width * 20, zoom: 1, highlights, onRatio, renderScale, onMargins }) });
   else stageContent = h('div', { className: 'm-auto flex items-center justify-center', style: { gap: 2, padding: spread ? '20px 36px' : '12px' } },
     shown.map(num => h(UnitBookPage, { key: num, pdf: pdfDoc, pageNum: num, boxW, boxH, zoom, highlights })));
 
