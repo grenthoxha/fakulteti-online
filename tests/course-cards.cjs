@@ -68,7 +68,7 @@ const identity=detailNodes.find(n=>n.props.className==='course-overview-identity
 ok(nodes(identity).some(n=>n.type==='h1')&&nodes(identity).some(n=>n.props.className?.includes('course-teaching-staff')),'the course title and teaching staff share the text column beside the art');
 ok(!text(detail).includes('Sipas caktimit'),'generic professor placeholder is not duplicated in course subtitle');
 c.chapters=[];detail=c.path();ok(text(detail).includes('Linda Hoxha')&&!text(detail).includes('Materialet e kësaj lënde ende nuk janë shtuar.'),'course without chapters displays staff without the redundant material notice');
-ok(nodes(detail).some(n=>n.type==='button'&&text(n).includes('Shënimet e mia')),'personal notes remain available even before a master or bachelor course has uploaded learning content');
+ok(['Leximi im','Mjete mësimi','Shënimet e mia'].every(label=>!text(detail).includes(label)),'an empty course shows none of the removed overview entries');
 const maCourse={id:'up_socm_01_01',title:'Metodat e hulumtimit empirik',chapters:[]};
 const maStaff=c.staff(maCourse,{program:{groupName:'Sociologji',studyLevel:'master'},data:{rooms:[{e:[{t:maCourse.title,p:'Prof. Master Ligjërues',a:'Ligjërata',g:'Psikologji-1BA · Sociologji-1MA'},{t:maCourse.title,p:'Prof. Bachelor Ligjërues',a:'Ligjërata',g:'Sociologji-1BA'}]}]},yearId:1});
 ok(maStaff.professor==='Master Ligjërues','master teaching staff comes from the MA group rather than a same-named BA subject');
@@ -86,6 +86,18 @@ c.chapters=[];const emptyLearning=c.learning();ok(nodes(emptyLearning).some(n=>n
 ok(nodes(learning).find(n=>n.type==='LearningPath').props.model===c.courseLearningModel,'weekly view uses the account-scoped progression model');
 ok(!nodes(learning).some(n=>n.type==='MaterialEntry')&&!nodes(learning).some(n=>n.props.className?.includes('course-teaching-staff')),'learning does not duplicate staff or the material browser');
 ok(html.includes("currentTab === 'materials' && renderCourseMaterials(course, true)")&&html.includes("currentTab === 'study' && renderCourseLearning()"),'course routes render both pages inside the existing app shell');
+const catalog=vm.createContext({BRANCHES:[],FILOZOFIKU_ROOMS_FALLBACK:c.rooms,FILOZOFIKU_SOURCE_URL:'official-timetable',FILOZOFIKU_PROGRAM_GROUPS:{'pune-sociale':'Punë Sociale',sociologji:'Sociologji'}});
+vm.runInContext(line('const foldFacultyText =')+part('const SOCIAL_WORK_PSYCHOLOGY_PREVIEW =','function getCourseTeachingStaff('),catalog);
+const catalogCourses=catalog.BRANCHES.flatMap(branch=>branch.years.flatMap(year=>year.semesters.flatMap(semester=>semester.courses)));
+const pilot=catalogCourses.find(item=>item.id==='filo_pune-sociale_1_hyrje_ne_psikologji');
+ok(pilot&&catalogCourses.filter(item=>item.syllabusPreview).length===1,'the timetable catalog gives the preview only to first-year Social Work Introduction to Psychology');
+ok(Array.from(pilot.chapters,item=>item.week).join(',')==='1,2,3'&&pilot.chapters.every(item=>item.body.includes('Kontrollo kuptimin')),'all three preview weeks have readable material and a reflection question');
+const openPilotChapter=index=>courseTabs.push(index);
+Object.assign(c,{course:pilot,chapters:pilot.chapters,hasCourseMaterials:false,openCourseLecture:openPilotChapter});
+const pilotView=c.path(), embeddedPath=nodes(pilotView).find(n=>n.type==='LearningPath');
+ok(text(pilotView).includes('Plan provues · OpenStax')&&embeddedPath?.props.embedded&&embeddedPath.props.model===c.courseLearningModel,'the pilot outline renders directly below the course tabs with a source label');
+embeddedPath.props.onOpenLecture(0);ok(courseTabs.at(-1)===0,'the pilot outline opens the existing lecture action');
+Object.assign(c,{course,chapters:course.chapters,hasCourseMaterials:true});
 const oldNote='Shënimi i ruajtur më parë', store=new Map([['u_course_personal_notes',JSON.stringify({[course.id]:oldNote,other:'Lëndë tjetër'})]]);
 const noteErrors=[];
 let selectedDay=null, updatedNotes;

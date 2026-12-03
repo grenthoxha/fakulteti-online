@@ -1738,7 +1738,7 @@
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
   <script src="./assets/course-material-reader.js?v=20261203-11"></script>
   <script src="./assets/course-materials.js?v=20261203-12"></script>
-  <script src="./assets/course-learning-path.js?v=20261203-1"></script>
+  <script src="./assets/course-learning-path.js?v=20261203-2"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
   <script>
 
@@ -10022,6 +10022,56 @@ const FILOZOFIKU_ROOM_FEATURES = {
 const FILOZOFIKU_DAILY_SYNC_KEY = 'u_filozofiku_rooms_sync_v4';
 const FILOZOFIKU_REFRESH_MS = 8 * 60 * 60 * 1000;
 const FILOZOFIKU_SOURCE_URL = 'https://filozofiku.github.io/WinterF_rooms_days_vertical.html';
+const SOCIAL_WORK_PSYCHOLOGY_PREVIEW = {
+  sourceUrl: 'https://openstax.org/books/psychology-2e/pages/preface',
+  chapters: [
+    {
+      id: 'intro_psychology', week: 1, title: 'Psikologjia si shkencë', time: '4 min',
+      summary: 'Psikologjia studion sjelljen dhe proceset mendore me metoda shkencore.',
+      body: `### Sjellja dhe proceset mendore
+Sjellja përfshin ato që bëjmë dhe që mund të vëzhgohen, si të flasim ose të shmangim një takim. Mendimet, kujtimet dhe emocionet nuk vëzhgohen drejtpërdrejt. Për t’i studiuar, psikologët përdorin të dhëna si vetëraportimet, sjelljen e vëzhguar dhe matjet fiziologjike.
+
+### Nga vëzhgimi te pyetja
+Nëse një i ri mungon vazhdimisht në aktivitetet e qendrës, mungesa është vëzhgim. Arsyeja ende duhet hulumtuar. Ai mund të ketë vështirësi me transportin, të mos ndihet i mirëpritur ose të ketë angazhime në atë orar. Në punën sociale, pyetjet e hapura ndihmojnë të kuptosh përvojën e personit para se të nxjerrësh përfundime.
+
+### Kontrollo kuptimin
+Një studente flet rrallë në grup. Cila pjesë e kësaj fjalie është vëzhgim? Çfarë pyetjeje mund t’i bëje për të kuptuar përvojën e saj?
+
+[Lexim plotësues në OpenStax](https://openstax.org/books/psychology-2e/pages/1-introduction)`
+    },
+    {
+      id: 'psychological_research', week: 2, title: 'Metodat e hulumtimit', time: '4 min',
+      summary: 'Mëso si zgjidhet metoda e hulumtimit dhe çfarë mund të tregojnë të dhënat.',
+      body: `### Nga pyetja te matja
+Një pyetje e qartë përcakton se cilin fenomen dhe cilët njerëz po studion. Për shembull, në vend të pyetjes së gjerë se a ndihmon një program mentorimi, mund të pyesësh sa shpesh pjesëmarrësit ndjekin mësimin para dhe pas fillimit të programit.
+
+### Lidhja dhe shkaku
+Anketat mbledhin përgjigje nga shumë njerëz, ndërsa intervistat ndihmojnë të kuptosh përvojën në hollësi. Nëse studentët që marrin mentorim mungojnë më rrallë në mësim, lidhja mund të shpjegohet edhe me dallime paraprake mes grupeve. Caktimi i rastësishëm në një eksperiment ndihmon të vlerësosh nëse ndryshimi lidhet me vetë mentorimin.
+
+### Etika në praktikë
+Pjesëmarrësit duhet të kuptojnë qëllimin e studimit, si do të përdoren të dhënat dhe si mund të tërhiqen. Para se të mbledhësh përgjigje, përcakto cilat të dhëna të identifikueshme duhen vërtet dhe si do të mbrohen.
+
+### Kontrollo kuptimin
+Cilën metodë do të përdorje për të kuptuar pse disa studentë e ndërpresin mentorimin? Shpjego çfarë do të mësoje prej saj.
+
+[Lexim plotësues në OpenStax](https://openstax.org/books/psychology-2e/pages/2-introduction)`
+    },
+    {
+      id: 'biological_bases', week: 3, title: 'Bazat biologjike të sjelljes', time: '4 min',
+      summary: 'Shih si sistemi nervor, hormonet dhe përvoja ndikojnë te sjellja.',
+      body: `### Si komunikon sistemi nervor
+Truri dhe palca kurrizore përbëjnë sistemin nervor qendror. Nervat periferikë e lidhin atë me pjesët e tjera të trupit. Neuronet përcjellin sinjale elektrike përgjatë qelizës dhe shpesh përdorin lajmëtarë kimikë për të komunikuar me qeliza të tjera.
+
+### Reagimi ndaj stresit
+Kur një person percepton rrezik, sistemi nervor mund t’ia përshpejtojë rrahjet e zemrës, ndërsa hormonet kontribuojnë në përgjigjen e trupit ndaj stresit. I njëjti takim mund t’i duket i pasigurt dikujt dhe i zakonshëm dikujt tjetër. Përvoja e mëparshme dhe rrethanat e tanishme ndihmojnë ta kuptojmë dallimin.
+
+### Kontrollo kuptimin
+Para një interviste, dikujt i shtohen rrahjet e zemrës. Përmend një faktor biologjik dhe një faktor të situatës që mund të ndihmojnë për ta shpjeguar reagimin.
+
+[Lexim plotësues në OpenStax](https://openstax.org/books/psychology-2e/pages/3-introduction)`
+    }
+  ]
+};
 function installFilozofikuScheduleDirections(data) {
   const events = (data.rooms || []).flatMap(room => room.e || []);
   const source = { label: 'Orari i Fakultetit Filozofik', url: FILOZOFIKU_SOURCE_URL };
@@ -10040,6 +10090,11 @@ function installFilozofikuScheduleDirections(data) {
         prof: event.p || '', color: 'brand', desc: 'Lëndë e listuar në orarin e fakultetit.',
         chapters: [], cards: [], quiz: [], cases: [], official: false, officialSource: source, catalogStatus: 'schedule'
       }));
+      const psychology = courses.find(course => course.id === 'filo_pune-sociale_1_hyrje_ne_psikologji');
+      if (psychology) {
+        psychology.chapters = SOCIAL_WORK_PSYCHOLOGY_PREVIEW.chapters;
+        psychology.syllabusPreview = SOCIAL_WORK_PSYCHOLOGY_PREVIEW.sourceUrl;
+      }
       years.push({ id: yearId, label: `Viti ${roman[yearId - 1]}`, full: 'Bachelor', desc: 'Lëndët dhe orari sipas burimit të lidhur.', semesters: [
         { id: semesterId, label: `Semestri ${roman[semesterId - 1]}`, courses },
         { id: semesterId + 1, label: `Semestri ${roman[semesterId]}`, courses: [] }
@@ -15800,13 +15855,13 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     if (syllabi[selectedCourse.id]) return syllabi[selectedCourse.id];
     return {
       courseId: selectedCourse.id,
-      sourceName: selectedCourse.officialSource?.label || 'Programi fillestar i Fakulteti Online',
-      sourceUrl: selectedCourse.officialSource?.url || '',
-      sourceType: selectedCourse.official ? 'official-catalog' : 'catalog',
-      status: selectedCourse.official ? 'official' : 'catalog',
+      sourceName: selectedCourse.syllabusPreview ? 'Plan provues · OpenStax' : selectedCourse.officialSource?.label || 'Programi fillestar i Fakulteti Online',
+      sourceUrl: selectedCourse.syllabusPreview || selectedCourse.officialSource?.url || '',
+      sourceType: selectedCourse.syllabusPreview ? 'preview' : selectedCourse.official ? 'official-catalog' : 'catalog',
+      status: selectedCourse.syllabusPreview ? 'preview' : selectedCourse.official ? 'official' : 'catalog',
       topics: (selectedCourse.chapters || []).map((chapter, index) => ({
         id: chapter.id,
-        week: index + 1,
+        week: chapter.week || index + 1,
         title: chapter.title,
         description: chapter.summary || ''
       }))
@@ -16123,7 +16178,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const learningAccount = window.FakultetiLocalAccounts?.databaseName('learning') || 'local';
   const courseLearningModel = window.FakultetiLearningPath.usePlan({
     course: view === 'course' ? course : null, scope: course ? `${learningAccount}:${branchId}:${learningYear}:${learningOwnerSemester?.id || semesterId}:${course.id}` : '',
-    storage: unitStorage, preview: isInstructorAccount, active: !isInstructorAccount && view === 'course' && ['study', 'lecture', 'read', 'syllabus'].includes(tab),
+    storage: unitStorage, preview: isInstructorAccount,
+    active: !isInstructorAccount && view === 'course' && (['study', 'lecture', 'read', 'syllabus'].includes(tab) || (course?.syllabusPreview && tab === 'path' && !courseNotesOpen)),
     read: readChapters, activities: courseActivityRecords, topics: course ? getCourseSyllabus(course).topics || [] : [],
     sessionsForWeek: (start, end) => {
       if (!course) return [];
@@ -21126,6 +21182,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       if (saved) showToast('U shtua te shënimet e lëndës.', '📝');
     };
     const renderCoursePath = (showNotes = false) => {
+      const showSummary = chapters.length > 0 && !course.syllabusPreview;
+      const hasPractice = cards.length > 0 || quizzes.length > 0;
       const row = (key, title, subtitle, drawing, onClick, extra) => lh('button', {
         key, type: 'button', className: 'course-overview-row', onClick
       }, lh('span', { className: 'course-overview-icon' }, lessonIcon(drawing, 'w-5 h-5')),
@@ -21149,18 +21207,22 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           onChange: (day,text) => saveCourseDayNote(course.id,day,()=>text),
           onCopy: () => navigator.clipboard?.writeText ? copyToClipboard(courseNotes[course.id], 'Teksti') : showToast('Kopjimi nuk mbështetet në këtë shfletues.', 'ℹ️')
         }) : lh(React.Fragment, null,
-        lh('div', { className: 'course-overview-entries' },
-          lh('section', { className: 'course-overview-learning' },
-            row('study', chapters.length ? 'Ligjërata dhe kapituj' : 'Leximi im', chapters.length ? [`${courseLearningModel.groups.length} ligjërata`, `${chapters.length} kapituj`].join(' · ') : 'Shto librin tënd për lexim', chapters.length ? READ_ICONS.play : READ_ICONS.book, () => openCourseTab('study'),
-              lh('span', { className: 'course-overview-progress' }, `${progressPct}%`, lessonIcon(LESSON_ICONS.chev, 'w-4 h-4'))),
-            lh('div', { className: 'course-overview-track', role: 'progressbar', 'aria-label': 'Progresi i mësimit', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': progressPct }, lh('span', { style: { width: `${progressPct}%` } }))),
-          hasCourseMaterials && renderCourseMaterials(course),
-          courseBook && lh('section', { className: 'course-overview-personal-book' }, row('book', courseBook.name, `${courseBook.pages} faqe · Libri yt`, READ_ICONS.book, openCourseBook))),
-        lh('section', { className: 'course-overview-tools', 'aria-label': 'Mjetet e lëndës' },
-          lh('h2', null, 'Mjete mësimi'),
-          chapters.length > 0 && row('summary', 'Përmbledhja', null, READ_ICONS.list, () => openCourseTab('cheatsheet')),
-          (cards.length > 0 || quizzes.length > 0) && row('practice', 'Praktiko', practiceSub, READ_ICONS.bolt, openCoursePractice),
-          row('notes', 'Shënimet e mia', null, 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5', () => openCourseTab('notes')))));
+          (chapters.length > 0 || hasCourseMaterials || courseBook) && lh('div', { className: 'course-overview-entries' },
+            course.syllabusPreview
+              ? lh('section', { 'aria-label': 'Kapitujt', className: 'space-y-3' },
+                lh('div', { className: 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-0.5' },
+                  lh('h2', { className: 'text-sm font-bold text-primary' }, 'Kapitujt'),
+                  lh('a', { href: course.syllabusPreview, target: '_blank', rel: 'noopener noreferrer', className: 'text-xs text-secondary underline' }, 'Plan provues · OpenStax')),
+                lh(window.FakultetiLearningPath.View, { key: course.id, model: courseLearningModel, embedded: true, onOpenLecture: openCourseLecture }))
+              : chapters.length > 0 && lh('section', { className: 'course-overview-learning' },
+                row('study', 'Ligjërata dhe kapituj', [`${courseLearningModel.groups.length} ligjërata`, `${chapters.length} kapituj`].join(' · '), READ_ICONS.play, () => openCourseTab('study'),
+                  lh('span', { className: 'course-overview-progress' }, `${progressPct}%`, lessonIcon(LESSON_ICONS.chev, 'w-4 h-4'))),
+                lh('div', { className: 'course-overview-track', role: 'progressbar', 'aria-label': 'Progresi i mësimit', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': progressPct }, lh('span', { style: { width: `${progressPct}%` } }))),
+            hasCourseMaterials && renderCourseMaterials(course),
+            courseBook && lh('section', { className: 'course-overview-personal-book' }, row('book', courseBook.name, `${courseBook.pages} faqe · Libri yt`, READ_ICONS.book, openCourseBook))),
+          (showSummary || hasPractice) && lh('section', { className: 'course-overview-tools', 'aria-label': 'Mjetet e lëndës' },
+            showSummary && row('summary', 'Përmbledhja', null, READ_ICONS.list, () => openCourseTab('cheatsheet')),
+            hasPractice && row('practice', 'Praktiko', practiceSub, READ_ICONS.bolt, openCoursePractice))));
     };
     const renderCourseLearning = () => {
       return lh(React.Fragment, null,
@@ -21459,7 +21521,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       /*#__PURE__*/React.createElement("div", { className: "course-detail-toolbar relative flex items-center gap-3 sm:gap-4 h-10 mb-1 sm:mb-2" },
         /*#__PURE__*/React.createElement("button", {
           type: "button",
-          onClick: () => { if (currentTab === 'path') goBackOr('courses'); else { setCourseLessonDone(null); openCourseTab(currentTab === 'lecture' ? 'study' : currentTab === 'syllabus' ? 'lecture' : 'path'); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
+          onClick: () => { if (currentTab === 'path') goBackOr('courses'); else { setCourseLessonDone(null); openCourseTab(currentTab === 'syllabus' ? 'lecture' : currentTab === 'lecture' && !course.syllabusPreview ? 'study' : 'path'); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
           "aria-label": currentTab === 'path' ? `Kthehu te ${navPreviousLabel() || 'Lëndët'}` : currentTab === 'syllabus' ? "Mbyll mësimin" : "Kthehu te lënda",
           title: currentTab === 'path' ? `Kthehu te ${navPreviousLabel() || 'Lëndët'}` : currentTab === 'syllabus' ? "Mbyll mësimin" : "Kthehu te lënda",
           className: 'course-toolbar-icon'
