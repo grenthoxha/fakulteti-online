@@ -1724,7 +1724,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-4">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-5">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -21081,24 +21081,23 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     const READ_ICONS = { book: "M3 5h6a3 3 0 013 3v12a2 2 0 00-2-2H3zM21 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z", bulb: "M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0012 3z", list: "M5 6h14M5 12h14M5 18h9", bolt: "M13 3L5 14h6l-1 7 8-11h-6z" };
     const practiceSub = [cards.length ? `${cards.length} kartela` : null, quizzes.length ? `${quizzes.length} pyetje` : null].filter(Boolean).join(' · ') || 'Së shpejti';
     const renderCoursePath = () => {
-      const totalMinutes = chapters.reduce((sum, item) => sum + (parseInt(item && item.time, 10) || 0), 0);
       const row = (key, title, subtitle, drawing, onClick, extra) => lh('button', {
         key, type: 'button', className: 'course-overview-row', onClick
       }, lh('span', { className: 'course-overview-icon' }, lessonIcon(drawing, 'w-5 h-5')),
         lh('span', { className: 'course-overview-copy' }, lh('strong', null, title), subtitle && lh('small', null, subtitle)),
         extra || lessonIcon(LESSON_ICONS.chev, 'w-4 h-4 text-tertiary shrink-0'));
       return lh('div', { className: 'course-overview mx-auto anim-fade-up' },
-        lh('header', { className: 'course-overview-heading' },
-          lh('div', { className: 'course-overview-identity' },
-            lh('span', { className: 'course-overview-cover', 'aria-hidden': true }, lessonIcon(READ_ICONS.book, 'course-overview-cover-icon')),
-            lh('div', { className: 'course-overview-heading-copy' },
+        lh('div', { className: 'course-overview-banner' },
+          lh('header', { className: 'course-overview-heading' },
+            lh('div', { className: 'course-overview-identity' },
               lh('h1', { tabIndex: -1 }, course.title),
-              (course.ects || chapters.length > 0) && lh('p', { className: 'course-overview-meta' }, [course.ects ? `${course.ects} ECTS` : null, chapters.length ? `${chapters.length} kapituj` : null].filter(Boolean).join(' · ')))),
-          renderCourseTeachingStaff(course)),
-        lh(window.FakultetiLearningPath.Navigation, {
-          active: 'path', hasLearning: chapters.length > 0, hasMaterials: hasCourseMaterials,
-          onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
-        }),
+              (course.ects || chapters.length > 0) && lh('p', { className: 'course-overview-meta' }, [course.ects ? `${course.ects} ECTS` : null, chapters.length ? `${chapters.length} kapituj` : null].filter(Boolean).join(' · '))),
+            lh('div', { className: 'course-overview-art', 'aria-hidden': true }, lh('span', { className: 'course-overview-orbit' })),
+            renderCourseTeachingStaff(course)),
+          lh(window.FakultetiLearningPath.Navigation, {
+            active: 'path', hasLearning: chapters.length > 0, hasMaterials: hasCourseMaterials,
+            onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
+          })),
         lh('div', { className: 'course-overview-entries' },
           lh('section', { className: 'course-overview-learning' },
             row('study', chapters.length ? 'Ligjërata dhe kapituj' : 'Leximi im', chapters.length ? [`${courseLearningModel.groups.length} ligjërata`, `${chapters.length} kapituj`].join(' · ') : 'Shto librin tënd për lexim', READ_ICONS.book, () => openCourseTab('study'),
