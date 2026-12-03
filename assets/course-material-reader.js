@@ -148,7 +148,17 @@
     Object.entries(listeners).forEach(([name, fn]) => node.addEventListener(name, fn, { passive: false }));
     const resize = () => { position(scale, x, y); };
     const observer = global.ResizeObserver ? new global.ResizeObserver(resize) : null; observer?.observe(node); observer?.observe(content); ({ x, y } = bounds(scale, x, y)); draw(); lock(false);
-    return { setScale(value) { if (Math.abs(value - scale) > .001) zoomAt(value); else if (motion !== null && !pinch && !pan) { cancelMotion(); finish(); } }, getState: () => ({ scale, x, y }), destroy() { destroyed = true; cancelMotion(); if (pending !== null) global.cancelAnimationFrame(pending); clearTimeout(wheelTimer); observer?.disconnect(); Object.entries(listeners).forEach(([name, fn]) => node.removeEventListener(name, fn)); content.style.removeProperty('transform'); content.style.removeProperty('will-change'); content.style.removeProperty('--br-scale'); node.style.touchAction = previousTouchAction; } };
+    return {
+      fit() {
+        cancelMotion(); clearTimeout(wheelTimer);
+        if (pending !== null) global.cancelAnimationFrame(pending);
+        pinch = pan = tap = null; scale = 1;
+        ({ x, y } = bounds(1, 0, 0)); draw(); finish();
+      },
+      setScale(value) { if (Math.abs(value - scale) > .001) zoomAt(value); else if (motion !== null && !pinch && !pan) { cancelMotion(); finish(); } },
+      getState: () => ({ scale, x, y }),
+      destroy() { destroyed = true; cancelMotion(); if (pending !== null) global.cancelAnimationFrame(pending); clearTimeout(wheelTimer); observer?.disconnect(); Object.entries(listeners).forEach(([name, fn]) => node.removeEventListener(name, fn)); content.style.removeProperty('transform'); content.style.removeProperty('will-change'); content.style.removeProperty('--br-scale'); node.style.touchAction = previousTouchAction; }
+    };
   }
   function useDocumentZoom(holder, stack, onCommit) {
     React.useEffect(() => { if (holder.current && stack.current) return bindZoom(holder.current, stack.current, onCommit); }, []);
@@ -264,32 +274,53 @@
   // A zoomed page pans inside its slot; it cannot accidentally turn the book.
   function BookPages({ count, start = 1, jumpToken = 0, ratio = .7071, zoom = 1, onZoom, onPage, renderPage, textMode = false, reflowKey = 0 }) {
     const bound = value => Math.max(1, Math.min(count, Math.round(Number(value) || 1)));
-    const [page, setPage] = React.useState(() => bound(start)), [size, setSize] = React.useState({ w: 375, h: 600 }), [ratios, setRatios] = React.useState({}), [margins, setMargins] = React.useState({}), [warm, setWarm] = React.useState(false);
-    const deck = React.useRef(null), viewport = React.useRef(null), paper = React.useRef(null), controller = React.useRef(null), state = React.useRef({ locked: zoom > 1.01, touching: false, centering: false, timer: null, frame: null });
+    const [page, setPage] = React.useState(() => bound(start)), [size, setSize] = React.useState(null), [ratios, setRatios] = React.useState({}), [margins, setMargins] = React.useState({}), [warm, setWarm] = React.useState(false);
+    const deck = React.useRef(null), viewport = React.useRef(null), paper = React.useRef(null), controller = React.useRef(null), previousSize = React.useRef(null), state = React.useRef({ locked: zoom > 1.01, touching: false, centering: false, timer: null, frame: null });
     const callbacks = React.useRef(null); callbacks.current = { onPage, onZoom };
     const numbers = [page - 1, page, page + 1].filter(number => number >= 1 && number <= count), index = numbers.indexOf(page);
     React.useLayoutEffect(() => { const next = bound(start); if (next !== page) { setPage(next); callbacks.current.onZoom?.(1); } }, [start, jumpToken, count]);
     React.useLayoutEffect(() => {
       const node = deck.current; if (!node) return;
-      const measure = () => setSize(previous => { const w = node.clientWidth, h = node.clientHeight; return w > 0 && h > 0 && (w !== previous.w || h !== previous.h) ? { w, h } : previous; });
-      measure(); const observer = global.ResizeObserver ? new global.ResizeObserver(measure) : null; observer?.observe(node); global.addEventListener('resize', measure);
-      return () => { observer?.disconnect(); global.removeEventListener('resize', measure); };
+      const measure = () => setSize(previous => { const w = node.clientWidth, h = node.clientHeight; return w > 0 && h > 0 && (w !== previous?.w || h !== previous?.h) ? { w, h } : previous; });
+      measure();
+      if (global.ResizeObserver) {
+        const observer = new global.ResizeObserver(measure);
+        observer.observe(node);
+        return () => observer.disconnect();
+      }
+      global.addEventListener('resize', measure);
+      return () => global.removeEventListener('resize', measure);
     }, []);
     React.useLayoutEffect(() => {
-      const node = deck.current; if (!node) return;
+      const node = deck.current; if (!node || !size) return;
+      const prior = previousSize.current;
+      previousSize.current = size;
+      if (prior && (prior.w > prior.h) !== (size.w > size.h)) {
+        if (controller.current) controller.current.fit();
+        else callbacks.current.onZoom?.(1);
+      }
       const current = state.current; current.centering = true; clearTimeout(current.timer); node.scrollLeft = index * node.clientWidth;
       if (current.frame !== null) global.cancelAnimationFrame(current.frame);
       current.frame = frame(() => { current.centering = false; current.frame = null; });
       callbacks.current.onPage?.(page);
       if (viewport.current) { viewport.current.scrollLeft = 0; viewport.current.scrollTop = 0; }
-    }, [page, size.w, size.h]);
-    React.useEffect(() => { const timer = setTimeout(() => setWarm(true), 160); return () => clearTimeout(timer); }, []);
+    }, [page, size]);
+    const readyToPreload = !!size;
     React.useEffect(() => {
+      if (!readyToPreload) return;
+      if (global.requestIdleCallback && global.cancelIdleCallback) {
+        const idle = global.requestIdleCallback(() => setWarm(true), { timeout: 700 });
+        return () => global.cancelIdleCallback(idle);
+      }
+      const timer = setTimeout(() => setWarm(true), 160);
+      return () => clearTimeout(timer);
+    }, [readyToPreload]);
+    React.useLayoutEffect(() => {
       const node = deck.current; if (!node) return;
       const current = state.current;
       const lock = value => { current.locked = value; if (!value) current.touching = false; node.style.overflowX = value ? 'hidden' : 'auto'; };
       if (viewport.current && paper.current) { const zoomer = controller.current = bindBookZoom(viewport.current, paper.current, { initial: zoom, onCommit: value => callbacks.current.onZoom?.(value), onLock: lock }); return () => { zoomer.destroy(); controller.current = null; }; }
-    }, [page, textMode]);
+    }, [page, textMode, readyToPreload]);
     React.useEffect(() => { controller.current?.setScale(zoom); }, [zoom]);
     React.useEffect(() => () => { clearTimeout(state.current.timer); if (state.current.frame !== null) global.cancelAnimationFrame(state.current.frame); }, []);
     const settle = () => {
@@ -304,7 +335,7 @@
     return h('div', { ref: deck, className: 'br-page-deck', tabIndex: 0, 'aria-label': 'Faqet e librit', 'aria-roledescription': 'libër', onScroll: scroll,
       onTouchStart: () => { state.current.touching = true; }, onTouchEnd: event => { state.current.touching = event.touches.length > 0; scroll(); }, onTouchCancel: () => { state.current.touching = false; scroll(); },
       onKeyDown: event => { if (event.defaultPrevented || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(event.target.tagName) || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(event.key) || state.current.locked) return; event.preventDefault(); event.stopPropagation(); const next = bound(page + (['ArrowRight', 'PageDown'].includes(event.key) ? 1 : -1)); if (next !== page) deck.current.scrollTo({ left: numbers.indexOf(next) * size.w, behavior: global.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); } },
-      numbers.map(number => {
+      size && numbers.map(number => {
         const active = number === page, aspect = ratios[number] || ratio, scale = active ? zoom : 1;
         const fit = bookPageFit(size, aspect, margins[number], textMode);
         const sheetStyle = { width: fit.width, height: fit.height, '--br-rest-x': `${Math.max(0, (size.w - fit.width) / 2)}px`, '--br-rest-y': `${textMode ? 0 : Math.max(0, (size.h - fit.height) / 2)}px` };
@@ -375,6 +406,11 @@
     return()=>{cancel();for(const[name,fn]of Object.entries(listeners))node.removeEventListener(name,fn,{capture:name==='scroll'||name==='pointermove'});};
   }
   let readerNavigation=0;
+  function requestBookFullscreen(node) {
+    if (!node?.requestFullscreen || document.fullscreenElement || document.fullscreenEnabled === false) return;
+    if (!global.matchMedia?.('(pointer: coarse)').matches || global.navigator?.userActivation?.isActive === false) return;
+    try { Promise.resolve(node.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}); } catch {}
+  }
   function useReaderNavigation(open,onClose){React.useEffect(()=>{if(!open||!global.history?.pushState)return;const marker='reader-'+Date.now()+'-'+(++readerNavigation);global.history.pushState({...global.history.state,fakultetiReader:marker},'',global.location.href);const back=()=>{if(global.history.state?.fakultetiReader!==marker)onClose();};global.addEventListener('popstate',back);return()=>{global.removeEventListener('popstate',back);if(global.history.state?.fakultetiReader===marker)global.history.back();};},[open]);}
   function BookChrome({title,subtitle,visible,page,total,onClose,onTools,onReveal,ready=!!total}){
     const label=String(title||'Libri').replace(/\.(pdf|epub)$/i,'').replace(/[ _-]+\d{9,}\b/g,'').trim();
@@ -492,7 +528,7 @@
 
   function PdfReader({ file, storage, book = false, title = file.title, onClose, onFullscreen, fullscreen }) {
     const [loaded, setLoaded] = React.useState(null), [page, setPage] = React.useState(() => readPosition(storage, file.id)), [jump, setJump] = React.useState(() => ({ page, token: 0 }));
-    const [preferences,setPreferences]=React.useState(()=>bookPreferences(storage)),[controls,setControls]=React.useState(true),[panel,setPanel]=React.useState(null),[marks,setMarks]=React.useState(()=>bookMarks(storage,file.id)),[outline,setOutline]=React.useState(null),[outlineError,setOutlineError]=React.useState(false),[notice,setNotice]=React.useState(''),readerRef=React.useRef(null),owner=React.useRef(accountId());
+    const [preferences,setPreferences]=React.useState(()=>bookPreferences(storage)),[controls,setControls]=React.useState(!book),[panel,setPanel]=React.useState(null),[marks,setMarks]=React.useState(()=>bookMarks(storage,file.id)),[outline,setOutline]=React.useState(null),[outlineError,setOutlineError]=React.useState(false),[notice,setNotice]=React.useState(''),readerRef=React.useRef(null),owner=React.useRef(accountId());
     const [zoom, setZoom] = React.useState(1), [rotation, setRotation] = React.useState(0), [textMode, setTextMode] = React.useState(book&&preferences.text), [error, setError] = React.useState(false), [retry, setRetry] = React.useState(0), [loadStage, setLoadStage] = React.useState('Duke përgatitur lexuesin…');
     React.useEffect(()=>{if(book&&readerRef.current)return bindReadingTap(readerRef.current,()=>setControls(value=>!value));},[book]);
     React.useEffect(()=>{if(panel!=='contents'||!loaded||outline!==null)return;let active=true;setOutlineError(false);readOutline(loaded.pdf).then(value=>{if(active)setOutline(value);}).catch(()=>{if(active)setOutlineError(true);});return()=>{active=false;};},[panel,loaded,outline]);
@@ -575,5 +611,5 @@
     if (file.preview.type === 'image') return h(PhotoReader, { files: files || [file], start: start || 0, onPosition });
     return h(DataReader, { key: file.id, file });
   }
-  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, BookPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, bindBookZoom, bookPaperMargins, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, useReaderNavigation, BookChrome, BookTools, BookPanel, BookAppearance, BookSearch, searchBook, readOutline, warm: () => preparePdf().catch(() => {}) };
+  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, BookPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, bindBookZoom, bookPaperMargins, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, requestBookFullscreen, useReaderNavigation, BookChrome, BookTools, BookPanel, BookAppearance, BookSearch, searchBook, readOutline, warm: () => preparePdf().catch(() => {}) };
 })(window);

@@ -67,7 +67,7 @@
 .cl-viewer :is(img,canvas){-webkit-touch-callout:none}
 
 /* Immersive book reading, with controls that do not resize the page. */
-.cl-viewer.is-book{inset:0!important;max-width:none!important;width:100%!important;height:100%!important;border:0!important;border-radius:0!important;padding:0!important;background:#fff!important;gap:0!important}
+.cl-viewer.is-book{inset:0!important;max-width:none!important;width:100%!important;height:100%!important;height:100dvh!important;border:0!important;border-radius:0!important;padding:0!important;background:#fff!important;gap:0!important}
 .cl-viewer.is-book .cl-viewer-stage{margin:0;padding:0;border:0;border-radius:0;max-height:none;min-height:0;height:100%;width:100%;background:transparent}
 .br-reader{--br-paper:#fff;--br-surround:color-mix(in srgb,var(--br-paper) 94%,var(--br-ink));--br-ink:#252523;--br-muted:#8b8b85;--br-line:#25252315;--br-font:18px;position:relative;isolation:isolate;min-height:0;background:var(--br-paper);color:var(--br-ink)}
 .br-reader[data-theme=sepia]{--br-paper:#f5eedf;--br-ink:#463b2b;--br-muted:#9d8d73;--br-line:#463b2b1c}.br-reader[data-theme=night]{--br-paper:#15191e;--br-ink:#d3d6da;--br-muted:#7f8995;--br-line:#d3d6da1c}
@@ -121,3 +121,5 @@
 .br-search-excerpt{min-width:0;overflow-wrap:anywhere}
 .br-search-excerpt mark{padding:1px 2px;border-radius:3px;background:#fde68a;color:#302417}
 .br-search-more{display:block;min-height:44px;margin:10px auto 0;padding:4px 12px;border:1px solid var(--br-line);border-radius:10px;color:var(--br-ink);background:transparent;font:inherit;cursor:pointer}
+
+.br-reader .br-top{padding-top:max(4px,env(safe-area-inset-top));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}

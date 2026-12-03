@@ -134,6 +134,9 @@
     const title = selection.kind === 'gallery' ? selection.title : labelOf(file);
     const book = !gallery && file.category === 'literature' && file.preview?.type === 'pdf';
     global.FakultetiMaterialReader.useReaderNavigation(book, onClose);
+    React.useLayoutEffect(() => {
+      if (book && online) global.FakultetiMaterialReader.requestBookFullscreen(shell.current);
+    }, [book, online]);
     React.useEffect(() => { const previous = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = previous; }; }, []);
     React.useEffect(() => { const update = () => setOnline(global.navigator?.onLine !== false); global.addEventListener('online', update); global.addEventListener('offline', update); return () => { global.removeEventListener('online', update); global.removeEventListener('offline', update); }; }, []);
     React.useEffect(() => { onVisit(file); }, [file.id]);
@@ -152,16 +155,18 @@
         else if (nativeFullscreen.current) { nativeFullscreen.current = false; setFullscreen(false); }
       };
       document.addEventListener?.('fullscreenchange', change);
-      return () => { document.removeEventListener?.('fullscreenchange', change); if (document.fullscreenElement && document.fullscreenElement === shell.current) Promise.resolve(document.exitFullscreen?.()).catch(() => {}); };
+      change();
+      const viewer = shell.current;
+      return () => { document.removeEventListener?.('fullscreenchange', change); if (viewer && document.fullscreenElement === viewer) Promise.resolve(document.exitFullscreen?.()).catch(() => {}); };
     }, []);
-    const panel = h('section', { className: 'cl-viewer' + (book ? ' is-book' : '') + (fullscreen ? ' is-fullscreen' : ''), onClick: event => { if (event.target === event.currentTarget) { if (fullscreen) leaveFullscreen(); else onClose(); } }, onContextMenu: event => { if (event.target.closest?.('img,canvas')) event.preventDefault(); }, role: 'dialog', 'aria-modal': true, 'aria-label': title },
-      (!book || !online) && h('header', { className: 'cl-viewer-heading', ref: node => { shell.current = node?.parentElement || null; } },
+    const panel = h('section', { ref: shell, className: 'cl-viewer' + (book ? ' is-book' : '') + (fullscreen ? ' is-fullscreen' : ''), onClick: event => { if (event.target === event.currentTarget) { if (fullscreen) leaveFullscreen(); else onClose(); } }, onContextMenu: event => { if (event.target.closest?.('img,canvas')) event.preventDefault(); }, role: 'dialog', 'aria-modal': true, 'aria-label': title },
+      (!book || !online) && h('header', { className: 'cl-viewer-heading' },
         h('button', { type: 'button', className: 'cl-icon-button', onClick: onClose, 'aria-label': 'Mbyll materialin' }, icon('back')),
         h('div', { className: 'cl-viewer-title' }, h('h2', null, title), h('p', null, gallery ? `Foto ${position + 1} nga ${selection.files.length}` : formatOf(file) + ' · ' + sizeOf(file.size))),
         h('button', { type: 'button', className: 'cl-icon-button', onClick: toggleFullscreen, 'aria-pressed': fullscreen, 'aria-label': fullscreen ? 'Dil nga ekrani i plotë' : 'Ekran i plotë' }, icon(fullscreen ? 'shrink' : 'fullscreen'))),
-      h('div', { className: 'cl-viewer-stage', ref:node=>{if(book)shell.current=node?.parentElement||null;} },
+      h('div', { className: 'cl-viewer-stage' },
         !online ? h('div', { className: 'cl-viewer-note', role: 'status' }, 'Për ta hapur materialin nevojitet internet.')
-          : h(global.FakultetiMaterialReader.Reader, { key: selection.id, file, files: gallery ? selection.files : undefined, start: selection.start || 0, onPosition: gallery ? setPosition : undefined, storage, book, title, onClose, onFullscreen:toggleFullscreen, fullscreen })));
+          : h(global.FakultetiMaterialReader.Reader, { key: selection.id, file, files: gallery ? selection.files : undefined, start: selection.start || 0, onPosition: gallery ? setPosition : undefined, storage, book, title, onClose, onFullscreen: !book || document.fullscreenEnabled ? toggleFullscreen : undefined, fullscreen })));
     return Portal ? h(Portal, null, panel) : global.ReactDOM.createPortal(panel, document.body);
   }
   function RelatedMaterials({ courseId, chapter, storage, Portal, heading, onOpenAll }) {

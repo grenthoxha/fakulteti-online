@@ -1722,7 +1722,7 @@
 
   </style>
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261202-1">
-  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-8">
+  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-9">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
   <link rel="stylesheet" href="./assets/course-interior.css?v=20261202-1">
 </head>
@@ -1756,8 +1756,8 @@
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
-  <script src="./assets/course-material-reader.js?v=20261203-8"></script>
-  <script src="./assets/course-materials.js?v=20261202-2"></script>
+  <script src="./assets/course-material-reader.js?v=20261203-9"></script>
+  <script src="./assets/course-materials.js?v=20261203-9"></script>
   <script src="./assets/course-learning-path.js?v=20261125-4"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
   <script>
@@ -7136,7 +7136,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const [zoom, setZoom] = useState(1);
   const [vw, setVw] = useState(() => window.innerWidth);
   const [stage, setStage] = useState({ w: 0, h: 0 });
-  const [controls, setControls] = useState(true);
+  const [controls, setControls] = useState(false);
   const bookReading = window.FakultetiMaterialReader;
   const [readingPreferences, setReadingPreferences] = useState(() => bookReading.bookPreferences(unitStorage));
   bookReading.useReaderNavigation(true, onClose);
@@ -7152,6 +7152,8 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const pdfRef = useRef(null);
   const [pdfDoc, setPdfDoc] = useState(null);
   const stageRef = useRef(null);
+  const readerShellRef = useRef(null);
+  React.useLayoutEffect(() => { bookReading.requestBookFullscreen(readerShellRef.current); }, []);
   const rangeRef = useRef(null);
   useEffect(() => {
     const node = stageRef.current;
@@ -7414,7 +7416,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   else stageContent = h('div', { className: 'm-auto flex items-center justify-center', style: { gap: 2, padding: spread ? '20px 36px' : '12px' } },
     shown.map(num => h(UnitBookPage, { key: num, pdf: pdfDoc, pageNum: num, boxW, boxH, zoom, highlights })));
 
-  return ReactDOM.createPortal(h('div', { className: 'br-reader ubk-reader-shell fixed inset-0 z-[70] flex flex-col', 'data-book-reader': true, 'data-theme': readingPreferences.theme, role: 'dialog', 'aria-label': `Libri: ${title}` },
+  return ReactDOM.createPortal(h('div', { ref: readerShellRef, className: 'br-reader ubk-reader-shell fixed inset-0 z-[70] flex flex-col', 'data-book-reader': true, 'data-theme': readingPreferences.theme, role: 'dialog', 'aria-label': `Libri: ${title}` },
     topBar,
     h('div', { className: 'br-personal-stage relative flex-1 min-h-0' },
       h('div', { ref: stageRef, 'data-book-layout': layout, 'data-book-paged': !continuous && !spread, tabIndex: 0, className: 'absolute inset-0 overflow-auto flex', style: { touchAction: !continuous && !spread ? 'pan-x pan-y' : zoom > 1 ? 'auto' : 'pan-y', overscrollBehavior: 'contain' } }, stageContent),
