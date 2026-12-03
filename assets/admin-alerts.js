@@ -52,7 +52,15 @@
     root.React.useEffect(()=>{const update=()=>setValue(snapshot());root.addEventListener('fakulteti:admin-alerts',update);sync();return()=>root.removeEventListener('fakulteti:admin-alerts',update);},[]);
     if(!api.isAdmin())return null;
     const toggle=async()=>{setBusy(true);try{await(value.enabled?disable():enable());}finally{setBusy(false);setValue(snapshot());}};
-    return h('div',{className:'approval-alert-settings'},h('div',null,h('strong',null,'Njoftimet në telefon'),h('p',null,value.supported?(value.enabled?'Aktive · Gjatë përdorimit kontrollohen çdo 5 sekonda; me APK-në të mbyllur rreth çdo 15 minuta.':'Lejo njoftimet për kërkesat dhe hyrjet e reja.'):root.Notification?'Në browser, njoftimet merren gjatë përdorimit. Për punë në sfond përdor APK-në.':'Për këtë mundësi nevojitet APK-ja 1.0.13 ose më e re.'),value.error&&h('p',{role:'alert',className:'approval-error'},value.error)),
-      (value.supported||root.Notification)?h('button',{type:'button',className:'approval-secondary',disabled:busy,onClick:toggle,'aria-pressed':value.enabled},busy?'Po lidhet…':value.enabled?'Ndali':'Aktivizo'):h('a',{className:'approval-secondary',href:'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.13-android-preview/Fakulteti-Online.apk'},'Përditëso APK-në'),value.supported&&!root.fakultetiAndroid?.adminAccessSupported&&h('a',{className:'approval-secondary',href:'https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.13-android-preview/Fakulteti-Online.apk'},'Përditëso për njoftimet e hyrjeve'));
+    const description=value.supported
+      ? (value.enabled?'Aktive · Gjatë përdorimit kontrollohen çdo 5 sekonda; me APK-në të mbyllur rreth çdo 15 minuta.':'Lejo njoftimet për kërkesat dhe hyrjet e reja.')
+      : root.Notification?'Në browser, njoftimet merren gjatë përdorimit. Për punë në sfond përdor APK-në.':'Për këtë mundësi nevojitet APK-ja 1.0.13 ose më e re.';
+    const apkUrl='https://github.com/grenthoxha/fakulteti-online/releases/download/v1.0.13-android-preview/Fakulteti-Online.apk';
+    return h('div',{className:'approval-alert-settings'},
+      h('span',{className:'approval-alert-icon','aria-hidden':true},h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4'}))),
+      h('div',{className:'approval-alert-copy'},h('strong',null,'Njoftimet në telefon'),h('p',null,description),value.error&&h('p',{role:'alert',className:'approval-error'},value.error)),
+      h('div',{className:'approval-alert-actions'},
+        (value.supported||root.Notification)?h('button',{type:'button',className:'approval-secondary',disabled:busy,onClick:toggle,'aria-pressed':value.enabled},busy?'Po lidhet…':value.enabled?'Ndali':'Aktivizo'):h('a',{className:'approval-secondary',href:apkUrl},'Përditëso APK-në'),
+        value.supported&&!root.fakultetiAndroid?.adminAccessSupported&&h('a',{className:'approval-secondary approval-alert-upgrade',href:apkUrl},'Përditëso për njoftimet e hyrjeve')));
   };
 })(window);
