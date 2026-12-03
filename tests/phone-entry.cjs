@@ -45,4 +45,31 @@ const offline=verificationScreen('grent@gmail.com',{...adminPolicy,offline:true}
 ok(!offline.props.adminLink&&offline.props.verificationError.includes('internet'),'cached privilege still requires online verification on a fresh desktop session');
 const student=verificationScreen('student@example.test',{id:'student',status:'approved',isAdmin:false});
 ok(!student.props.administratorAccount&&!student.props.adminLink,'non-administrator login cannot see the link action');
-(async()=>{await nodes(tree).find(n=>n.type==='button').props.onClick();ok(f.copied==='https://grenthoxha.github.io/fakulteti-online/','copy button copies only the public app URL');ok(text(f.render()).includes('Linku u kopjua'),'copy has feedback');console.log(`PASS: ${checks} phone detection, laptop blocking, entry isolation and handoff checks`);})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{
+ const states=[],listeners=new Map(),timers=new Map();
+ let index=0,effect,cleanup,checksRequested=0;
+ const root={document:{hidden:false},navigator:{onLine:true},addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name)};
+ const source=approvalSource.slice(approvalSource.indexOf('  function AdminDeviceLink()'),approvalSource.indexOf('  root.FakultetiApprovalGate ='));
+ const context=vm.createContext({root,h,errorText:error=>error.message,
+   api:{adminLink:async()=>({url:'https://example.test/authorization'}),check:async()=>{checksRequested++;}},
+   useState:initial=>{const i=index++;if(!(i in states))states[i]=initial;return[states[i],value=>{states[i]=value;}];},
+   useEffect:fn=>{effect=fn;},setTimeout:fn=>{timers.set('expiry',fn);return 'expiry';},clearTimeout:key=>timers.delete(key),
+   setInterval:fn=>{timers.set('poll',fn);return 'poll';},clearInterval:key=>timers.delete(key)
+ });
+ vm.runInContext(source+'this.renderLink=AdminDeviceLink;',context);
+ const render=()=>{cleanup?.();index=0;const tree=context.renderLink();cleanup=effect();return tree;};
+ let panel=render();
+ await nodes(panel).find(n=>n.type==='button').props.onClick();panel=render();
+ ok(!timers.has('poll')&&nodes(panel).some(n=>n.type==='a'),'the link is prepared before automatic verification starts');
+ nodes(panel).find(n=>n.type==='a').props.onClick();panel=render();
+ listeners.get('focus')();
+ ok(checksRequested===1&&timers.has('poll'),'returning from confirmation checks signed administrator status automatically');
+ root.document.hidden=true;timers.get('poll')();
+ ok(checksRequested===1,'link verification pauses while the app is hidden');
+ timers.get('expiry')();panel=render();
+ ok(!timers.has('poll')&&!listeners.has('focus')&&text(panel).includes('Lidhja ka skaduar'),'expiration stops checks and offers a new link');
+ await nodes(tree).find(n=>n.type==='button').props.onClick();
+ ok(f.copied==='https://grenthoxha.github.io/fakulteti-online/','copy button copies only the public app URL');
+ ok(text(f.render()).includes('Linku u kopjua'),'copy has feedback');
+ console.log(`PASS: ${checks} phone detection, laptop blocking, administrator verification and handoff checks`);
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -57,7 +57,10 @@
     if (checking) return checking;
     checking = (async () => {
       let policy;
-      await accounts.syncProfile?.();
+      if (accounts.current()?.email === ADMIN_EMAIL) {
+        // Profile edits can conflict independently of the signed administrator check.
+        accounts.syncProfile?.()?.catch(error => root.dispatchEvent(new CustomEvent('fakulteti:cloud-error', { detail:error.code || error.message })));
+      } else await accounts.syncProfile?.();
       try { policy = await call('/api/me'); }
       catch (error) {
         if (error.message !== 'REQUEST_NOT_FOUND') throw error;
@@ -112,11 +115,34 @@
   const errorText = error => ({ ADMIN_ALREADY_LINKED:'Administrimi është lidhur në një pajisje tjetër.', POLICY_CHANGED:'Kërkesa ndryshoi. Rifresko listën dhe rihap kërkesën.', PROFILE_CHANGED:'Përdoruesi e ndryshoi profilin. Rifresko listën dhe rihap kërkesën para ruajtjes.', ACADEMIC_INVALID:'Zgjidh fakultetin, drejtimin, vitin dhe semestrin përkatës.', MIGRATION_REQUIRED:'Përdoruesi duhet ta lidhë llogarinë online para caktimit të drejtimit.', PROFILE_REQUIRED:'Plotëso emrin dhe mbiemrin për ta dërguar kërkesën.', RATE_LIMITED:'Ka shumë kërkesa. Provo përsëri pas pak.', ADMIN_REQUIRED:'Vetëm administratori i lidhur mund ta kryejë këtë veprim.', SIGNATURE_INVALID:'Kontrollo datën dhe orën e pajisjes dhe provo përsëri.' }[error?.message] || 'Lidhja me aprovimet nuk u krye. Provo përsëri me internet.');
   const academicOf = profile => Object.fromEntries(['faculty','branch','year','semester'].map(key=>[key,String(profile?.[key]||'')]));
   function AdminDeviceLink() {
-    const [busy,setBusy]=useState(false),[link,setLink]=useState(''),[error,setError]=useState('');
+    const [busy,setBusy]=useState(false),[link,setLink]=useState(null),[error,setError]=useState('');
+    const [checkingLink,setCheckingLink]=useState(false);
+    useEffect(()=>{
+      if(!link)return;
+      const expire=()=>{setLink(null);setCheckingLink(false);setError('Lidhja ka skaduar. Krijo një lidhje të re.');};
+      const expiry=setTimeout(expire,Math.max(0,link.expiresAt-Date.now()));
+      if(!checkingLink)return()=>clearTimeout(expiry);
+      const verify=()=>{
+        if(!root.document.hidden&&root.navigator.onLine!==false)api.check().catch(()=>{});
+      };
+      const poll=setInterval(verify,5000);
+      root.addEventListener('focus',verify);
+      root.addEventListener('online',verify);
+      return()=>{clearTimeout(expiry);clearInterval(poll);root.removeEventListener('focus',verify);root.removeEventListener('online',verify);};
+    },[link,checkingLink]);
+    const prepare=async()=>{
+      setBusy(true);setError('');setLink(null);setCheckingLink(false);
+      try{
+        const result=await api.adminLink();
+        setLink({url:result.url,expiresAt:Date.now()+600000});
+      }catch(error){setError(errorText(error));}
+      finally{setBusy(false);}
+    };
     return h('div',{className:'approval-owner-link'},
-      h('button',{type:'button',className:'approval-secondary',disabled:busy,onClick:async()=>{setBusy(true);setError('');setLink('');try{const result=await api.adminLink();setLink(result.url);}catch(e){setError(errorText(e));}finally{setBusy(false);}}},busy?'Po përgatitet lidhja…':'Lidh administrimin në këtë pajisje'),
-      h('p',{className:'approval-device-note'},'Mund ta lidhësh edhe telefonin. Pajisjet e tjera mbeten të lidhura.'),
-      link&&h('a',{href:link,target:'_blank',rel:'noopener noreferrer',className:'approval-primary'},'Autorizo pajisjen administruese'),
+      link?h('a',{href:link.url,target:'_blank',rel:'noopener noreferrer',className:'approval-primary',onClick:()=>setCheckingLink(true)},'Autorizo pajisjen administruese'):
+        h('button',{type:'button',className:'approval-primary',disabled:busy,onClick:prepare},busy?'Po përgatitet lidhja…':'Lidh administrimin në këtë pajisje'),
+      h('p',{className:'approval-device-note',role:checkingLink?'status':undefined},checkingLink?'Pas konfirmimit, kthehu këtu. App-i e kontrollon lidhjen automatikisht.':link?'Konfirmoje lidhjen me llogarinë ChatGPT që zotëron shërbimin.':'Këtë pajisje e lidh një herë. Pajisjet e lidhura më parë mbeten aktive.'),
+      link&&h('button',{type:'button',className:'approval-text-button',onClick:prepare},'Krijo lidhje të re'),
       error&&h('p',{className:'approval-error',role:'alert'},error));
   }
   root.FakultetiApprovalGate = function ApprovalGate({children}) {
@@ -126,7 +152,7 @@
     const rememberAdmin = result => { if(!result.offline) verifiedAdmin.current = result.status === 'approved' && result.isAdmin ? result.id : ''; };
     const refresh = async () => {
       setBusy(true); setError('');
-      try { const result = await check(); if(alive.current) { rememberAdmin(result); setPolicy(result); } }
+      try { const result = await check(); if(alive.current) { rememberAdmin(result); setPolicy(result); setNeedsProfile(false); } }
       catch(error) { const local=cached(); if(alive.current) { if(local) setPolicy(changed(local)); else {setNeedsProfile(error.message==='PROFILE_REQUIRED');setError(errorText(error));} } }
       finally { if(alive.current) setBusy(false); }
     };

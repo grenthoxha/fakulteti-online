@@ -21,7 +21,9 @@ const button=label=>nodes(tree).find(n=>n.type==='button'&&text(n)===label);
 const change=(label,value)=>{find(label).props.onChange({target:{value}});render();};
 async function flush(){for(let i=0;i<8;i++)await Promise.resolve();render();}
 (async()=>{
+ root.FakultetiLocalAccounts.syncProfile=async()=>{throw Object.assign(new Error('PROFILE_CHANGED'),{code:'PROFILE_CHANGED'});};
  await api.check();render();await flush();
+ ok(api.isAdmin(),'a profile synchronization conflict cannot block the signed administrator check');
  const requestList=()=>nodes(tree).find(n=>n.props.className==='approval-requests');
  const details=()=>nodes(tree).find(n=>n.props.className==='approval-user-details');
  ok(!requestList().props.hidden&&!details(),'approval manager starts in the request list');
