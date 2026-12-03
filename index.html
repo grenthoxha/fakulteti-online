@@ -1724,7 +1724,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261202-1">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-2">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -21093,7 +21093,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
             lh('span', { className: 'course-overview-cover', 'aria-hidden': true }, lessonIcon(READ_ICONS.book, 'course-overview-cover-icon')),
             lh('div', { className: 'course-overview-heading-copy' },
               lh('h1', { tabIndex: -1 }, course.title),
-              lh('p', { className: 'course-overview-meta' }, [course.ects ? `${course.ects} ECTS` : null, chapters.length ? `${chapters.length} kapituj` : null].filter(Boolean).join(' · ')))),
+              (course.ects || chapters.length > 0) && lh('p', { className: 'course-overview-meta' }, [course.ects ? `${course.ects} ECTS` : null, chapters.length ? `${chapters.length} kapituj` : null].filter(Boolean).join(' · ')))),
           renderCourseTeachingStaff(course)),
         lh(window.FakultetiLearningPath.Navigation, {
           active: 'path', hasLearning: chapters.length > 0, hasMaterials: hasCourseMaterials,
@@ -21400,8 +21400,10 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           lh("button", { type: "button", onClick: () => { setCourseLessonDone(null); openCourseTab('path'); window.scrollTo({ top: 0, behavior: 'smooth' }); }, className: "w-full h-11 rounded-xl text-[15px] font-medium text-primary hover-surface cursor-pointer" }, 'Mjaft për sot · kthehu te lënda')));
     };
 
+    const coursePalette = Array.from(String(course.id)).reduce((index, char) => (index * 31 + char.charCodeAt(0)) % 6, 0);
     return /*#__PURE__*/React.createElement("div", {
-      className: "course-detail-page w-full max-w-3xl mx-auto px-5 sm:px-6 pt-0 sm:pt-1 pb-28 anim-fade-up" + (currentTab === 'lecture' ? ' course-detail-page--lecture' : '')
+      className: "course-detail-page w-full max-w-3xl mx-auto px-5 sm:px-6 pt-0 sm:pt-1 pb-28 anim-fade-up" + (currentTab === 'lecture' ? ' course-detail-page--lecture' : ''),
+      'data-course-palette': coursePalette
     },
       /* SHIRITI I SIPËRM: × · progresi me segmente · ⋯ */
       /*#__PURE__*/React.createElement("div", { className: "course-detail-toolbar relative flex items-center gap-3 sm:gap-4 h-10 mb-1 sm:mb-2" },
