@@ -40,6 +40,11 @@ function fixture(){
  api.prepare({from,to});api.play(env.main,{from,to});api.prepare({from:to,to:{view:'student'}});const latest=api.play(env.main,{from:to,to:{view:'student'}});await tick();ok(latest.playState==='running'&&env.main.attrs.get('data-page-motion')==='forward','fast navigation does not let a stale animation clean up the current one');api.reset();await tick();
  env=fixture();env.api.prepare({from,to,swipe:true});env.api.play(env.main,{from,to,swipe:{from:120,duration:210}});ok(!env.clones&&!env.overlays.length&&env.animations[0].frames[0].transform==='translate3d(120px,0,0)'&&env.animations[0].options.duration===210,'existing finger swipe keeps its own offset and duration with no extra snapshot');env.api.reset();await tick();
  env=fixture();const topTabs={from:{view:'home'},to:{view:'courses'}};env.api.prepare(topTabs);ok(env.api.play(env.main,topTabs)===null&&!env.clones&&!env.animations.length,'primary tabs switch directly without cloning or animating the outgoing page');
+ const examSections=['exams','arena_redirect','cases_redirect','exams'].map(studentTab=>({view:'student',studentTab}));
+ for(let i=1;i<examSections.length;i++){
+   const internal={from:examSections[i-1],to:examSections[i]};env.api.prepare(internal);
+   ok(env.api.play(env.main,internal)===null&&!env.clones&&!env.overlays.length&&!env.animations.length,'exam sections keep their tab strip stable while switching '+examSections[i].studentTab);
+ }
  env=fixture();env.window.reduced=true;env.api.prepare({from,to});ok(!env.clones&&env.api.play(env.main,{from,to})===null&&!env.animations.length,'reduced-motion preference disables both snapshots and animation');
  env.window.reduced=false;env.doc.hidden=true;env.api.prepare({from,to});ok(!env.clones&&!env.api.play(env.main,{from,to}),'background updates have no transition');
  env.doc.hidden=false;env.api.prepare({from,to});for(const fn of [...env.timers.values()])fn();ok(env.api.play(env.main,{from,to})&&!env.overlays.length,'uncommitted capture expires without displaying stale content');env.api.reset();await tick();

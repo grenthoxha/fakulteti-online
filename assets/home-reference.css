@@ -122,16 +122,28 @@ html[data-density] main.app-main .home-dashboard > :not([hidden]) ~ .home-sectio
 }
 .exam-swipe-track[data-dragging] .exam-swipe-face{transition:none}
 .exam-card-title{overflow-wrap:anywhere}
-.exam-card-menu{display:grid;place-items:center;width:36px;min-height:44px;flex:none;border-radius:10px;color:var(--muted);cursor:pointer}
-.exam-card-menu:hover,.exam-card-menu:focus-visible{background:var(--surface-muted);color:var(--ink)}
-.exam-card-menu:focus-visible{outline:2px solid #5b9bea;outline-offset:-2px}
+.exam-tab-strip{position:relative;isolation:isolate;touch-action:manipulation}
+.exam-tab-strip::before {
+  content:'';
+  position:absolute;
+  inset:4px auto 4px 4px;
+  width:calc((100% - 16px) / 3);
+  border-radius:10px;
+  background:rgb(var(--brand-rgb));
+  transform:translateX(calc(var(--exam-tab-index,0) * (100% + 4px)));
+  transition:transform .14s ease-out;
+  pointer-events:none;
+}
+.exam-tab-strip button{position:relative;color:var(--muted);transition:color .1s ease}
+.exam-tab-strip button[aria-pressed=true]{color:#fff}
+.exam-tab-strip button:focus-visible{outline:2px solid #5b9bea;outline-offset:-2px}
 @media(max-width:380px){
   .exams-minimal :is(.exam-swipe-face,.exam-card-summary){gap:8px}
   .exams-minimal .exam-swipe-face{padding-inline:12px}
   .exams-minimal .exam-card-date{width:34px}
   .exams-minimal .exam-card-countdown{padding-inline:7px}
 }
-@media(prefers-reduced-motion:reduce){.exam-swipe-face,.exam-swipe-actions{transition:none}}
+@media(prefers-reduced-motion:reduce){.exam-swipe-face,.exam-swipe-actions,.exam-tab-strip::before,.exam-tab-strip button{transition:none}}
 .home-dashboard .home-service-access-badge {position:absolute;right:10px;top:17px;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(var(--brand-rgb),.07);color:rgb(var(--brand-rgb));}
 .home-dashboard .home-service-reference.is-locked .home-service-access-badge {color:var(--muted);background:var(--surface-muted);}
 @media(min-width:640px) {.home-dashboard .home-service-access-badge {right:15px;top:24px;}}

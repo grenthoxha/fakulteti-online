@@ -52,6 +52,7 @@ f.start();f.move(150);f.move(145,100,2);f.end();ok(f.c.examSwipeId===null&&!f.tr
 f.c.examDeadlines.push({...f.c.examDeadlines[0],id:'other-exam'});
 const cards=nodes(f.render()).filter(n=>n.type==='article'&&n.props.className.includes('exam-upcoming-card'));
 ok(cards.length===2&&cards.every(card=>nodes(card).filter(n=>n.props['data-swipe-actions']).length===1),'each exam has a single card with its own actions');
-nodes(cards[0]).find(n=>n.props.className==='exam-card-menu').props.onClick();ok(f.c.examActionId==='master-exam','the menu gives access to edit/delete without a gesture');
+ok(cards.every(card=>!nodes(card).some(n=>n.props.className==='exam-card-menu')),'exam cards have no redundant ellipsis button');
+f.card(cards[0]).props.onContextMenu({preventDefault(){}});ok(f.c.examActionId==='master-exam','the context menu still provides access to exam actions with a mouse or keyboard');
 f.cleanup();ok(!f.touchHandlers.size,'teardown removes native touch listeners');
 console.log(`PASS: ${checks} exam swipe checks — gesture ownership, touch/mouse, edit/delete, click suppression and cancellation.`);

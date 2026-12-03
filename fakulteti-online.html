@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./assets/local-auth.css?v=4">
   <link rel="stylesheet" href="./assets/account-approvals.css?v=20261203-3">
   <link rel="stylesheet" href="./assets/student-support.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/home-reference.css?v=20261203-2">
+  <link rel="stylesheet" href="./assets/home-reference.css?v=20261203-3">
   <link rel="stylesheet" href="./assets/app-refresh.css?v=20261127-1">
   <style id="profile-refinement">
     .profile-minimal.profile-refined {display:flex;flex-direction:column;gap:12px;padding-top:18px;}
@@ -1717,7 +1717,7 @@
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
-  <script src="./assets/page-transitions.js?v=20261203-1"></script>
+  <script src="./assets/page-transitions.js?v=20261203-2"></script>
   <link rel="stylesheet" href="./assets/page-transitions.css?v=20261202-1">
   <script src="./assets/account-approvals.js?v=20261203-5"></script>
   <script src="./assets/admin-alerts.js?v=20261203-1"></script>
@@ -9687,6 +9687,19 @@ function ExamSwipeFace({children, ...props}) {
     onLostPointerCapture:pointerOnly(props.onLostPointerCapture), onPointerLeave:pointerOnly(props.onPointerLeave)
   }, children);
 }
+function renderStudentExamTabs(selected, onSelect) {
+  const h = React.createElement;
+  const tabs = [['exams', 'Provimet'], ['arena', 'Arena'], ['cases', 'Rastet']];
+  const active = Math.max(0, tabs.findIndex(([id]) => id === selected.replace(/_redirect$/, '')));
+  return h('div', {
+    className:'exam-tab-strip grid grid-cols-3 gap-1 p-1 rounded-[14px] card-surface border border-default w-full sm:w-auto self-stretch sm:self-auto',
+    style:{'--exam-tab-index':active}, role:'group', 'aria-label':'Seksionet e provimeve', 'data-swipe-ignore':true
+  }, tabs.map(([id, label], index) => h('button', {
+    key:id, type:'button', 'aria-pressed':index === active,
+    onClick:() => { if (index !== active) onSelect(id === 'exams' ? id : `${id}_redirect`); },
+    className:'w-full sm:w-auto sm:min-w-[116px] min-h-10 sm:min-h-9 px-2 sm:px-3.5 rounded-[10px] text-[14px] font-semibold cursor-pointer whitespace-nowrap'
+  }, label)));
+}
 const getVideoStorySwipeAction = (dx, dy) => {
   if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.2) return dx < 0 ? 'next' : 'previous';
   if (Math.abs(dy) > Math.abs(dx) * 1.2) {
@@ -12536,8 +12549,6 @@ function AcademyApp({
   const studentTabRef = useRef(studentTab); studentTabRef.current = studentTab;
   const setStudentTab = useCallback(next => {
     const target = typeof next === 'function' ? next(studentTabRef.current) : next;
-    const ctx = navCtxRef.current;
-    if (ctx.view === 'student' && target !== studentTabRef.current) window.FakultetiPageMotion?.prepare({ from: { ...ctx, studentTab: studentTabRef.current }, to: { ...ctx, studentTab: target } });
     studentTabRef.current = target; setStudentTabRaw(target);
   }, []);
   const motionRoute = { view, courseId: course?.id || '', tab, studentTab, chapter: activeCourseChapterIdx };
@@ -33966,7 +33977,10 @@ Nënshkrimi: _____________________`;
             className: "exam-swipe-face relative flex items-center gap-3 px-[18px] py-3 select-none",
             onPointerDown: startPress, onPointerMove: movePress, onPointerUp: endPress, onPointerCancel: endPress, onLostPointerCapture: endPress,
             onPointerLeave: e => { if (ownsPress(e) && press.axis !== 'x') endPress(e); },
-            onContextMenu: e => { if (!selecting && window.matchMedia?.('(pointer: coarse)').matches) { e.preventDefault(); stopTimer(); press.suppressClick = exam.id; setExamActionId(exam.id); } }
+            onContextMenu: e => {
+              if (selecting || e.target?.closest?.('[data-exam-action]')) return;
+              e.preventDefault(); stopTimer(); press.suppressClick = exam.id; setExamActionId(exam.id);
+            }
           },
             ce("button", {
               type: "button",
@@ -33989,12 +34003,7 @@ Nënshkrimi: _____________________`;
               'aria-label':`Plotëso orën ose sallën: ${nameOf(exam)}`,
               onPointerDown:event=>event.stopPropagation(),onPointerUp:event=>event.stopPropagation(),
               onClick:event=>{event.stopPropagation();openEdit(exam);}
-            },unitUiIcon('M16 3l5 5M4 20l4-1L21 6a2 2 0 0 0-3-3L5 16l-1 4z','w-4 h-4')),
-            !selecting && ce('button', {
-              type:'button', className:'exam-card-menu', 'data-exam-action':true,
-              'aria-haspopup':'dialog', 'aria-label':`Veprimet për provimin: ${nameOf(exam)}`,
-              onClick:() => { setExamSwipeId(null); setExamActionId(exam.id); }
-            }, unitUiIcon('M5 12h.01M12 12h.01M19 12h.01', 'w-5 h-5')))),
+            },unitUiIcon('M16 3l5 5M4 20l4-1L21 6a2 2 0 0 0-3-3L5 16l-1 4z','w-4 h-4')))),
         open && !selecting && ce("div", { className: "px-[18px] pb-4" }, detailBody(exam)));
     };
 
@@ -36854,29 +36863,7 @@ Nënshkrimi: _____________________`;
     className: "p-3 sm:p-6 w-full max-w-6xl mx-auto space-y-3 anim-fade-up pb-24 lg:pb-8"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col sm:flex-row sm:items-center justify-end gap-3 pb-0"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-3 gap-1 p-1 rounded-[14px] card-surface border border-default w-full sm:w-auto self-stretch sm:self-auto"
-  }, [{
-    k: 'exams',
-    l: 'Provimet',
-    iconEl: null
-  }, {
-    k: 'arena_redirect',
-    l: 'Arena',
-    iconEl: null
-  }, {
-    k: 'cases_redirect',
-    l: 'Rastet',
-    iconEl: null
-  }].map(item => {
-    const isActive = studentTab === item.k || (item.k === 'arena_redirect' && studentTab === 'arena') || (item.k === 'cases_redirect' && studentTab === 'cases');
-    return /*#__PURE__*/React.createElement("button", {
-      key: item.k,
-      type: "button",
-      onClick: () => setStudentTab(item.k),
-      className: `w-full sm:w-auto sm:min-w-[116px] min-h-10 sm:min-h-9 px-2 sm:px-3.5 rounded-[10px] text-[14px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center whitespace-nowrap ${isActive ? 'bg-brand-600 text-white shadow-sm' : 'text-secondary hover:text-primary'}`
-    }, item.iconEl, /*#__PURE__*/React.createElement("span", { className: "truncate" }, item.l));
-  }))),
+  }, renderStudentExamTabs(studentTab, setStudentTab)),
 
   /* PROVIMET (pamja minimale) */
   studentTab === 'exams' && renderExamsMinimal(),
