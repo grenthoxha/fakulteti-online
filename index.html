@@ -1487,22 +1487,6 @@
       .home-preferences { display: none !important; }
     }
     /* Course-detail modern learning styling */
-    .courses-page .course-summary-card {
-      position: relative; isolation: isolate; overflow: hidden;
-      background: linear-gradient(145deg,color-mix(in srgb,var(--course-ink) 13%,var(--surface)),var(--surface) 92%);
-      border-color: var(--course-edge); box-shadow: 0 3px 12px -8px color-mix(in srgb,var(--course-ink) 24%,transparent);
-      transition: border-color .18s ease,box-shadow .18s ease;
-    }
-    .courses-page .course-summary-card::before {
-      content: ''; position: absolute; width: 94px; height: 94px; top: -49px; right: -28px;
-      border: 1px solid var(--course-edge); border-radius: 50%;
-      background: color-mix(in srgb,var(--course-ink) 5%,transparent); pointer-events: none;
-    }
-    .courses-page .course-summary-card > span { position: relative; z-index: 1; }
-    .courses-page .course-summary-card:hover { border-color: color-mix(in srgb,var(--course-ink) 34%,var(--line)); box-shadow: 0 5px 16px -9px color-mix(in srgb,var(--course-ink) 30%,transparent); }
-    .courses-page .course-progress-ring { border-radius: 50%; background:var(--course-tint); }
-    .courses-page .course-card-accent { color:var(--course-ink); }
-    @media(prefers-reduced-motion:reduce) { .courses-page .course-summary-card { transition: none; } }
     .course-detail-page { min-width: 0; }
     .course-overview{max-width:640px;display:grid;gap:15px;padding-top:4px}
     .course-overview-heading h1{font-size:clamp(21px,4.2vw,25px);line-height:1.25;font-weight:700;letter-spacing:-.025em;color:var(--ink);overflow-wrap:anywhere}
@@ -1720,7 +1704,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-11">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-12">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -10066,7 +10050,6 @@ function installFilozofikuScheduleDirections(data) {
 }
 installFilozofikuScheduleDirections(FILOZOFIKU_ROOMS_FALLBACK);
 
-const getCoursePalette = id => id ? Array.from(String(id)).reduce((index,char) => (index * 31 + char.charCodeAt(0)) % 6, 0) : undefined;
 function getCourseTeachingStaff(course, { program, data, schedule = [], branchId, yearId, groupId = '', courses = [course] } = {}) {
   const cleanName = value => {
     const name = String(value || '').replace(/\s+/g, ' ').trim();
@@ -11981,7 +11964,6 @@ function AcademyApp({
   const facultyContext = getStudentFacultyContext(branchId, unitStorage.getItem('u_faculty'));
   const facultyScheduleProgram = getFacultyScheduleProgram(branchId, yearId);
   const [course, setCourse] = useState(null);
-  const coursePalette = getCoursePalette(course?.id);
   const [view, setViewRaw] = useState(() => (initialView ? window.FakultetiApprovals?.fallback(initialView) : window.FakultetiApprovals?.landing(getInitialAcademyView(actualRole, studentFullName || studentName, branchId))) || initialView || getInitialAcademyView(actualRole, studentFullName || studentName, branchId)); // home | course | settings | exam
   /* Historia e navigimit: "kthehu" të çon gjithmonë aty ku ishe më parë */
   const navStackRef = useRef([]);
@@ -21471,8 +21453,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       else showToast('Kopjimi i linkut nuk mbështetet në këtë shfletues.', 'ℹ️');
     };
     return /*#__PURE__*/React.createElement("div", {
-      className: "course-detail-page w-full max-w-3xl mx-auto px-5 sm:px-6 pt-0 sm:pt-1 pb-28 anim-fade-up" + (currentTab === 'lecture' ? ' course-detail-page--lecture' : ''),
-      'data-course-palette': coursePalette
+      className: "course-detail-page w-full max-w-3xl mx-auto px-5 sm:px-6 pt-0 sm:pt-1 pb-28 anim-fade-up" + (currentTab === 'lecture' ? ' course-detail-page--lecture' : '')
     },
       /* SHIRITI I SIPËRM: × · progresi me segmente · ⋯ */
       /*#__PURE__*/React.createElement("div", { className: "course-detail-toolbar relative flex items-center gap-3 sm:gap-4 h-10 mb-1 sm:mb-2" },
@@ -33481,7 +33462,6 @@ Nënshkrimi: _____________________`;
       const pillCls = left !== null && left <= 7 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-brand-500/10 text-brand-700 dark:text-brand-300';
       return ce("button", {
     "data-access-hidden": typeof window !== 'undefined' && window.FakultetiApprovals && !(window.FakultetiApprovals.can("courses")) ? 'true' : undefined,
-        "data-course-palette": getCoursePalette(item.id),
         key: item.id,
         type: "button",
         onClick: () => openCourse(item),
@@ -37971,11 +37951,10 @@ Nënshkrimi: _____________________`;
   }, /*#__PURE__*/React.createElement("span", { className: "pomo-dot", "aria-hidden": "true" }), /*#__PURE__*/React.createElement("span", null, pomoFmt(pomoLeftSecs()))), pomoOpen && renderPomodoroSheet(), !isInstructorAccount && /*#__PURE__*/React.createElement("nav", {
     "aria-label": "Navigimi kryesor",
     "data-access-nav": window.FakultetiApprovals ? 'true' : undefined,
-    "data-course-palette": view === 'course' ? coursePalette : undefined,
     style: window.FakultetiApprovals ? { '--access-nav-count': ['home','week','courses','student','settings'].filter(window.FakultetiApprovals.canView).length } : undefined,
     "aria-hidden": mobileNavigationHidden ? true : undefined,
     inert: mobileNavigationHidden ? "" : undefined,
-    className: `app-scroll-chrome mobile-nav ${view === 'week' ? 'mobile-nav--schedule' : ''} lg:hidden fixed bottom-0 left-0 right-0 header-bg border-t border-default px-2 pt-2 mobile-safe-bottom grid grid-cols-5 z-20 backdrop-blur-xl ${mobileNavigationHidden ? 'app-scroll-chrome--bottom-hidden' : ''}`
+    className: `app-scroll-chrome mobile-nav ${view === 'week' ? 'mobile-nav--schedule' : ''} ${view === 'course' ? 'mobile-nav--course' : ''} lg:hidden fixed bottom-0 left-0 right-0 header-bg border-t border-default px-2 pt-2 mobile-safe-bottom grid grid-cols-5 z-20 backdrop-blur-xl ${mobileNavigationHidden ? 'app-scroll-chrome--bottom-hidden' : ''}`
   }, /*#__PURE__*/React.createElement("span", { className: "mobile-nav-active active-surface", "aria-hidden": true }), /*#__PURE__*/React.createElement("button", {
     "data-access-hidden": typeof window !== 'undefined' && window.FakultetiApprovals && !(window.FakultetiApprovals.canView("home")) ? 'true' : undefined,
     onClick: () => setView('home'),

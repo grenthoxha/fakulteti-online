@@ -7,7 +7,7 @@ const mapping=html.slice(html.indexOf('  const primaryNavigation ='),html.indexO
 const start=html.lastIndexOf('React.createElement("nav", {',html.indexOf('"aria-label": "Navigimi kryesor"'));
 const nav=html.slice(html.lastIndexOf('!isInstructorAccount &&',start),html.indexOf('), groupMessagesOpen &&',start));
 function render(view,studentTab='exams',allowed=()=>true,hidden=false,isInstructorAccount=false,watching=false){
- const actions=[];const c=vm.createContext({view,studentTab,coursePalette:3,courseVideoFeedOpen:watching,courseVideoFeedIndex:0,courseVideoFeed:[{kind:'video'}],isMobileNavHidden:hidden,isInstructorAccount,window:{FakultetiApprovals:{canView:allowed}},React:{createElement:h},yearId:1,activeSemesterId:1,
+ const actions=[];const c=vm.createContext({view,studentTab,courseVideoFeedOpen:watching,courseVideoFeedIndex:0,courseVideoFeed:[{kind:'video'}],isMobileNavHidden:hidden,isInstructorAccount,window:{FakultetiApprovals:{canView:allowed}},React:{createElement:h},yearId:1,activeSemesterId:1,
  setView:v=>actions.push(['view',v]),setStudentTab:v=>actions.push(['tab',v]),setScheduleWeekOffset:v=>actions.push(['week',v]),setScheduleSelectedDayKey:v=>actions.push(['day',v]),setCoursesSemesterId:v=>actions.push(['semester',v])});
  vm.runInContext(mapping+'this.nav='+nav,c);return {tree:c.nav,actions};
 }
@@ -31,9 +31,9 @@ for(const hidden of [false,true]){
  ok(courseNav?.type==='nav','course retains actual navigation element, including while scrolling');
  ok(!courseNav.props['aria-hidden']&&courseNav.props.inert===undefined&&!courseNav.props.className.includes('app-scroll-chrome--bottom-hidden'),'course navigation stays visible and usable');
  ok(title(nodes(courseNav).find(n=>n.props['aria-current']==='page'))==='Lëndët','course navigation keeps courses selected');
- ok(courseNav.props['data-course-palette']===3,'bottom navigation receives the open course palette');
+ ok(courseNav.props.className.includes('mobile-nav--course'),'bottom navigation receives the shared blue course theme');
 }
-ok(render('courses').tree.props['data-course-palette']===undefined&&render('home').tree.props['data-course-palette']===undefined,'the course tint clears when leaving the subject');
+ok(!render('courses').tree.props.className.includes('mobile-nav--course')&&!render('home').tree.props.className.includes('mobile-nav--course'),'the course tint clears when leaving the subject');
 const scrollingHome=render('home','exams',()=>true,true).tree;
 ok(scrollingHome.props['aria-hidden']===true&&scrollingHome.props.inert==='','other pages retain existing scroll behaviour');
 const watching=render('home','exams',()=>true,true,false,true).tree;
