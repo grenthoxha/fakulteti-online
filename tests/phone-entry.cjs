@@ -28,4 +28,21 @@ const permit=f.root.FakultetiPhoneEntry.canOpen,desktop=f.root.navigator,adminPo
 ok(!permit(desktop,adminPolicy,''),'forged cached administrator policy alone grants no desktop access');ok(permit(desktop,adminPolicy,'device'),'server-verified administrator may use desktop');ok(!permit(desktop,{...adminPolicy,isAdmin:false,role:'admin',name:'Grent Hoxha'},'device'),'name or role label cannot replace verified administrator privilege');ok(!permit({userAgent:'Android TV'},adminPolicy,'device'),'verified administrator remains blocked on TV');
 vm.runInNewContext(renderSource,{window:f.root,React:{createElement:h},ReactDOM:{createRoot:()=>({render:t=>rendered=t})},document:{getElementById:()=>({})},AppErrorBoundary:'Boundary',App:'App'});ok(rendered.children[0].type===f.root.FakultetiPhoneEntry.Entry,'bootstrap delegates device and administrator checks to the guarded entry');
 const p=fixture(phoneUAs[0]);p.root.FakultetiLocalAccounts={current:()=>({id:'student'})};p.root.FakultetiApprovalGate='ApprovalGate';ok(p.entry().type==='ApprovalGate','phone retains the existing verified approval flow');
+const approvalSource=fs.readFileSync('assets/account-approvals.js','utf8');
+const gateSource=approvalSource.slice(approvalSource.indexOf('  root.FakultetiApprovalGate ='),approvalSource.indexOf('  root.FakultetiAcademicAssignmentWait ='));
+function verificationScreen(email,policy,error=''){
+ let state=0;
+ const values=[policy,error,false];
+ const root={FakultetiPhoneEntry:f.root.FakultetiPhoneEntry,navigator:desktop};
+ vm.runInNewContext(gateSource,{root,h,ADMIN_EMAIL:'grent@gmail.com',AdminDeviceLink:'AdminDeviceLink',accounts:{current:()=>({email})},storage:{getItem:()=>null},useState:initial=>[state<values.length?values[state++]:initial,()=>{}],useEffect(){},useRef:current=>({current})});
+ return root.FakultetiApprovalGate({children:'App'});
+}
+const unlinked=verificationScreen('grent@gmail.com',{id:'new-device',status:'pending',isAdmin:false,offline:false});
+ok(unlinked.type===f.root.FakultetiPhoneEntry.View&&unlinked.props.adminLink.type==='AdminDeviceLink','signed-in owner can start linking from the restricted desktop screen');
+const recovery=f.render(unlinked.props);
+ok(text(recovery).includes('Je kyçur. Lidhe këtë pajisje')&&nodes(recovery).some(n=>n.type==='AdminDeviceLink'),'unlinked desktop login displays its recovery action');
+const offline=verificationScreen('grent@gmail.com',{...adminPolicy,offline:true});
+ok(!offline.props.adminLink&&offline.props.verificationError.includes('internet'),'cached privilege still requires online verification on a fresh desktop session');
+const student=verificationScreen('student@example.test',{id:'student',status:'approved',isAdmin:false});
+ok(!student.props.administratorAccount&&!student.props.adminLink,'non-administrator login cannot see the link action');
 (async()=>{await nodes(tree).find(n=>n.type==='button').props.onClick();ok(f.copied==='https://grenthoxha.github.io/fakulteti-online/','copy button copies only the public app URL');ok(text(f.render()).includes('Linku u kopjua'),'copy has feedback');console.log(`PASS: ${checks} phone detection, laptop blocking, entry isolation and handoff checks`);})().catch(e=>{console.error(e);process.exitCode=1;});

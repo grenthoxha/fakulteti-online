@@ -142,9 +142,16 @@
     },[]);
     useEffect(()=>{if(policy&&policy.status!=='approved'){root.fakultetiAndroid?.send('notification-clear');root.fakultetiAndroid?.send('widget-clear');root.fakultetiAndroid?.send('focus-unlock');}},[policy?.status]);
     const deviceEntry=root.FakultetiPhoneEntry;
-    if(deviceEntry && !deviceEntry.allowed && (policy || (!busy && error)) && !deviceEntry.canOpen(root.navigator,policy,verifiedAdmin.current)) return h(deviceEntry.View,{
-      onRetry:refresh,busy,onAdmin:()=>{accounts.signOut();root.location.reload();}
-    });
+    const administratorAccount=accounts.current()?.email===ADMIN_EMAIL;
+    if(deviceEntry && !deviceEntry.allowed && (policy || (!busy && error)) && !deviceEntry.canOpen(root.navigator,policy,verifiedAdmin.current) && !(administratorAccount && needsProfile)) {
+      const canLinkDevice=administratorAccount && policy && !policy.offline && !policy.isAdmin;
+      return h(deviceEntry.View,{
+        onRetry:refresh,busy,onAdmin:()=>{accounts.signOut();root.location.reload();},
+        administratorAccount,
+        adminLink:canLinkDevice?h(AdminDeviceLink):null,
+        verificationError:administratorAccount?(error || (policy?.offline?'Lidhu me internet për të verifikuar administrimin.':'')):''
+      });
+    }
     if(policy?.status==='approved') return h(React.Fragment,null,React.cloneElement(children,{key:JSON.stringify([policy.id,policy.role,Boolean(policy.isAdmin),[...(policy.permissions||[])].sort()])}),api.isAdmin()&&root.FakultetiRoomWatchBridge&&h(root.FakultetiRoomWatchBridge),root.FakultetiAccountAlertPrompt&&h(root.FakultetiAccountAlertPrompt),root.FakultetiAppRefresh&&h(root.FakultetiAppRefresh,{onRefresh:root.fakultetiRefreshApp}),managerOpen&&api.isAdmin()&&ReactDOM.createPortal(h(root.FakultetiAccessManager,{onClose:()=>setManagerOpen(false)}),root.document.body));
     // Only cold entry waits behind the logo. Background checks keep the approved tree mounted.
     if(!policy && busy && !needsProfile && !error) return h('main',{className:'approval-launch',role:'status','aria-label':'Po ngarkohet Fakulteti','aria-busy':true},
