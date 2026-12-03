@@ -114,7 +114,21 @@ noteContext.unitStorage.setItem=()=>{throw Error('storage full');};
 ok(noteContext.save(course.id,'2026-12-03',()=> 'Gabim')===false&&noteErrors.length===1&&noteContext.read(noteContext.unitStorage)[course.id]['2026-12-03'].includes('Citimi'),'failed save reports the error and preserves saved notes');
 Object.assign(c,{CourseDailyNotes:'DailyNotes',courseNoteRecords:updatedNotes});
 const notesView=c.path(true), noteViewNodes=nodes(notesView);
-ok(noteViewNodes.some(n=>n.type==='DailyNotes')&&noteViewNodes.some(n=>n.type==='h1')&&!noteViewNodes.some(n=>n.type==='MaterialEntry'),'notes replace the content below the retained course banner');
+ok(noteViewNodes.some(n=>n.type==='DailyNotes')&&noteViewNodes.some(n=>n.type==='h1')&&noteViewNodes.some(n=>n.type==='MaterialEntry'),'notes expand under the course tabs while the existing content remains on the page');
+const tabMotion=[];
+let rawTab, notesOpen;
+const tabContext=vm.createContext({
+  courseTabRef:{current:'path'}, navCtxRef:{current:{view:'course'}}, useCallback:fn=>fn,
+  setTabRaw:value=>{rawTab=value;}, setCourseNotesOpen:value=>{notesOpen=value;},
+  window:{FakultetiPageMotion:{prepare:value=>tabMotion.push(value)}}
+});
+vm.runInContext(part('  const setTab = useCallback(next =>','  const [activeCourseChapterIdx,')+'this.select=setTab;',tabContext);
+tabContext.select('notes');
+ok(notesOpen&&rawTab===undefined&&tabMotion.length===0,'opening notes on the overview keeps the route and scroll animation intact');
+tabContext.select('path');
+ok(!notesOpen&&tabMotion.length===0,'returning to the overview only collapses the notes');
+tabContext.select('materials');tabContext.select('notes');
+ok(notesOpen&&rawTab==='path'&&tabMotion.at(-1).to.tab==='path','opening notes from another section returns to the course overview');
 const sharedLink = part('  const sharedCourseId =','  const buildMockExamQuestions =');
 function sharedCourse(search, allowed, courses) {
   const opened = [], messages = [];

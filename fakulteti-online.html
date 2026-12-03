@@ -12022,12 +12022,16 @@ function AcademyApp({
   const previousAnimatedViewRef = useRef(null);
   const pageRestoreScrollRef = useRef(null);
   const pageAnimationRef = useRef(null);
-  const [tab, setTabRaw] = useState('overview');
+  const [tab, setTabRaw] = useState('path');
+  const [courseNotesOpen, setCourseNotesOpen] = useState(false);
   const courseTabRef = useRef(tab); courseTabRef.current = tab;
   const setTab = useCallback(next => {
-    const target = typeof next === 'function' ? next(courseTabRef.current) : next;
+    const requested = typeof next === 'function' ? next(courseTabRef.current) : next;
+    const target = ['overview', 'notes'].includes(requested) ? 'path' : requested;
+    setCourseNotesOpen(requested === 'notes');
+    if (target === courseTabRef.current) return;
     const ctx = navCtxRef.current;
-    if (ctx.view === 'course' && target !== courseTabRef.current) window.FakultetiPageMotion?.prepare({ from: { ...ctx, tab: courseTabRef.current }, to: { ...ctx, tab: target } });
+    if (ctx.view === 'course') window.FakultetiPageMotion?.prepare({ from: { ...ctx, tab: courseTabRef.current }, to: { ...ctx, tab: target } });
     courseTabRef.current = target; setTabRaw(target);
   }, []);
   const [activeCourseChapterIdx, setActiveCourseChapterIdx] = useState(0);
@@ -20711,9 +20715,10 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     const activeChapterAvailable = !activeChapter || courseLearningModel.chapters.find(item => item.index === activeCourseChapterIdx)?.available;
     const currentTab = ['lecture', 'read', 'syllabus'].includes(requestedTab) && !activeChapterAvailable ? 'study' : requestedTab;
     const openCourseTab = nextTab => {
+      const staysOnOverview = currentTab === 'path' && (nextTab === 'path' || nextTab === 'notes');
       setTab(nextTab);
       unitStorage.setItem(`u_course_tab_${course.id}`, nextTab);
-      if (nextTab === 'materials' || nextTab === 'study' || nextTab === 'lecture' || nextTab === 'path' || nextTab === 'notes') scrollCoursePageToTop();
+      if (!staysOnOverview && ['materials', 'study', 'lecture', 'path', 'notes'].includes(nextTab)) scrollCoursePageToTop();
     };
 
     // Speech synthesis helper
@@ -21158,12 +21163,13 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
             active: showNotes ? 'notes' : 'path', hasLearning: chapters.length > 0, hasMaterials: hasCourseMaterials,
             onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
           })),
-        showNotes ? lh(CourseDailyNotes, {
+        showNotes && lh(CourseDailyNotes, {
           key: course.id,
           record: courseNoteRecords[course.id],
           onChange: (day,text) => saveCourseDayNote(course.id,day,()=>text),
           onCopy: () => navigator.clipboard?.writeText ? copyToClipboard(courseNotes[course.id], 'Teksti') : showToast('Kopjimi nuk mbështetet në këtë shfletues.', 'ℹ️')
-        }) : lh(React.Fragment, null, lh('div', { className: 'course-overview-entries' },
+        }),
+        lh('div', { className: 'course-overview-entries' },
           lh('section', { className: 'course-overview-learning' },
             row('study', chapters.length ? 'Ligjërata dhe kapituj' : 'Leximi im', chapters.length ? [`${courseLearningModel.groups.length} ligjërata`, `${chapters.length} kapituj`].join(' · ') : 'Shto librin tënd për lexim', chapters.length ? READ_ICONS.play : READ_ICONS.book, () => openCourseTab('study'),
               lh('span', { className: 'course-overview-progress' }, `${progressPct}%`, lessonIcon(LESSON_ICONS.chev, 'w-4 h-4'))),
@@ -21174,7 +21180,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           lh('h2', null, 'Mjete mësimi'),
           chapters.length > 0 && row('summary', 'Përmbledhja', null, READ_ICONS.list, () => openCourseTab('cheatsheet')),
           (cards.length > 0 || quizzes.length > 0) && row('practice', 'Praktiko', practiceSub, READ_ICONS.bolt, openCoursePractice),
-          row('notes', 'Shënimet e mia', null, 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5', () => openCourseTab('notes')))));
+          row('notes', 'Shënimet e mia', null, 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5', () => openCourseTab('notes'))));
     };
     const renderCourseLearning = () => {
       return lh(React.Fragment, null,
@@ -21498,7 +21504,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
                   }`
                 })))),
               lh("span", { className: "text-[13px] font-semibold text-tertiary tabular-nums shrink-0" }, `${lessonStepIdx + 1}/${lessonSteps.length}`))
-          : /*#__PURE__*/React.createElement("div", { className: "flex-1 text-center text-sm font-semibold text-primary truncate" }, ['path', 'notes', 'materials', 'lecture'].includes(currentTab) ? '' : currentTab === 'syllabus' ? course.title : activeTabLabel),
+          : /*#__PURE__*/React.createElement("div", { className: "flex-1 text-center text-sm font-semibold text-primary truncate" }, ['path', 'materials', 'lecture'].includes(currentTab) ? '' : currentTab === 'syllabus' ? course.title : activeTabLabel),
 
         isSpeakingChapter && /*#__PURE__*/React.createElement("button", {
           type: "button",
@@ -21508,7 +21514,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           className: "h-8 px-2.5 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-300 text-xs font-semibold shrink-0 cursor-pointer"
         }, "⏸"),
 
-        (currentTab === 'path' || currentTab === 'notes') && lh('button', { type: 'button', className: 'course-toolbar-icon', onClick: shareCourse, 'aria-label': 'Ndaje lëndën', title: 'Ndaje lëndën' },
+        currentTab === 'path' && lh('button', { type: 'button', className: 'course-toolbar-icon', onClick: shareCourse, 'aria-label': 'Ndaje lëndën', title: 'Ndaje lëndën' },
           lh('svg', { className: 'w-5 h-5', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.65, strokeLinecap: 'round', 'aria-hidden': true },
             lh('path', { d: 'm8.7 10.5 6.6-3.8m-6.6 6.8 6.6 3.8' }),
             lh('circle', { cx: 6.2, cy: 12, r: 2.6 }), lh('circle', { cx: 17.8, cy: 5.3, r: 2.6 }), lh('circle', { cx: 17.8, cy: 18.7, r: 2.6 }))),
@@ -21552,12 +21558,12 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
 
       currentTab === 'brain' && course.id === BRAIN_COURSE_ID && React.createElement(BrainStudyModule, { language: uiLanguage, isDark }),
 
-      !['path', 'notes', 'lecture', 'read', 'book', 'syllabus', 'brain'].includes(currentTab) && lh(window.FakultetiLearningPath.Navigation, {
+      !['path', 'lecture', 'read', 'book', 'syllabus', 'brain'].includes(currentTab) && lh(window.FakultetiLearningPath.Navigation, {
         active: currentTab, hasLearning: chapters.length > 0, hasMaterials: hasCourseMaterials, onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
       }),
 
       /* RRUGA E LËNDËS (A) · MËSIMI HAP PAS HAPI (B) · FUNDI I KAPITULLIT (C) */
-      (currentTab === 'path' || currentTab === 'notes') && renderCoursePath(currentTab === 'notes'),
+      currentTab === 'path' && renderCoursePath(courseNotesOpen),
       currentTab === 'materials' && renderCourseMaterials(course, true),
       currentTab === 'study' && renderCourseLearning(),
       currentTab === 'lecture' && renderCourseLecture(),
