@@ -21,6 +21,11 @@
     const worker = sharedWorker; await workerReady;
     return { lib, worker };
   });
+  const openPdfTask = ({lib,worker}, source) => lib.getDocument({
+    ...source, worker, isEvalSupported:false, enableXfa:false, cMapUrl:new URL('cmaps/',pdfBase).href,
+    cMapPacked:true, standardFontDataUrl:new URL('standard_fonts/',pdfBase).href, wasmUrl:new URL('wasm/',pdfBase).href,
+    disableStream:true, disableAutoFetch:true, rangeChunkSize:262144
+  });
   const readPosition = (storage, id) => { try { return Math.max(1, Number(JSON.parse(storage?.getItem(READING_KEY) || '{}')[id]) || 1); } catch { return 1; } };
   const savePosition = (storage, id, page) => { try { const saved = JSON.parse(storage?.getItem(READING_KEY) || '{}'); storage?.setItem(READING_KEY, JSON.stringify({ ...saved, [id]: page })); } catch {} };
   const button = (label, child, props) => h('button', { type: 'button', 'aria-label': label, title: label, ...props }, child);
@@ -466,7 +471,7 @@
       if (start < 0) break;
       const end = start + needle.length;
       results.push(all ? { page, needle, occurrence: occurrence++ } : {
-        page,
+        page, needle, occurrence: 0,
         before: (start > 38 ? '…' : '') + text.slice(Math.max(0, start - 38), start),
         hit: text.slice(start, end),
         after: text.slice(end, end + 62) + (end + 62 < text.length ? '…' : '')
@@ -496,6 +501,37 @@
         if (last < pdf.numPages) await new Promise(resolve => setTimeout(resolve, 0));
         if (signal.aborted) return;
       }
+    }
+  }
+  async function searchLibraryBook(book, query, signal, onProgress) {
+    if (signal.aborted) return;
+    const controller = new AbortController();
+    let task, timer, stop;
+    const stopped = new Promise((_, reject) => { stop = () => reject(new Error('Book search stopped')); });
+    const abort = () => { controller.abort(); stop(); };
+    const watch = () => {
+      if (controller.signal.aborted) return;
+      clearTimeout(timer);
+      timer = setTimeout(abort, 25000);
+    };
+    signal.addEventListener('abort', abort, { once:true });
+    watch();
+    const run = async () => {
+      const source = book.readData ? { data: await book.readData() } : { url: safePreview(book.file) };
+      if (!source.data && !source.url) throw new Error('Book unavailable');
+      const host = await preparePdf();
+      if (controller.signal.aborted) return;
+      task = openPdfTask(host, source);
+      task.onProgress = watch;
+      const pdf = await task.promise;
+      await searchBook(pdf, query, controller.signal, result => {
+        watch(); onProgress(result, pdf.numPages);
+      });
+    };
+    try { await Promise.race([run(), stopped]); }
+    finally {
+      controller.abort(); clearTimeout(timer); signal.removeEventListener('abort', abort);
+      task?.destroy().catch(() => {});
     }
   }
   // Map the searchable string back to its PDF text nodes, including matches
@@ -647,11 +683,11 @@
   function BookAppearance({preferences,onChange,allowText=false}){return h('div',{className:'br-appearance'},h('p',null,'Ngjyra e faqes'),h('div',{className:'br-themes'},[['paper','E bardhë'],['sepia','Letër'],['night','Natë']].map(([id,label])=>button(label,h('span',null,h('i',{'data-theme':id}),' '+label),{key:id,'aria-pressed':preferences.theme===id,onClick:()=>onChange({...preferences,theme:id})}))),allowText&&h(React.Fragment,null,h('label',{className:'br-text-mode'},h('span',null,'Tekst i përshtatur',h('small',null,'Për PDF që përmbajnë tekst të lexueshëm.')),h('input',{type:'checkbox',checked:preferences.text,onChange:e=>onChange({...preferences,text:e.target.checked})})),preferences.text&&h('label',{className:'br-font-size'},'Madhësia e shkrimit',h('input',{type:'range',min:16,max:26,step:1,value:preferences.font,'aria-label':'Madhësia e shkrimit',onChange:e=>onChange({...preferences,font:Number(e.target.value)})}),h('span',null,'Aa'))));}
   async function readOutline(pdf){const output=[],roots=await pdf.getOutline?.()||[],queue=roots.map(item=>({item,level:0}));let visited=0;while(queue.length&&visited++<500){const{item,level}=queue.shift();try{let dest=item.dest;if(typeof dest==='string')dest=await pdf.getDestination(dest);if(Array.isArray(dest)){const index=typeof dest[0]==='number'?dest[0]:await pdf.getPageIndex(dest[0]);if(Number.isInteger(index)&&index>=0&&index<pdf.numPages)output.push({title:String(item.title||'Kapitull').replace(/[\x00-\x1f]/g,'').slice(0,200),page:index+1,level:Math.min(4,level)});}}catch{}if(Array.isArray(item.items))queue.unshift(...item.items.slice(0,500).map(child=>({item:child,level:level+1})));}return output;}
 
-  function PdfReader({ file, storage, book = false, title = file.title, onClose, onFullscreen, fullscreen }) {
-    const [loaded, setLoaded] = React.useState(null), [page, setPage] = React.useState(() => readPosition(storage, file.id)), [jump, setJump] = React.useState(() => ({ page, token: 0 }));
+  function PdfReader({ file, storage, book = false, title = file.title, onClose, onFullscreen, fullscreen, startMatch }) {
+    const [loaded, setLoaded] = React.useState(null), [page, setPage] = React.useState(() => startMatch?.page || readPosition(storage, file.id)), [jump, setJump] = React.useState(() => ({ page, token: 0 }));
     const [preferences,setPreferences]=React.useState(()=>bookPreferences(storage)),[controls,setControls]=React.useState(!book),[panel,setPanel]=React.useState(null),[marks,setMarks]=React.useState(()=>bookMarks(storage,file.id)),[outline,setOutline]=React.useState(null),[outlineError,setOutlineError]=React.useState(false),[notice,setNotice]=React.useState(''),readerRef=React.useRef(null),owner=React.useRef(accountId());
     const [zoom, setZoom] = React.useState(1), [rotation, setRotation] = React.useState(0), [textMode, setTextMode] = React.useState(book&&preferences.text), [error, setError] = React.useState(false), [retry, setRetry] = React.useState(0), [loadStage, setLoadStage] = React.useState('Duke përgatitur lexuesin…');
-    const [finding, setFinding] = React.useState(false), [findMatch, setFindMatch] = React.useState(null);
+    const [finding, setFinding] = React.useState(false), [findMatch, setFindMatch] = React.useState(startMatch || null);
     React.useEffect(()=>{if(book&&readerRef.current)return bindReadingTap(readerRef.current,()=>setControls(value=>!value));},[book]);
     React.useEffect(()=>{if(panel!=='contents'||!loaded||outline!==null)return;let active=true;setOutlineError(false);readOutline(loaded.pdf).then(value=>{if(active)setOutline(value);}).catch(()=>{if(active)setOutlineError(true);});return()=>{active=false;};},[panel,loaded,outline]);
     const appearance=value=>{setPreferences(value);setTextMode(value.text);setNotice(saveBookPreferences(storage,value,owner.current)?'':'Cilësimet nuk u ruajtën në këtë pajisje.');};
@@ -663,12 +699,12 @@
       preparePdf().then(({ lib, worker }) => {
         if (!active) return;
         setLoadStage('Duke hapur materialin…');
-        task = lib.getDocument({ url: safePreview(file), worker, isEvalSupported: false, enableXfa: false, cMapUrl: new URL('cmaps/', pdfBase).href, cMapPacked: true, standardFontDataUrl: new URL('standard_fonts/', pdfBase).href, wasmUrl: new URL('wasm/', pdfBase).href, disableStream: true, disableAutoFetch: true, rangeChunkSize: 262144 });
+        task = openPdfTask({lib,worker}, {url:safePreview(file)});
         task.onProgress = watch;
         return task.promise;
       }).then(async doc => {
         if (!active || !doc) return;
-        const first = Math.min(readPosition(storage, file.id), doc.numPages), current = await doc.getPage(first); if (!active) return;
+        const first = Math.min(startMatch?.page || readPosition(storage, file.id), doc.numPages), current = await doc.getPage(first); if (!active) return;
         const natural = current.getViewport({ scale: 1 }); finished = true; clearTimeout(loadTimer); setPage(first); setJump({ page: first, token: 0 }); setLoaded({ pdf: doc, ratio: natural.width / natural.height });
       }).catch(() => { finished = true; clearTimeout(loadTimer); if (active) setError(true); });
       return () => { active = false; clearTimeout(loadTimer); task?.destroy().catch(() => {}); };
@@ -730,11 +766,11 @@
     else body = h('div', { className: 'cm-archive-list' }, h('p', null, 'Përmbajtja e skedarit SPSS'), data.entries.map((entry, i) => h('div', { key: i }, h('span', null, entry.name), h('small', null, Math.ceil(entry.size / 1024) + ' KB'))), h('p', null, 'Analizat interaktive të këtij formati hapen në SPSS.'));
     return h(DataSurface, null, body);
   }
-  function Reader({ file, files, start, onPosition, storage, book, title, onClose, onFullscreen, fullscreen }) {
+  function Reader({ file, files, start, onPosition, storage, book, title, onClose, onFullscreen, fullscreen, startMatch }) {
     if (!safePreview(file)) return h('div', { className: 'cm-reader-error', role: 'alert' }, 'Pamja e materialit nuk është në dispozicion.');
-    if (file.preview.type === 'pdf') return h(PdfReader, { key: file.id, file, storage, book, title, onClose, onFullscreen, fullscreen });
+    if (file.preview.type === 'pdf') return h(PdfReader, { key: file.id, file, storage, book, title, onClose, onFullscreen, fullscreen, startMatch });
     if (file.preview.type === 'image') return h(PhotoReader, { files: files || [file], start: start || 0, onPosition });
     return h(DataReader, { key: file.id, file });
   }
-  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, BookPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, bindBookZoom, bookPaperMargins, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, requestBookFullscreen, useReaderNavigation, BookChrome, BookTools, BookPanel, BookAppearance, BookSearch, BookFindBar, useFindHighlight, searchBook, readOutline, warm: () => preparePdf().catch(() => {}) };
+  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, BookPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, bindBookZoom, bookPaperMargins, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, requestBookFullscreen, useReaderNavigation, BookChrome, BookTools, BookPanel, BookAppearance, BookSearch, BookFindBar, useFindHighlight, searchBook, searchLibraryBook, readOutline, warm: () => preparePdf().catch(() => {}) };
 })(window);

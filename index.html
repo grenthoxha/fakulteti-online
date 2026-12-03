@@ -1721,7 +1721,7 @@
     @media (prefers-reduced-motion: reduce) { .header-search-panel,.app-header.is-searching > .header-search-heading { animation: none; } }
 
   </style>
-  <link rel="stylesheet" href="./assets/course-materials.css?v=20261202-1">
+  <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
   <link rel="stylesheet" href="./assets/course-interior.css?v=20261202-1">
@@ -1756,8 +1756,8 @@
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
-  <script src="./assets/course-material-reader.js?v=20261203-10"></script>
-  <script src="./assets/course-materials.js?v=20261203-9"></script>
+  <script src="./assets/course-material-reader.js?v=20261203-11"></script>
+  <script src="./assets/course-materials.js?v=20261203-11"></script>
   <script src="./assets/course-learning-path.js?v=20261125-4"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
   <script>
@@ -7125,7 +7125,7 @@ const UnitBookScrollPage = ({ pdf, pageNum, width, zoom, highlights, rootRef, on
   return React.createElement('div', { ref: hostRef, 'data-scroll-page': pageNum, style: { width: width * zoom, minHeight: width * ratio * zoom, flexShrink: 0, scrollMarginTop: 12 } },
     near ? React.createElement(UnitBookPage, { pdf, pageNum, boxW: width, boxH: width * ratio, zoom, highlights, findMatch }) : null);
 };
-const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNotice }) => {
+const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNotice, startMatch }) => {
   const h = React.createElement;
   const ic = UNIT_BOOK_ICONS;
   const icon = (d, cls) => unitReaderIcon(d, cls || 'w-5 h-5');
@@ -7134,7 +7134,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const [numPages, setNumPages] = useState(meta.pages || 1);
   const [page, setPage] = useState(() => {
     const pos = unitReadJson(UNIT_BOOK_POS)[courseId];
-    return Math.max(1, Math.min(Number(pos && pos.page) || 1, meta.pages || 1));
+    return startMatch?.page || Math.max(1, Math.min(Number(pos && pos.page) || 1, meta.pages || 1));
   });
   const [zoom, setZoom] = useState(1);
   const [vw, setVw] = useState(() => window.innerWidth);
@@ -7150,7 +7150,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const continuous = layout === 'scroll';
   const [panel, setPanel] = useState(null);
   const [finding, setFinding] = useState(false);
-  const [findMatch, setFindMatch] = useState(null);
+  const [findMatch, setFindMatch] = useState(startMatch || null);
   const closeFind = () => { setFinding(false); setFindMatch(null); };
   const [sel, setSel] = useState(null);
   const [highlights, setHighlights] = useState(() => unitReadJson(UNIT_BOOK_HL)[courseId] || []);
@@ -12084,6 +12084,12 @@ function AcademyApp({
   const [searchFilter, setSearchFilter] = useState('all');
   const [searchMaterialLimit, setSearchMaterialLimit] = useState(36);
   const [globalMaterialResult, setGlobalMaterialResult] = useState(null);
+  const [bookLibrarySearch, setBookLibrarySearch] = useState(null);
+  const [personalBookHit, setPersonalBookHit] = useState(null);
+  useEffect(() => { setBookLibrarySearch(null); setPersonalBookHit(null); }, [branchId, yearId]);
+  useEffect(() => {
+    if (personalBookHit && (view !== 'course' || tab !== 'book')) setPersonalBookHit(null);
+  }, [view, tab, personalBookHit]);
   useEffect(() => { setSearchMaterialLimit(36); }, [search, searchFilter]);
   useEffect(() => { setGlobalMaterialResult(null); }, [branchId, yearId]);
   const openHeaderSearch = () => {
@@ -20430,6 +20436,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const courseMaterialSearch = window.FakultetiCourseMaterials.useSearch({
     enabled: searchOpen && Boolean(search.trim()), courseIds: materialSearchCourses.map(c => c.id), query: search
   });
+  const canSearchBooks = materialSearchCourses.some(c => courseBooks[c.id]?.pdfId || window.FakultetiCourseMaterials.hasCourse(c.id));
   const hour = new Date().getHours();
   let greeting = 'Mirë se vjen';
   if (hour < 12) greeting = 'Mirëmëngjes';else if (hour < 18) greeting = 'Mirëdita';else greeting = 'Mirëmbrëma';
@@ -21204,7 +21211,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
         courseId: course.id,
         title: courseBook.name,
         meta: courseBook,
-        onClose: () => openCourseTab('path'),
+        startMatch: personalBookHit?.pdfId === courseBook.pdfId ? personalBookHit.match : undefined,
+        onClose: () => { setPersonalBookHit(null); openCourseTab('path'); },
         onMode: mode => mode === 'lesson' ? startLesson(pathTargetIdx, false) : mode === 'summary' ? openCourseTab('cheatsheet') : openCoursePractice(),
         onAction: onBookAction,
         onNotice: message => showToast(message, 'ℹ️')
@@ -32916,6 +32924,19 @@ Nënshkrimi: _____________________`;
 
   /* ── 10 · KËRKIMI ── */
   const closeSearchPage = () => { setSearchOpen(false); setSearch(''); setSearchFilter('all'); };
+  const openBookSearchResult = (book, match) => {
+    const selectedCourse = materialSearchCourses.find(item => item.id === book.courseId);
+    if (!selectedCourse || window.FakultetiApprovals && !window.FakultetiApprovals.can('courses')) return;
+    if (book.pdfId) {
+      if (courseBooks[book.courseId]?.pdfId !== book.pdfId) return;
+      openCourseSection(selectedCourse, 'book');
+      setPersonalBookHit({ pdfId:book.pdfId, match });
+    } else {
+      openCourseSection(selectedCourse, 'materials');
+      setGlobalMaterialResult({ courseId:book.courseId, key:`book-find:${book.id}:${match.page}`,
+        selection:{ id:book.file.id, title:book.title, kind:'file', files:[book.file], startMatch:match } });
+    }
+  };
   const rememberSearch = () => {
     const q = search.trim();
     if (!q) return;
@@ -33003,7 +33024,7 @@ Nënshkrimi: _____________________`;
             ce('button', { type: 'button', onClick: closeSearchPage, 'aria-label': 'Mbyll kërkimin', className: 'notification-control' }, unitUiIcon(UNIT_UI_ICONS.close, 'w-4 h-4'))));
   };
   const renderSearchPage = () => {
-    if (!search.trim() && !recentSearches.length) return null;
+    if (!search.trim() && !recentSearches.length && !canSearchBooks) return null;
     const ce = React.createElement;
     const groups = buildSearchGroups();
     const total = groups.reduce((sum, g) => sum + g.items.length, 0);
@@ -33012,6 +33033,8 @@ Nënshkrimi: _____________________`;
     return ce('div', { className: 'header-quick-layer', onClick: closeSearchPage },
       ce('div', { className: 'header-quick-backdrop', 'aria-hidden': true }),
       ce('section', { id: 'header-search', className: 'header-search-panel', role: 'region', 'aria-label': 'Rezultatet e kërkimit', onClick: event => event.stopPropagation() },
+        canSearchBooks && ce('button', { type:'button', className:'bl-search-entry', onClick:()=>{setBookLibrarySearch({seed:search.trim()});closeSearchPage();} },
+          unitUiIcon(UNIT_UI_ICONS.course,'w-5 h-5'), 'Kërko në libra'),
         ce('div', { className: 'header-search-results' }, search.trim() ? ce(React.Fragment, null,
           ce("div", { className: "mt-3 flex gap-2 overflow-x-auto no-scrollbar" },
             chips.filter(ch => ch.id === 'all' || ch.count > 0).map(ch => ce("button", {
@@ -38004,7 +38027,19 @@ Nënshkrimi: _____________________`;
     studentName,
     language: uiLanguage,
     onClose: () => setGroupMessagesOpen(false)
-  }), renderNotificationCenter(), renderStudentCard(), renderPremiumModal(), renderLibraryReader(), scheduleInsightsOpen && renderScheduleInsightsModal(), searchOpen && renderSearchPage(), globalMaterialResult && React.createElement(window.FakultetiCourseMaterials.SearchViewer, {
+  }), renderNotificationCenter(), renderStudentCard(), renderPremiumModal(), renderLibraryReader(), scheduleInsightsOpen && renderScheduleInsightsModal(), searchOpen && renderSearchPage(),
+  bookLibrarySearch && canSearchBooks && React.createElement(window.FakultetiCourseMaterials.BookLibrarySearch, {
+    key: learningAccount + ':' + materialSearchCourses.map(item=>item.id).sort().join('|'),
+    courseIds:materialSearchCourses.map(item=>item.id),
+    personalBooks:materialSearchCourses.flatMap(item=>{
+      const meta=courseBooks[item.id];
+      if(!meta?.pdfId)return [];
+      return [{id:'personal:'+meta.pdfId, pdfId:meta.pdfId, courseId:item.id, title:meta.name, sub:`Libri yt · ${item.title}`,
+        readData:async()=>{const record=await UnitPdfStore.getPdf(meta.pdfId);return record?.blob ? new Uint8Array(await record.blob.arrayBuffer()) : null;}}];
+    }),
+    seed:bookLibrarySearch.seed, visible:!globalMaterialResult&&!personalBookHit,
+    onClose:()=>setBookLibrarySearch(null), onOpen:openBookSearchResult, Portal:ModalPortal
+  }), globalMaterialResult && React.createElement(window.FakultetiCourseMaterials.SearchViewer, {
     key: globalMaterialResult.key, result: globalMaterialResult, onClose: () => setGlobalMaterialResult(null), storage: unitStorage, Portal: ModalPortal
   }), materialDraft && (() => {
     const selectedCourse = allCourses.find(c => c.id === materialDraft.courseId);

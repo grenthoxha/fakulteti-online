@@ -126,6 +126,109 @@
   }
   const PATHS = { book: 'M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z', file: 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6', photos: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 8h.01', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', back: 'M15 18l-6-6 6-6', next: 'M9 6l6 6-6 6', external: 'M14 3h7v7M21 3l-9 9M10 3H3v18h18v-7', close: 'M6 6l12 12M18 6L6 18', folder: 'M3 6h7l2 2h9v12H3z', fullscreen: 'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5', shrink: 'M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3' };
   const icon = name => h('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: PATHS[name] || PATHS.file }));
+  function libraryBooks(courseIds, personalBooks) {
+    const books = [...personalBooks], seen = new Set();
+    for (const courseId of new Set(courseIds)) {
+      const data = catalogues.get(courseId);
+      for (const file of data?.files || []) {
+        if (file.category !== 'literature' || file.preview?.type !== 'pdf' || seen.has(file.preview.path)) continue;
+        seen.add(file.preview.path);
+        books.push({ id:'library:'+file.id, courseId, title:labelOf(file), sub:source.courses[courseId]?.title, file });
+      }
+    }
+    return books.sort((a,b) => a.title.localeCompare(b.title, 'sq', { sensitivity:'base' }));
+  }
+  async function searchBookCollection(books, term, signal, onProgress, scan = global.FakultetiMaterialReader.searchLibraryBook) {
+    const active = new Map(), results = new Map();
+    let started = 0, done = 0, failed = 0, unreadable = 0;
+    const report = () => {
+      if (!signal.aborted) onProgress({ done, failed, unreadable, active:[...active.values()], groups:[...results.values()] });
+    };
+    const work = async () => {
+      while (!signal.aborted && started < books.length) {
+        const book = books[started++];
+        active.set(book.id, { id:book.id, title:book.title, page:0, pages:0 }); report();
+        let last;
+        try {
+          await scan(book, term, signal, (progress, pages) => {
+            if (signal.aborted) return;
+            last = progress;
+            active.set(book.id, { id:book.id, title:book.title, page:progress.done, pages });
+            if (progress.matches.length) results.set(book.id, { book, matches:progress.matches });
+            report();
+          });
+          if (!signal.aborted) {
+            if (last?.failed) failed++;
+            else if (last && !last.readable) unreadable++;
+          }
+        } catch { if (!signal.aborted) failed++; }
+        if (signal.aborted) return;
+        active.delete(book.id); done++; report();
+      }
+    };
+    await Promise.all(Array.from({ length:Math.min(2,books.length) }, work));
+  }
+  function BookLibrarySearch({ courseIds, personalBooks, seed = '', visible, onClose, onOpen, Portal }) {
+    const catalog = useSearch({ enabled:true, courseIds, query:'' });
+    const books = libraryBooks(courseIds, personalBooks);
+    const [query, setQuery] = React.useState(seed), [scope, setScope] = React.useState('all');
+    const [selected, setSelected] = React.useState([]), [filter, setFilter] = React.useState('');
+    const [run, setRun] = React.useState(null), [progress, setProgress] = React.useState(null), [limit, setLimit] = React.useState(30);
+    const target = scope === 'all' ? books : books.filter(book => selected.includes(book.id));
+    React.useEffect(() => {
+      if (!run) return;
+      const controller = new AbortController();
+      searchBookCollection(run.books, run.term, controller.signal, setProgress).catch(() => {});
+      return () => controller.abort();
+    }, [run]);
+    const resetRun = () => { setRun(null); setProgress(null); setLimit(30); };
+    const busy = !!run && (!progress || progress.done < run.books.length);
+    const pick = book => { resetRun(); setSelected(current => current.includes(book.id) ? current.filter(id => id !== book.id) : [...current,book.id]); };
+    const submit = event => {
+      event.preventDefault();
+      if (!query.trim() || !target.length || catalog.loading && scope === 'all') return;
+      setProgress(null); setLimit(30); setRun({ term:query.trim(), books:target });
+      event.currentTarget.querySelector('input')?.blur();
+    };
+    if (!visible) return null;
+    const groups = progress?.groups || [];
+    const matchCount = groups.reduce((total,group) => total + group.matches.length,0);
+    let remaining = limit;
+    const content = h('div', { className:'bl-search-backdrop', onClick:event=>{if(event.target===event.currentTarget)onClose();}, 'aria-label':'Kërko në libra' },
+      h('section', { className:'bl-search-sheet' },
+        h('header', null, h('h2',null,'Kërko në libra'), h('button',{type:'button',onClick:onClose,'aria-label':'Mbyll kërkimin në libra'},icon('close'))),
+        h('div',{className:'bl-search-body'},
+          h('form',{className:'bl-search-form',onSubmit:submit},
+            h('input',{type:'search',placeholder:'Fjalë ose shprehje','aria-label':'Fjalë ose shprehje në libra',value:query,onChange:event=>{setQuery(event.target.value);resetRun();}}),
+            h('button',{type:'submit',disabled:busy||!query.trim()||!target.length||catalog.loading&&scope==='all'},'Kërko')),
+          h('div',{className:'bl-search-scopes',role:'group','aria-label':'Librat ku do të kërkosh'},
+            [['all','Të gjithë librat'],['selected',`Librat e zgjedhur${selected.length ? ` (${selected.length})` : ''}`]].map(([id,label])=>
+              h('button',{key:id,type:'button','aria-pressed':id===scope,onClick:()=>{if(id!==scope){setScope(id);resetRun();}}},label))),
+          catalog.loading&&h('p',{className:'bl-search-status',role:'status'},'Po ngarkohen titujt e librave…'),
+          catalog.failed>0&&h('p',{className:'bl-search-status',role:'status'},'Disa lista librash nuk u ngarkuan. ',h('button',{type:'button',onClick:catalog.retry},'Riprovo')),
+          !books.length&&!catalog.loading&&h('p',{className:'bl-search-status'},'Nuk ka libra PDF në dispozicion.'),
+          scope==='selected'&&run&&h('div',{className:'bl-search-status'},h('button',{type:'button',onClick:resetRun},'Ndrysho librat')),
+          scope==='selected'&&!run&&h('div',{className:'bl-book-picker'},
+            h('input',{type:'search',placeholder:'Filtro sipas titullit','aria-label':'Filtro librat sipas titullit',value:filter,onChange:event=>setFilter(event.target.value)}),
+            h('div',{className:'bl-book-options'},books.filter(book=>fold([book.title,book.sub].join(' ')).includes(fold(filter.trim()))).map(book=>
+              h('label',{key:book.id},h('input',{type:'checkbox',checked:selected.includes(book.id),onChange:()=>pick(book)}),h('span',null,book.title,book.sub&&h('small',null,book.sub)))))),
+          run&&h('div',{className:'bl-search-status',role:'status'},
+            busy ? h(React.Fragment,null,`Duke kërkuar · ${progress?.done || 0} / ${run.books.length} libra`,h('button',{type:'button',onClick:()=>setRun(null)},'Ndalo'))
+              : matchCount ? `U gjet në ${matchCount} faqe të ${groups.length} librave.` : 'S’u gjet në tekstin e kërkueshëm.'),
+          busy&&progress?.active.map(book=>h('p',{key:book.id,className:'bl-search-status'},book.title,book.pages?` · ${book.page} / ${book.pages} faqe`:'')),
+          !busy&&progress&&(progress.failed>0||progress.unreadable>0)&&h('p',{className:'bl-search-status'},[
+            progress.failed ? `${progress.failed} libra me faqe që nuk u ngarkuan` : '',
+            progress.unreadable ? `${progress.unreadable} libra pa tekst të kërkueshëm` : ''
+          ].filter(Boolean).join(' · ')),
+          groups.map(({book,matches})=>{
+            const rows=matches.slice(0,remaining); remaining-=rows.length;
+            return rows.length ? h('section',{className:'bl-result-group',key:book.id},h('h3',null,book.title), rows.map(match=>
+              h('button',{type:'button',className:'br-search-result',key:match.page,onClick:()=>onOpen(book,match)},
+                h('span',{className:'br-search-page'},'Faqja '+match.page),h('span',{className:'br-search-excerpt'},match.before,h('mark',null,match.hit),match.after)))) : null;
+          }),
+          matchCount>limit&&h('button',{type:'button',className:'br-search-more',onClick:()=>setLimit(value=>value+30)},'Shiko më shumë'))));
+    return h(Portal, null, content);
+  }
   function Viewer({ selection, onClose, onVisit, Portal, storage }) {
     const [position, setPosition] = React.useState(selection.start || 0), [fullscreen, setFullscreen] = React.useState(false);
     const shell = React.useRef(null), nativeFullscreen = React.useRef(false);
@@ -166,7 +269,7 @@
         h('button', { type: 'button', className: 'cl-icon-button', onClick: toggleFullscreen, 'aria-pressed': fullscreen, 'aria-label': fullscreen ? 'Dil nga ekrani i plotë' : 'Ekran i plotë' }, icon(fullscreen ? 'shrink' : 'fullscreen'))),
       h('div', { className: 'cl-viewer-stage' },
         !online ? h('div', { className: 'cl-viewer-note', role: 'status' }, 'Për ta hapur materialin nevojitet internet.')
-          : h(global.FakultetiMaterialReader.Reader, { key: selection.id, file, files: gallery ? selection.files : undefined, start: selection.start || 0, onPosition: gallery ? setPosition : undefined, storage, book, title, onClose, onFullscreen: !book || document.fullscreenEnabled ? toggleFullscreen : undefined, fullscreen })));
+          : h(global.FakultetiMaterialReader.Reader, { key: selection.id, file, files: gallery ? selection.files : undefined, start: selection.start || 0, onPosition: gallery ? setPosition : undefined, storage, book, title, onClose, onFullscreen: !book || document.fullscreenEnabled ? toggleFullscreen : undefined, fullscreen, startMatch:selection.startMatch })));
     return Portal ? h(Portal, null, panel) : global.ReactDOM.createPortal(panel, document.body);
   }
   function RelatedMaterials({ courseId, chapter, storage, Portal, heading, onOpenAll }) {
@@ -220,5 +323,5 @@
             shown.length > limit && h('button', { type: 'button', className: 'cl-more', onClick: () => setLimit(value => value + 12) }, `Shiko më shumë (${shown.length - limit})`))),
       selection && h(Viewer, { key: selection.id, selection, onClose: () => setSelection(null), onVisit: visit, Portal, storage }));
   }
-  global.FakultetiCourseMaterials = { hasCourse, register, load, buildEntries, filterEntries, searchEntries, useSearch, SearchViewer, previewUrl, relatedEntries, RelatedMaterials, Section, Viewer, categories: CATEGORIES };
+  global.FakultetiCourseMaterials = { hasCourse, register, load, buildEntries, filterEntries, searchEntries, useSearch, SearchViewer, BookLibrarySearch, searchBookCollection, previewUrl, relatedEntries, RelatedMaterials, Section, Viewer, categories: CATEGORIES };
 })(window);
