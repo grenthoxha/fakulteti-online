@@ -105,6 +105,7 @@ ok(text(pilotView).includes('Plan provues · OpenStax')&&text(pilotView).include
 const chapterRows=model=>nodes(ChapterList({...pilotOutline.props,model})).filter(n=>n.type==='button');
 const initialRows=chapterRows(pilotModel);
 ok(initialRows.length===3&&text(initialRows[0]).includes('Fillo')&&initialRows[0].props['data-current'],'three chapter titles are immediately visible and the first available action stands out');
+ok(initialRows.every(row=>text(nodes(row).find(n=>n.props.className==='course-chapter-duration'))==='4 min'),'every chapter shows its own duration in the trailing column');
 initialRows[0].props.onClick();ok(courseTabs.at(-1)===0,'one click opens the existing lecture action');
 ok(initialRows.slice(1).every(row=>row.props.disabled&&!row.props.onClick&&text(row).includes('I mbyllur')),'locked titles stay visible without any action');
 const [firstPilot,secondPilot]=pilotModel.chapters;

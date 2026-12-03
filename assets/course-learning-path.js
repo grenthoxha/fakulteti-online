@@ -147,16 +147,18 @@
     return h('ol', { className: 'course-chapter-list', role: 'list' }, model.chapters.map(item => {
       const current = item.key === model.next?.key;
       const inProgress = item.readStatus === 'in-progress' || item.lessonStatus === 'in-progress';
-      const status = !item.available ? 'I mbyllur' : item.done ? 'Përfunduar' : inProgress ? 'Në vazhdim' : item.time;
+      const status = !item.available ? 'I mbyllur' : item.done ? 'Përfunduar' : inProgress ? 'Në vazhdim' : '';
       const label = [`Java ${item.week}`, status].filter(Boolean).join(' · ');
-      const icon = item.done ? 'check' : item.available ? 'book' : 'lock';
+      const icon = item.done ? 'check' : item.available ? 'play' : 'lock';
       const action = current ? (inProgress ? 'Vazhdo' : 'Fillo') : null;
       return h('li', { key: item.key },
         h('button', { type: 'button', className: 'course-chapter-row', 'data-current': current || undefined,
           disabled: !item.available, onClick: item.available ? () => onOpenLecture(item.index) : undefined },
           h('span', { className: 'course-chapter-marker' }, pathIcon(icon, 17)),
           h('span', { className: 'course-chapter-copy' }, h('strong', null, item.title), h('small', null, label)),
-          item.available && h('span', { className: 'course-chapter-action' }, action, pathIcon('next', 15))));
+          h('span', { className: 'course-chapter-end' },
+            item.time && h('span', { className: 'course-chapter-duration' }, item.time),
+            action && h('span', { className: 'course-chapter-action' }, action))));
     }));
   }
   function View({ model, onChapter, onContinue, onRead, onLesson, onOpenLecture, renderResources, book, onBook, onUpload, busy }) {
