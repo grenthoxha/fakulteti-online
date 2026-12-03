@@ -127,8 +127,6 @@
     if (!item?.available) return h('p', { className: 'learning-path-release', role: 'status' }, 'Kjo ligjëratë nuk është hapur ende.');
     const fraction = Number(readingFraction), position = item.done ? 100 : Number.isFinite(fraction) ? Math.round(Math.min(1, Math.max(0, fraction)) * 100) : 0;
     const label = status => status === 'done' ? 'Përfunduar' : status === 'in-progress' ? 'Në vazhdim' : 'Pa nisur';
-    const next = model.chapters[model.chapters.findIndex(chapter => chapter.key === item.key) + 1];
-    const notice = next ? next.available ? 'Kapitulli pasues është i hapur.' : next.lectureId !== item.lectureId ? `Përfundimi hap ligjëratën ${next.lecture}.` : 'Përfundimi hap kapitullin pasues.' : model.allDone ? 'I ke përfunduar kapitujt e lëndës.' : 'Ky është kapitulli i fundit i lëndës.';
     const readTitle = item.done ? 'Rilexo kapitullin' : item.readStatus === 'in-progress' || position > 0 ? 'Vazhdo leximin' : 'Fillo leximin';
     const row = (mode, title, subtitle, status, action) => h('button', { type: 'button', className: 'lms-lecture-activity', 'data-activity': mode, onClick: () => action(item.index) },
       h('span', { className: 'lms-lecture-activity-icon' }, pathIcon(mode === 'read' ? 'book' : 'play', 20)),
@@ -136,9 +134,8 @@
       status === 'done' ? pathIcon('check', 18) : pathIcon('next', 18));
     return h('article', { className: 'lms-lecture anim-fade-up', 'aria-label': item.title },
       h('header', { className: 'lms-lecture-heading' },
-        h('p', { className: 'lms-lecture-meta' }, h('span', null, `Java ${item.week} · Ligjërata ${item.lecture}`), item.time && h('span', null, item.time)),
         h('h1', { tabIndex: -1 }, item.title),
-        h('p', { className: 'lms-lecture-course' }, model.title)),
+        h('p', { className: 'lms-lecture-meta' }, h('span', null, `Java ${item.week} · Ligjërata ${item.lecture}`), item.time && h('span', null, item.time))),
       h('section', { className: 'lms-lecture-activities', 'aria-label': 'Aktivitetet e ligjëratës' },
         h('div', { className: 'lms-lecture-reading' },
           row('read', readTitle, item.done ? 'Përfunduar' : null, item.readStatus, onRead),
@@ -146,8 +143,7 @@
             h('span', { className: 'lms-lecture-reading-track', role: 'progressbar', 'aria-label': 'Pozicioni i leximit', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': position }, h('span', { style: { width: position + '%' } })),
             h('span', { 'aria-hidden': true }, `${position}%`))),
         row('lesson', 'Mësim hap pas hapi', label(item.lessonStatus), item.lessonStatus, onLesson)),
-      renderResources?.(item),
-      h('p', { className: 'lms-lecture-notice', role: 'status' }, pathIcon('info', 17), notice));
+      renderResources?.(item));
   }
   function ChapterList({ model, onOpenLecture }) {
     return h('ol', { className: 'course-chapter-list', role: 'list' }, model.chapters.map(item => {

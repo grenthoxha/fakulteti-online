@@ -81,7 +81,9 @@ ok(html.includes('recordCourseActivity(`${chapterKeyOf(activeCourseChapterIdx)}:
 // Chosen lecture-detail screen: real metadata, native actions and no invented content.
 const lectureActions=[],lectureProps={model:build(),index:0,readingFraction:.5,onRead:index=>lectureActions.push(['read',index]),onLesson:index=>lectureActions.push(['lesson',index]),renderResources:item=>h('resource-list',{chapter:item.key},'Material i verifikuar')};
 let lecture=api.Lecture(lectureProps),lectureNodes=nodes(lecture);
-ok(text(lecture).includes(course.chapters[0].title)&&text(lecture).includes('Java 1 · Ligjërata 1'),'lecture screen uses the selected chapter and real week metadata');
+const chapterHeading=lectureNodes.find(n=>n.type==='header');
+ok(chapterHeading.children[0].type==='h1'&&text(chapterHeading.children[0])===course.chapters[0].title&&text(chapterHeading.children[1]).includes('Java 1 · Ligjërata 1')&&text(chapterHeading.children[1]).includes('20 min'),'the chapter title comes before its week and reading duration');
+ok(!text(chapterHeading).includes(course.title)&&!lectureNodes.some(n=>n.props.className==='lms-lecture-notice'),'the chapter screen omits the repeated course name and next-lecture notice');
 ok(lectureNodes.filter(n=>n.props.className==='lms-lecture-activity').length===2,'lecture screen separates reading and guided activities');
 ok(lectureNodes.find(n=>n.props.className==='lms-lecture-reading-track').props['aria-valuenow']===50,'reading bar uses the supplied saved reading fraction');
 const readAction=lectureNodes.find(n=>n.props['data-activity']==='read'), lessonAction=lectureNodes.find(n=>n.props['data-activity']==='lesson');
