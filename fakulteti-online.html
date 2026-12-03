@@ -1722,7 +1722,7 @@
 
   </style>
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261202-1">
-  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-9">
+  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
   <link rel="stylesheet" href="./assets/course-interior.css?v=20261202-1">
 </head>
@@ -1756,7 +1756,7 @@
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
-  <script src="./assets/course-material-reader.js?v=20261203-9"></script>
+  <script src="./assets/course-material-reader.js?v=20261203-10"></script>
   <script src="./assets/course-materials.js?v=20261203-9"></script>
   <script src="./assets/course-learning-path.js?v=20261125-4"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
@@ -7007,10 +7007,12 @@ const UNIT_BOOK_CSS = `
 .ubk-text ::selection{background:rgba(79,91,213,.4)}
 .ubk-text .endOfContent{display:none}
 `;
-const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights, onRatio, renderScale = 1, onMargins }) => {
+const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights, onRatio, renderScale = 1, onMargins, findMatch }) => {
   const h = React.createElement;
   const canvasRef = useRef(null);
   const textRef = useRef(null);
+  const findLayer = useRef(null);
+  window.FakultetiMaterialReader.useFindHighlight(findLayer, findMatch);
   const marginsMeasured = useRef(false);
   const [base, setBase] = useState(null);
   useEffect(() => {
@@ -7085,6 +7087,7 @@ const UnitBookPage = ({ pdf, pageNum, boxW, boxH, zoom, highlights, onRatio, ren
   return h('div', { 'data-bpage': pageNum, style: { position: 'relative', width, height, background: '#fff', boxShadow: '0 2px 14px rgba(15,23,42,.22)', flexShrink: 0 } },
     h('canvas', { ref: canvasRef, style: { display: 'block', width, height } }),
     h('div', { ref: textRef, className: 'ubk-text' }),
+    h('div', { ref: findLayer, className: 'br-find-marks', 'aria-hidden': true }),
     h('div', { style: { position: 'absolute', inset: 0, pointerEvents: 'none', mixBlendMode: 'multiply' } },
       (highlights || []).filter(item => item.page === pageNum).map(item => item.rects.map((rect, i) => h('span', {
         key: `${item.id}-${i}`,
@@ -7098,7 +7101,7 @@ const unitBookPagination = (layout, width, numPages, target) => {
   const shown = !spread || anchor === 1 || anchor + 1 > numPages ? [anchor] : [anchor, anchor + 1];
   return { spread, anchor, shown };
 };
-const UnitBookScrollPage = ({ pdf, pageNum, width, zoom, highlights, rootRef, onVisible }) => {
+const UnitBookScrollPage = ({ pdf, pageNum, width, zoom, highlights, rootRef, onVisible, findMatch }) => {
   const hostRef = useRef(null);
   const visibleRef = useRef(onVisible);
   visibleRef.current = onVisible;
@@ -7120,7 +7123,7 @@ const UnitBookScrollPage = ({ pdf, pageNum, width, zoom, highlights, rootRef, on
     return () => { cancelled = true; };
   }, [near, pdf, pageNum]);
   return React.createElement('div', { ref: hostRef, 'data-scroll-page': pageNum, style: { width: width * zoom, minHeight: width * ratio * zoom, flexShrink: 0, scrollMarginTop: 12 } },
-    near ? React.createElement(UnitBookPage, { pdf, pageNum, boxW: width, boxH: width * ratio, zoom, highlights }) : null);
+    near ? React.createElement(UnitBookPage, { pdf, pageNum, boxW: width, boxH: width * ratio, zoom, highlights, findMatch }) : null);
 };
 const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNotice }) => {
   const h = React.createElement;
@@ -7146,6 +7149,9 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const changeLayout = value => { setLayout(value); setSel(null); try { unitStorage.setItem('u_book_layout', value); } catch {} };
   const continuous = layout === 'scroll';
   const [panel, setPanel] = useState(null);
+  const [finding, setFinding] = useState(false);
+  const [findMatch, setFindMatch] = useState(null);
+  const closeFind = () => { setFinding(false); setFindMatch(null); };
   const [sel, setSel] = useState(null);
   const [highlights, setHighlights] = useState(() => unitReadJson(UNIT_BOOK_HL)[courseId] || []);
   const [bookmarks, setBookmarks] = useState(() => unitReadJson(UNIT_BOOK_BM)[courseId] || []);
@@ -7250,7 +7256,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
     const onKey = event => {
       if (event.defaultPrevented) return;
       if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) && event.target.type !== 'range') return;
-      if (event.key === 'Escape') { if (panel) setPanel(null); else onClose(); }
+      if (event.key === 'Escape') { if (finding) closeFind(); else if (panel) setPanel(null); else onClose(); }
       else if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); next(); }
       else if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); prev(); }
     };
@@ -7329,8 +7335,8 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
     className: 'h-9 max-w-[132px] rounded-xl border border-default input-bg text-primary text-[12px] font-semibold px-2 cursor-pointer'
   }, h('option', { value: 'auto' }, 'Automatike'), h('option', { value: 'page' }, 'Një faqe'), h('option', { value: 'spread', disabled: vw < 768 }, 'Dy faqe'), h('option', { value: 'scroll' }, 'Rrjedhje'));
   const topBar = h(bookReading.BookChrome, {
-    title, subtitle: currentChapter?.title, visible: controls, page: anchor, total: numPages,
-    onClose, ready: status === 'ready', onReveal: () => setControls(true),
+    title, subtitle: currentChapter?.title, visible: controls && !finding, page: anchor, total: numPages,
+    onClose, onSearch: () => setFinding(true), ready: status === 'ready', onReveal: !controls ? () => setControls(true) : undefined,
     onTools: () => { setControls(true); setPanel({ kind: 'tools' }); }
   });
   const bottomBar = null;
@@ -7362,7 +7368,6 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
     if (panel.kind === 'tools') return h(bookReading.BookPanel, { title: 'Leximi', onClose: closePanel },
       h(bookReading.BookTools, { page: anchor, total: numPages, ready: status === 'ready', marked: isMarked,
         onJump: goAndClose, onMark: () => { toggleBookmark(); closePanel(); },
-        onSearch: () => setPanel({ kind: 'search' }),
         onContents: () => setPanel({ kind: 'toc', tab: 'toc' }), onAppearance: () => setPanel({ kind: 'appearance' }) }));
     if (panel.kind === 'appearance') return h(bookReading.BookPanel, { title: 'Pamja e leximit', onClose: closePanel },
       h(bookReading.BookAppearance, { preferences: readingPreferences, onChange: changeReadingPreferences }),
@@ -7370,10 +7375,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
       h('button', { type: 'button', className: 'br-outline-row', onClick: () => { setZoom(1); setPanel(null); } }, 'Përshtat faqen'),
       h('h3', null, 'Mjetet e mësimit'),
       modes.filter(mode => mode.id !== 'read').map(mode => h('button', { key: mode.id, type: 'button', className: 'br-outline-row', onClick: () => onMode(mode.id) }, mode.label)));
-    if (panel.kind === 'search') {
-      return h(bookReading.BookPanel, { title: 'Kërko në libër', onClose: closePanel },
-        h(bookReading.BookSearch, { pdf: pdfDoc, onPage: goAndClose }));
-    } else {
+    {
       const tab = panel.tab || 'toc';
       const tabBtn = (id, label) => h('button', { key: id, type: 'button', onClick: () => setPanel({ kind: 'toc', tab: id }), className: `flex-1 h-9 rounded-full text-[13px] font-semibold cursor-pointer ${tab === id ? 'bg-white dark:bg-slate-700 shadow-sm text-primary' : 'text-tertiary'}` }, label);
       let body = null;
@@ -7398,8 +7400,7 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
         h('div', { className: 'flex gap-1 p-1 rounded-full bg-black/[0.05] dark:bg-white/10 mb-3' }, tabBtn('toc', 'Përmbajtja'), tabBtn('hl', `Theksimet${highlights.length ? ` · ${highlights.length}` : ''}`), tabBtn('bm', 'Faqeshënuesit')),
         body);
     }
-    return h(bookReading.BookPanel, { title: 'Përmbajtja e librit', onClose: closePanel },
-      h('button', { type: 'button', className: 'br-outline-row', onClick: () => setPanel({ kind: 'search' }) }, 'Kërko në libër'), content);
+    return h(bookReading.BookPanel, { title: 'Përmbajtja e librit', onClose: closePanel }, content);
 
   };
 
@@ -7410,14 +7411,15 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
     h('button', { type: 'button', onClick: onClose, className: 'h-11 px-6 rounded-xl bg-brand-600 text-white text-sm font-semibold cursor-pointer' }, 'Kthehu te lënda'));
   else if (continuous && stage.w <= 24) stageContent = h('div', { className: 'm-auto text-[14px] text-tertiary' }, 'Duke hapur librin…');
   else if (continuous) stageContent = h('div', { className: 'flex flex-col items-center gap-3 mx-auto', style: { padding: 12, minWidth: '100%' } },
-    Array.from({ length: numPages }, (_, i) => h(UnitBookScrollPage, { key: i + 1, pdf: pdfDoc, pageNum: i + 1, width: Math.max(1, Math.min(stage.w - 24, 900)), zoom, highlights, rootRef: stageRef, onVisible: num => setPage(num) })));
+    Array.from({ length: numPages }, (_, i) => h(UnitBookScrollPage, { key: i + 1, pdf: pdfDoc, pageNum: i + 1, width: Math.max(1, Math.min(stage.w - 24, 900)), zoom, highlights, rootRef: stageRef, onVisible: num => setPage(num), findMatch: findMatch?.page === i + 1 ? findMatch : null })));
   else if (!spread) stageContent = h(bookReading.BookPages, { count: numPages, start: page, zoom, onZoom: setZoom, onPage: setPage,
-    renderPage: (number, width, onRatio, renderScale, onMargins) => h(UnitBookPage, { key: number, pdf: pdfDoc, pageNum: number, boxW: width, boxH: width * 20, zoom: 1, highlights, onRatio, renderScale, onMargins }) });
+    renderPage: (number, width, onRatio, renderScale, onMargins, active) => h(UnitBookPage, { key: number, pdf: pdfDoc, pageNum: number, boxW: width, boxH: width * 20, zoom: 1, highlights, onRatio, renderScale, onMargins, findMatch: active && findMatch?.page === number ? findMatch : null }) });
   else stageContent = h('div', { className: 'm-auto flex items-center justify-center', style: { gap: 2, padding: spread ? '20px 36px' : '12px' } },
-    shown.map(num => h(UnitBookPage, { key: num, pdf: pdfDoc, pageNum: num, boxW, boxH, zoom, highlights })));
+    shown.map(num => h(UnitBookPage, { key: num, pdf: pdfDoc, pageNum: num, boxW, boxH, zoom, highlights, findMatch: findMatch?.page === num ? findMatch : null })));
 
-  return ReactDOM.createPortal(h('div', { ref: readerShellRef, className: 'br-reader ubk-reader-shell fixed inset-0 z-[70] flex flex-col', 'data-book-reader': true, 'data-theme': readingPreferences.theme, role: 'dialog', 'aria-label': `Libri: ${title}` },
+  return ReactDOM.createPortal(h('div', { ref: readerShellRef, className: 'br-reader ubk-reader-shell fixed inset-0 z-[70] flex flex-col', 'data-book-reader': true, 'data-find-visible': finding && controls || undefined, 'data-theme': readingPreferences.theme, role: 'dialog', 'aria-label': `Libri: ${title}` },
     topBar,
+    finding && pdfDoc && h(bookReading.BookFindBar, { pdf: pdfDoc, visible: controls, onClose: closeFind, onPick: match => { setFindMatch(match); if (match) goTo(match.page); } }),
     h('div', { className: 'br-personal-stage relative flex-1 min-h-0' },
       h('div', { ref: stageRef, 'data-book-layout': layout, 'data-book-paged': !continuous && !spread, tabIndex: 0, className: 'absolute inset-0 overflow-auto flex', style: { touchAction: !continuous && !spread ? 'pan-x pan-y' : zoom > 1 ? 'auto' : 'pan-y', overscrollBehavior: 'contain' } }, stageContent),
       spread && status === 'ready' && shown[0] > 1 ? h('button', { type: 'button', onClick: prev, 'aria-label': 'Faqja e mëparshme', className: 'absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 dark:bg-slate-700/90 shadow-lg flex items-center justify-center text-primary cursor-pointer' }, icon(ic.left, 'w-5 h-5')) : null,

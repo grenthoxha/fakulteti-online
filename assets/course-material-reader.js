@@ -144,7 +144,13 @@
     const mouseMove = event => { if (event.pointerType === 'mouse' && pan?.pointer === event.pointerId) movePan(event, point(event)); };
     const mouseUp = event => { if (event.pointerType !== 'mouse' || pan?.pointer !== event.pointerId) return; const ended = pan; pan = null; node.releasePointerCapture?.(event.pointerId); if (ended.moved) inertia(ended.velocity); else finish(); };
     const key = event => { if (event.target !== node) return; if (['ArrowUp','ArrowDown'].includes(event.key) || scale > 1.01 && ['ArrowLeft','ArrowRight','PageUp','PageDown'].includes(event.key)) { stop(event); cancelMotion(); position(scale,x+(event.key==='ArrowLeft'?40:event.key==='ArrowRight'?-40:0),y+(event.key==='ArrowUp'?40:event.key==='ArrowDown'?-40:event.key==='PageUp'?node.clientHeight*.8:event.key==='PageDown'?-node.clientHeight*.8:0)); return; } if (!['+', '=', '-', '0'].includes(event.key)) return; stop(event); zoomAt(event.key === '0' ? 1 : scale * (event.key === '-' ? 1 / 1.2 : 1.2)); };
-    const listeners = { touchstart: touchStart, touchmove: touchMove, touchend: touchEnd, touchcancel: cancel, pointerdown: mouseDown, pointermove: mouseMove, pointerup: mouseUp, pointercancel: event => { if (event.pointerType === 'mouse') cancel(); }, dblclick: event => { stop(event); zoomAt(scale > 1.01 ? 1 : 2.3, point(event)); }, wheel, keydown: key };
+    const reveal = event => {
+      const view = node.getBoundingClientRect(), hit = event.detail;
+      const shiftX = hit.left < view.left || hit.right > view.right ? (view.left + view.right - hit.left - hit.right) / 2 : 0;
+      const shiftY = hit.top < view.top || hit.bottom > view.bottom ? (view.top + view.bottom - hit.top - hit.bottom) / 2 : 0;
+      if (shiftX || shiftY) position(scale, x + shiftX, y + shiftY);
+    };
+    const listeners = { touchstart: touchStart, touchmove: touchMove, touchend: touchEnd, touchcancel: cancel, pointerdown: mouseDown, pointermove: mouseMove, pointerup: mouseUp, pointercancel: event => { if (event.pointerType === 'mouse') cancel(); }, dblclick: event => { stop(event); zoomAt(scale > 1.01 ? 1 : 2.3, point(event)); }, wheel, keydown: key, 'book-find-reveal': reveal };
     Object.entries(listeners).forEach(([name, fn]) => node.addEventListener(name, fn, { passive: false }));
     const resize = () => { position(scale, x, y); };
     const observer = global.ResizeObserver ? new global.ResizeObserver(resize) : null; observer?.observe(node); observer?.observe(content); ({ x, y } = bounds(scale, x, y)); draw(); lock(false);
@@ -339,16 +345,18 @@
         const active = number === page, aspect = ratios[number] || ratio, scale = active ? zoom : 1;
         const fit = bookPageFit(size, aspect, margins[number], textMode);
         const sheetStyle = { width: fit.width, height: fit.height, '--br-rest-x': `${Math.max(0, (size.w - fit.width) / 2)}px`, '--br-rest-y': `${textMode ? 0 : Math.max(0, (size.h - fit.height) / 2)}px` };
-        const surface = active || warm ? renderPage(number, fit.sourceWidth, changeRatio, scale, changeMargins) : h('span', { className: 'cm-page-placeholder' }, number);
+        const surface = active || warm ? renderPage(number, fit.sourceWidth, changeRatio, scale, changeMargins, active) : h('span', { className: 'cm-page-placeholder' }, number);
         return h('div', { key: number, className: 'br-page-slot', 'data-book-page': number, 'aria-hidden': !active, inert: active ? undefined : true },
           h('div', { ref: active ? viewport : undefined, className: 'br-page-viewport', tabIndex: active ? 0 : -1, 'aria-label': 'Faqja ' + number },
             h('div', { ref: active ? paper : undefined, className: 'br-page-paper' + (textMode ? ' is-text' : ''), style: sheetStyle },
               textMode ? surface : h('div', { className: 'br-page-surface', style: { width: fit.sourceWidth, left: -fit.left * fit.sourceWidth } }, surface))));
       }));
   }
-  function PdfPage({ pdf, number, width, rotation, textMode, onRatio, renderScale = 1, onMargins }) {
+  function PdfPage({ pdf, number, width, rotation, textMode, onRatio, renderScale = 1, onMargins, findMatch }) {
     const paper = React.useRef(null), canvas = React.useRef(null), layer = React.useRef(null), painted = React.useRef(false), [busy, setBusy] = React.useState(true), [error, setError] = React.useState(false), [text, setText] = React.useState(''), [retry, setRetry] = React.useState(0);
     const marginsMeasured = React.useRef(false);
+    const findLayer = React.useRef(null);
+    useFindHighlight(findLayer, findMatch);
     React.useEffect(() => {
       let active = true, rendering, textLayer, textTimer, buffer;
       setBusy(true); setError(false);
@@ -384,7 +392,8 @@
       busy && !painted.current && h('div', { className: 'cm-reader-status', role: 'status' }, 'Duke hapur faqen…'),
       error ? h('div', { className: 'cm-reader-error', role: 'alert' }, 'Faqja nuk u shfaq.', button('Provo përsëri', 'Provo përsëri', { onClick: () => setRetry(value => value + 1) }))
         : textMode ? h('article', { className: 'cm-reading-text' }, text || (!busy && 'Kjo faqe është fotografi e skanuar. Përdor pamjen e faqes për ta lexuar.'))
-          : h(React.Fragment, null, h('canvas', { ref: canvas, draggable: false, 'aria-label': 'Faqja ' + number }), h('div', { ref: layer, className: 'cm-text-layer textLayer' })));
+          : h(React.Fragment, null, h('canvas', { ref: canvas, draggable: false, 'aria-label': 'Faqja ' + number }), h('div', { ref: layer, className: 'cm-text-layer textLayer' })),
+      h('div', { ref: findLayer, className: 'br-find-marks', 'aria-hidden': true }));
   }
   const BOOK_PREFS='u_book_reading_preferences_v1',BOOK_MARKS='u_material_bookmarks_v1';
   const accountId=()=>global.FakultetiLocalAccounts?.current()?.id||null;
@@ -398,7 +407,7 @@
   function bindReadingTap(node,onTap){
     let start=null,timer=null,suppress=0,lastTap=0;const fingers=new Set();
     const clear=()=>{clearTimeout(timer);timer=null;};
-    const down=event=>{clear();if(event.target?.closest?.('button,input,textarea,select,a,.br-panel')){start=null;return;}fingers.add(event.pointerId);if(fingers.size>1||event.isPrimary===false){suppress=Date.now()+500;start=null;return;}start={x:event.clientX,y:event.clientY,at:Date.now()};};
+    const down=event=>{clear();if(event.target?.closest?.('button,input,textarea,select,a,.br-panel,.br-find-bar')){start=null;return;}fingers.add(event.pointerId);if(fingers.size>1||event.isPrimary===false){suppress=Date.now()+500;start=null;return;}start={x:event.clientX,y:event.clientY,at:Date.now()};};
     const move=event=>{if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>8)start=null;};
     const up=event=>{fingers.delete(event.pointerId);const touch=start;start=null;if(!touch||fingers.size||Date.now()<suppress||Date.now()-touch.at>350||Math.hypot(event.clientX-touch.x,event.clientY-touch.y)>8)return;if(global.getSelection?.()?.isCollapsed===false)return;if(lastTap&&Date.now()-lastTap<340){lastTap=0;clear();return;}lastTap=Date.now();timer=setTimeout(()=>{timer=null;lastTap=0;onTap();},340);};
     const cancel=()=>{clear();start=null;fingers.clear();};
@@ -412,19 +421,18 @@
     try { Promise.resolve(node.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}); } catch {}
   }
   function useReaderNavigation(open,onClose){React.useEffect(()=>{if(!open||!global.history?.pushState)return;const marker='reader-'+Date.now()+'-'+(++readerNavigation);global.history.pushState({...global.history.state,fakultetiReader:marker},'',global.location.href);const back=()=>{if(global.history.state?.fakultetiReader!==marker)onClose();};global.addEventListener('popstate',back);return()=>{global.removeEventListener('popstate',back);if(global.history.state?.fakultetiReader===marker)global.history.back();};},[open]);}
-  function BookChrome({title,subtitle,visible,page,total,onClose,onTools,onReveal,ready=!!total}){
+  function BookChrome({title,subtitle,visible,page,total,onClose,onTools,onSearch,onReveal,ready=!!total}){
     const label=String(title||'Libri').replace(/\.(pdf|epub)$/i,'').replace(/[ _-]+\d{9,}\b/g,'').trim();
     return h(React.Fragment,null,
-      h('header',{className:'br-chrome br-top',hidden:!visible},button('Mbyll librin',bookIcon('back'),{onClick:onClose}),h('div',{className:'br-title'},h('strong',null,label),subtitle&&h('small',null,subtitle)),button('Mjetet e leximit',bookIcon('more'),{'aria-haspopup':'dialog',onClick:onTools})),
+      h('header',{className:'br-chrome br-top',hidden:!visible},button('Mbyll librin',bookIcon('back'),{onClick:onClose}),h('div',{className:'br-title'},h('strong',null,label),subtitle&&h('small',null,subtitle)),onSearch&&button('Kërko në libër',searchIcon(),{onClick:onSearch,disabled:!ready}),button('Mjetet e leximit',bookIcon('more'),{'aria-haspopup':'dialog',onClick:onTools})),
       button('Shko te faqja',page+' / '+(total||'…'),{className:'br-page-badge',hidden:!visible,disabled:!ready,'aria-haspopup':'dialog',onClick:onTools}),
       !visible&&onReveal&&button('Shfaq kontrollet e leximit','Shfaq kontrollet',{className:'sr-only br-reveal',onClick:onReveal}));
   }
-  function BookTools({page,total,ready=!!total,marked,onMark,onJump,onSearch,onContents,onAppearance,onFullscreen,fullscreen}){
+  function BookTools({page,total,ready=!!total,marked,onMark,onJump,onContents,onAppearance,onFullscreen,fullscreen}){
     const row=(name,icon,action,props={})=>button(name,h(React.Fragment,null,h('span',{className:'br-tool-icon'},icon),h('span',null,name)),{className:'br-tool-row',onClick:action,...props});
     return h(React.Fragment,null,
         h('form',{className:'br-jump',onSubmit:event=>{event.preventDefault();if(ready)onJump(event.currentTarget.elements.page.value);}},
           h('label',null,h('span',null,'Shko te faqja'),h('span',{className:'br-jump-input'},h('input',{key:page,name:'page',type:'number',inputMode:'numeric',min:1,max:total||1,defaultValue:page,required:true,disabled:!ready,'aria-label':'Numri i faqes'}),h('span',null,'/ '+(total||'…')))),h('button',{type:'submit',disabled:!ready},'Shko')),
-        onSearch&&row('Kërko në libër',searchIcon(),onSearch,{disabled:!ready}),
         onContents&&row('Përmbajtja dhe faqet e ruajtura',bookIcon('contents'),onContents),
         onMark&&row(marked?'Hiq faqeshënuesin':'Ruaj faqen',bookIcon('mark'),onMark,{'aria-pressed':!!marked}),
         onAppearance&&row('Pamja e leximit','Aa',onAppearance),
@@ -450,18 +458,25 @@
     return cache.get(number);
   }
   const searchText = value => value.replace(/İ/g, 'I').toLowerCase().replace(/ë/g, 'e').replace(/ç/g, 'c');
-  function bookSearchMatch(text, needle, page) {
-    const start = searchText(text).indexOf(needle);
-    if (start < 0) return null;
-    const end = start + needle.length;
-    return {
-      page,
-      before: (start > 38 ? '…' : '') + text.slice(Math.max(0, start - 38), start),
-      hit: text.slice(start, end),
-      after: text.slice(end, end + 62) + (end + 62 < text.length ? '…' : '')
-    };
+  function bookSearchMatches(text, needle, page, all) {
+    const folded = searchText(text), results = [];
+    let offset = 0, occurrence = 0;
+    while (offset < folded.length) {
+      const start = folded.indexOf(needle, offset);
+      if (start < 0) break;
+      const end = start + needle.length;
+      results.push(all ? { page, needle, occurrence: occurrence++ } : {
+        page,
+        before: (start > 38 ? '…' : '') + text.slice(Math.max(0, start - 38), start),
+        hit: text.slice(start, end),
+        after: text.slice(end, end + 62) + (end + 62 < text.length ? '…' : '')
+      });
+      if (!all) break;
+      offset = end;
+    }
+    return results;
   }
-  async function searchBook(pdf, query, signal, onProgress) {
+  async function searchBook(pdf, query, signal, onProgress, all = false) {
     const needle = searchText(query.trim().normalize('NFC').replace(/\s+/g, ' '));
     const matches = [];
     let readable = 0, failed = 0;
@@ -473,8 +488,7 @@
       texts.forEach((result, index) => {
         if (result.status === 'rejected') { failed++; return; }
         if (result.value) readable++;
-        const match = bookSearchMatch(result.value, needle, first + index);
-        if (match) matches.push(match);
+        for (const match of bookSearchMatches(result.value, needle, first + index, all)) matches.push(match);
       });
       // Yield periodically, even when all page text is already in memory.
       if (last === pdf.numPages || first === 1 || last % 16 === 0) {
@@ -483,6 +497,113 @@
         if (signal.aborted) return;
       }
     }
+  }
+  // Map the searchable string back to its PDF text nodes, including matches
+  // across spans and words printed with a hyphen at the end of a line.
+  function findTextRanges(target, match) {
+    const walker = document.createTreeWalker(target, 5);
+    const portions = [];
+    let raw = '';
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeName === 'BR') raw += '\n';
+      if (node.nodeType !== 3 || !node.data) continue;
+      portions.push({ node, from: raw.length, to: raw.length + node.data.length });
+      raw += node.data + ' ';
+    }
+    let text = '';
+    const offsets = [];
+    for (const token of raw.matchAll(/(\p{L})-\s*\n\s*(?=\p{L})|[^\s\u00ad]\p{M}*|\s+/gu)) {
+      const whitespace = /^\s/.test(token[0]);
+      if (whitespace && (!text || text.endsWith(' '))) continue;
+      const value = token[1] || (whitespace ? ' ' : token[0].normalize('NFC'));
+      const end = token.index + (token[1] || token[0]).length;
+      text += value;
+      for (let i = 0; i < value.length; i++) offsets.push([token.index, end]);
+    }
+    const folded = searchText(text);
+    let index = -match.needle.length;
+    for (let occurrence = 0; occurrence <= match.occurrence; occurrence++) {
+      index = folded.indexOf(match.needle,index + match.needle.length);
+      if (index === -1) return [];
+    }
+    const from = offsets[index][0], to = offsets[index + match.needle.length - 1][1];
+    return portions.filter(part => part.from < to && part.to > from).map(part => {
+      const range = document.createRange();
+      range.setStart(part.node, Math.max(0, from - part.from));
+      range.setEnd(part.node, Math.min(to, part.to) - part.from);
+      return range;
+    });
+  }
+  function useFindHighlight(layerRef, match) {
+    React.useLayoutEffect(() => {
+      const layer = layerRef.current, paper = layer?.parentElement;
+      if (!match || !paper || !document.createTreeWalker) return;
+      let pending = null, revealed = false;
+      const draw = () => {
+        pending = null;
+        const target = paper.querySelector('.cm-text-layer,.ubk-text,.cm-reading-text');
+        if (!target) return;
+        const bounds = layer.getBoundingClientRect();
+        const scaleX = bounds.width / layer.offsetWidth || 1, scaleY = bounds.height / layer.offsetHeight || 1;
+        const boxes = findTextRanges(target, match).flatMap(range => [...range.getClientRects()]).filter(box => box.width > 0 && box.height > 0);
+        layer.replaceChildren(...boxes.map(box => {
+          const mark = document.createElement('i');
+          mark.style.left = `${(box.left - bounds.left) / scaleX}px`;
+          mark.style.top = `${(box.top - bounds.top) / scaleY}px`;
+          mark.style.width = `${box.width / scaleX}px`;
+          mark.style.height = `${box.height / scaleY}px`;
+          return mark;
+        }));
+        if (!revealed && boxes.length && global.CustomEvent) {
+          revealed = true;
+          layer.dispatchEvent(new global.CustomEvent('book-find-reveal', { bubbles:true, detail:boxes[0] }));
+        }
+      };
+      const schedule = () => { if (pending === null) pending = frame(draw); };
+      const observer = global.MutationObserver ? new global.MutationObserver(changes => {
+        if (changes.some(change => !layer.contains(change.target))) schedule();
+      }) : null;
+      observer?.observe(paper, { childList: true, characterData: true, subtree: true });
+      const resize = global.ResizeObserver ? new global.ResizeObserver(schedule) : null;
+      resize?.observe(paper);
+      schedule();
+      return () => { observer?.disconnect(); resize?.disconnect(); if (pending !== null) global.cancelAnimationFrame(pending); layer.replaceChildren(); };
+    }, [match]);
+  }
+  function BookFindBar({ pdf, visible, onPick, onClose }) {
+    const [query, setQuery] = React.useState(''), [progress, setProgress] = React.useState(null), [index, setIndex] = React.useState(0);
+    const pick = React.useRef(onPick); pick.current = onPick;
+    useReaderNavigation(true, onClose);
+    React.useEffect(() => {
+      if (!pdf || !query.trim()) return;
+      const controller = new AbortController();
+      const timer = setTimeout(() => searchBook(pdf, query, controller.signal, value => setProgress({ ...value, query }), true), 220);
+      return () => { clearTimeout(timer); controller.abort(); };
+    }, [pdf, query]);
+    const current = progress?.query === query ? progress : null;
+    const results = current?.matches || [];
+    const done = !!current && current.done === pdf.numPages;
+    const selected = results[index];
+    React.useEffect(() => { pick.current(selected || null); }, [selected]);
+    const step = direction => {
+      if (results.length < 2) return;
+      setIndex(value => done ? (value + direction + results.length) % results.length : Math.max(0, Math.min(results.length - 1, value + direction)));
+    };
+    const status = selected ? `${index + 1} / ${results.length}${done ? '' : '+'}` : query.trim() ? (done ? '0' : '…') : '';
+    const empty = done && !results.length ? (current.readable ? 'S’u gjet asnjë përputhje.' : current.failed ? 'Teksti nuk u ngarkua.' : 'Ky libër nuk ka tekst të kërkueshëm.') : '';
+    return h('div', { className:'br-find-bar', hidden:!visible, role:'search', 'aria-label':'Kërko në libër' },
+      h('div', { className:'br-find-controls' },
+        h('input', { type:'search', 'aria-label':'Fjalë ose shprehje', placeholder:'Kërko në libër', autoFocus:true, value:query, enterKeyHint:'next',
+          onChange:event=>{setQuery(event.target.value);setProgress(null);setIndex(0);},
+          onKeyDown:event=>{
+            if (event.key === 'Escape') { event.stopPropagation(); onClose(); }
+            if (event.key === 'Enter') { event.preventDefault(); if (selected) step(event.shiftKey ? -1 : 1); event.target.blur(); }
+          }}),
+        h('span', { className:'br-find-count', role:'status', 'aria-label':selected ? `Përputhja ${index + 1} nga ${results.length}` : undefined }, status),
+        button('Përputhja e mëparshme', '‹', { disabled:results.length<2 || !done && index===0, onClick:()=>step(-1) }),
+        button('Përputhja tjetër', '›', { disabled:results.length<2 || !done && index===results.length-1, onClick:()=>step(1) }),
+        button('Mbyll kërkimin', bookIcon('close'), {onClick:onClose})),
+      empty && h('p', { className:'br-find-empty', role:'status' }, empty));
   }
   function BookSearch({pdf,onPage}) {
     const [query,setQuery] = React.useState('');
@@ -530,6 +651,7 @@
     const [loaded, setLoaded] = React.useState(null), [page, setPage] = React.useState(() => readPosition(storage, file.id)), [jump, setJump] = React.useState(() => ({ page, token: 0 }));
     const [preferences,setPreferences]=React.useState(()=>bookPreferences(storage)),[controls,setControls]=React.useState(!book),[panel,setPanel]=React.useState(null),[marks,setMarks]=React.useState(()=>bookMarks(storage,file.id)),[outline,setOutline]=React.useState(null),[outlineError,setOutlineError]=React.useState(false),[notice,setNotice]=React.useState(''),readerRef=React.useRef(null),owner=React.useRef(accountId());
     const [zoom, setZoom] = React.useState(1), [rotation, setRotation] = React.useState(0), [textMode, setTextMode] = React.useState(book&&preferences.text), [error, setError] = React.useState(false), [retry, setRetry] = React.useState(0), [loadStage, setLoadStage] = React.useState('Duke përgatitur lexuesin…');
+    const [finding, setFinding] = React.useState(false), [findMatch, setFindMatch] = React.useState(null);
     React.useEffect(()=>{if(book&&readerRef.current)return bindReadingTap(readerRef.current,()=>setControls(value=>!value));},[book]);
     React.useEffect(()=>{if(panel!=='contents'||!loaded||outline!==null)return;let active=true;setOutlineError(false);readOutline(loaded.pdf).then(value=>{if(active)setOutline(value);}).catch(()=>{if(active)setOutlineError(true);});return()=>{active=false;};},[panel,loaded,outline]);
     const appearance=value=>{setPreferences(value);setTextMode(value.text);setNotice(saveBookPreferences(storage,value,owner.current)?'':'Cilësimet nuk u ruajtën në këtë pajisje.');};
@@ -556,8 +678,10 @@
     const go = value => { if (loaded) setJump(previous => ({ page: Math.min(loaded.pdf.numPages, Math.max(1, Math.round(Number(value) || 1))), token: previous.token + 1 })); };
     const openSearch = () => setPanel('search');
     const goToResult = number => { go(number); setPanel(null); };
-    return h('div', { className: 'cm-reader' + (book ? ' br-reader' : ' cm-reader--searchable'), ref:readerRef, 'data-book-reader':book||undefined, 'data-theme':book?preferences.theme:undefined, style:book?{'--br-font':preferences.font+'px'}:undefined, onKeyDown:event=>{if(book&&event.key==='Escape'&&!panel){event.stopPropagation();onClose?.();}} },
-      book ? h(BookChrome,{title,visible:controls,page,total:loaded?.pdf.numPages||file.preview.pages||0,onClose,onTools:()=>{setControls(true);setPanel('tools');},ready:!!loaded,onReveal:()=>setControls(true)}) : h('div', { className: 'cm-reader-tools', role: 'toolbar', 'aria-label': 'Leximi i dokumentit' },
+    const closeFind = () => { setFinding(false); setFindMatch(null); };
+    const pickFind = match => { setFindMatch(match); if (match) { setZoom(1); go(match.page); } };
+    return h('div', { className: 'cm-reader' + (book ? ' br-reader' : ' cm-reader--searchable'), ref:readerRef, 'data-book-reader':book||undefined, 'data-find-visible':finding&&controls||undefined, 'data-theme':book?preferences.theme:undefined, style:book?{'--br-font':preferences.font+'px'}:undefined, onKeyDown:event=>{if(book&&event.key==='Escape'&&!panel){event.stopPropagation();if(finding)closeFind();else onClose?.();}} },
+      book ? h(BookChrome,{title,visible:controls&&!finding,page,total:loaded?.pdf.numPages||file.preview.pages||0,onClose,onSearch:()=>setFinding(true),onTools:()=>{setControls(true);setPanel('tools');},ready:!!loaded,onReveal:!controls?()=>setControls(true):undefined}) : h('div', { className: 'cm-reader-tools', role: 'toolbar', 'aria-label': 'Leximi i dokumentit' },
         h('label', { className: 'cm-page-number' }, h('span', { className: 'sr-only' }, 'Shko te faqja'), h('input', { key: page, type: 'number', inputMode: 'numeric', min: 1, max: loaded?.pdf.numPages || 1, defaultValue: page, onBlur: event => go(event.target.value), onKeyDown: event => { if (event.key === 'Enter') { go(event.target.value); event.target.blur(); } }, disabled: !loaded }), h('span', null, '/ ' + (loaded?.pdf.numPages || file.preview.pages || '…'))),
         h('span', { className: 'cm-tool-spacer' }),
         button('Kërko në dokument', searchIcon(), { disabled: !loaded, onClick: openSearch }),
@@ -565,11 +689,12 @@
         button('Lexo tekstin', 'Aa', { 'aria-pressed': textMode, disabled: !loaded, onClick: () => setTextMode(value => !value) })),
       error ? h('div', { className: 'cm-reader-error', role: 'alert' }, 'Materiali nuk u hap. Kontrollo lidhjen.', button('Provo përsëri', 'Provo përsëri', { onClick: () => setRetry(value => value + 1) }))
         : !loaded ? h('div', { className: 'cm-reader-status cm-opening-status', role: 'status' }, loadStage)
-          : h(book ? BookPages : ContinuousPages, { key: file.id + ':' + retry, count: loaded.pdf.numPages, start: jump.page, jumpToken: jump.token, ratio: loaded.ratio, rotation, textMode, reflowKey:book?preferences.font:0, zoom, onZoom: setZoom, onPage: visible, renderPage: (number, width, onRatio, renderScale = 1, onMargins) => h(PdfPage, { key: number, pdf: loaded.pdf, number, width, rotation, textMode, onRatio, renderScale, onMargins }) }),
+          : h(book ? BookPages : ContinuousPages, { key: file.id + ':' + retry, count: loaded.pdf.numPages, start: jump.page, jumpToken: jump.token, ratio: loaded.ratio, rotation, textMode, reflowKey:book?preferences.font:0, zoom, onZoom: setZoom, onPage: visible, renderPage: (number, width, onRatio, renderScale = 1, onMargins, active) => h(PdfPage, { key: number, pdf: loaded.pdf, number, width, rotation, textMode, onRatio, renderScale, onMargins, findMatch: active && findMatch?.page === number ? findMatch : null }) }),
+      book&&finding&&loaded&&h(BookFindBar,{pdf:loaded.pdf,visible:controls,onPick:pickFind,onClose:closeFind}),
       book&&notice&&h('p',{className:'br-notice',role:'status'},notice),
       (panel==='search'||book&&panel)&&h(BookPanel,{title:panel==='search'?(book?'Kërko në libër':'Kërko në dokument'):panel==='tools'?'Leximi':panel==='appearance'?'Pamja e leximit':'Përmbajtja e librit',onClose:()=>setPanel(null)},
         panel==='search' ? h(BookSearch,{pdf:loaded?.pdf,onPage:goToResult})
-          : panel==='tools' ? h(BookTools,{page,total:loaded?.pdf.numPages||file.preview.pages||0,ready:!!loaded,marked:marks.includes(page),onMark:loaded?()=>{mark();setPanel(null);}:undefined,onJump:goToResult,onSearch:openSearch,onContents:()=>setPanel('contents'),onAppearance:()=>setPanel('appearance'),onFullscreen:onFullscreen?()=>{onFullscreen();setPanel(null);}:undefined,fullscreen})
+          : panel==='tools' ? h(BookTools,{page,total:loaded?.pdf.numPages||file.preview.pages||0,ready:!!loaded,marked:marks.includes(page),onMark:loaded?()=>{mark();setPanel(null);}:undefined,onJump:goToResult,onContents:()=>setPanel('contents'),onAppearance:()=>setPanel('appearance'),onFullscreen:onFullscreen?()=>{onFullscreen();setPanel(null);}:undefined,fullscreen})
           : panel==='appearance' ? h(BookAppearance,{preferences,onChange:appearance,allowText:true}) : h(React.Fragment,null,
         h('h3',null,'Faqet e ruajtura'),marks.filter(n=>n<=(loaded?.pdf.numPages||Infinity)).length?marks.filter(n=>n<=(loaded?.pdf.numPages||Infinity)).map(number=>button('Shko te faqja '+number,'Faqja '+number,{key:number,className:'br-outline-row',onClick:()=>{go(number);setPanel(null);}})):h('p',{className:'br-panel-hint'},'Faqet që ruan shfaqen këtu.'),
         h('h3',null,'Kapitujt'),!loaded?h('p',{className:'br-panel-hint'},'Libri po hapet…'):outlineError?h('p',{className:'br-panel-hint'},'Përmbajtja nuk u lexua. Përdor numrin e faqes për të kaluar aty ku dëshiron.'):outline===null?h('p',{className:'br-panel-hint'},'Duke lexuar përmbajtjen…'):outline.length?outline.map((item,index)=>button(item.title,h(React.Fragment,null,h('span',null,item.title),h('small',null,item.page)),{key:index,className:'br-outline-row',style:{paddingLeft:16+item.level*12},onClick:()=>{go(item.page);setPanel(null);}})):h('p',{className:'br-panel-hint'},'Ky PDF nuk ka kapituj të shënuar. Mund të kalosh te çdo faqe nga numri poshtë.'))));
@@ -611,5 +736,5 @@
     if (file.preview.type === 'image') return h(PhotoReader, { files: files || [file], start: start || 0, onPosition });
     return h(DataReader, { key: file.id, file });
   }
-  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, BookPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, bindBookZoom, bookPaperMargins, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, requestBookFullscreen, useReaderNavigation, BookChrome, BookTools, BookPanel, BookAppearance, BookSearch, searchBook, readOutline, warm: () => preparePdf().catch(() => {}) };
+  global.FakultetiMaterialReader = { Reader, PdfReader, PdfPage, PhotoReader, PhotoPage, ContinuousPages, BookPages, DataReader, DataSurface, safePreview, readPosition, savePosition, bindZoom, bindRenderedZoom, bindBookZoom, bookPaperMargins, clampZoom, bookPreferences, saveBookPreferences, bookMarks, saveBookMarks, bindReadingTap, requestBookFullscreen, useReaderNavigation, BookChrome, BookTools, BookPanel, BookAppearance, BookSearch, BookFindBar, useFindHighlight, searchBook, readOutline, warm: () => preparePdf().catch(() => {}) };
 })(window);
