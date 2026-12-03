@@ -1704,7 +1704,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-17">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-18">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -1738,7 +1738,7 @@
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
   <script src="./assets/course-material-reader.js?v=20261203-11"></script>
   <script src="./assets/course-materials.js?v=20261203-12"></script>
-  <script src="./assets/course-learning-path.js?v=20261203-4"></script>
+  <script src="./assets/course-learning-path.js?v=20261203-5"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
   <script>
 
@@ -6895,17 +6895,17 @@ const UnitChapterReader = ({ courseTitle, chapters, chapterIdx, chapterAccess, h
   }, unitReaderIcon(mode.icon, 'w-[22px] h-[22px]'), h('span', { className: 'text-[11px] font-semibold' }, mode.label)));
   const serif = "Georgia, 'Times New Roman', serif";
 
-  return ReactDOM.createPortal(h('div', { className: 'fixed inset-0 z-[70] flex flex-col modal-bg', role: 'dialog', 'aria-label': `Leximi: ${chTitle}` },
-    h('div', { className: 'flex items-center gap-2 px-3 lg:px-5 h-14 lg:h-16 shrink-0 lg:border-b lg:border-black/5 lg:dark:border-white/10' },
+  return ReactDOM.createPortal(h('div', { className: 'course-chapter-reader fixed inset-0 z-[70] flex flex-col modal-bg', role: 'dialog', 'aria-label': `Leximi: ${chTitle}` },
+    h('div', { className: 'chapter-reader-bar flex items-center gap-2 px-3 lg:px-5 h-14 lg:h-16 shrink-0' },
       h('button', { type: 'button', onClick: onClose, 'aria-label': 'Kthehu te lënda', className: 'h-10 pl-1 pr-3 rounded-full flex items-center gap-1 text-primary lg:text-brand-600 lg:dark:text-brand-300 hover-surface cursor-pointer shrink-0' },
         unitReaderIcon(UNIT_READER_ICONS.back, 'w-6 h-6 lg:w-5 lg:h-5'), h('span', { className: 'hidden lg:inline text-[14px] font-semibold' }, courseTitle)),
       h('div', { className: 'flex-1 min-w-0 text-center lg:hidden' },
         h('div', { className: 'text-[11.5px] font-semibold text-tertiary truncate' }, courseTitle),
-        h('div', { className: 'text-[14px] font-bold text-primary truncate' }, `Kapitulli ${chapterIdx + 1} · ${chTitle}`)),
+        h('div', { className: 'text-[14px] font-bold text-primary' }, `Kapitulli ${chapterIdx + 1}`)),
       h('div', { className: 'hidden lg:flex flex-1 justify-center' }, h('div', { className: 'flex gap-1 p-1 rounded-full bg-black/[0.05] dark:bg-white/10' }, segment)),
       h('button', { type: 'button', onClick: onFontSize, 'aria-label': 'Madhësia e tekstit', title: 'Madhësia e tekstit', style: { fontFamily: serif }, className: 'w-10 h-10 rounded-full flex items-center justify-center text-[17px] font-bold text-primary hover-surface cursor-pointer shrink-0' }, 'Aa')),
-    h('div', { className: 'h-[3px] bg-black/[0.06] dark:bg-white/10 shrink-0', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'aria-label': 'Progresi i leximit' },
-      h('span', { className: 'block h-full bg-brand-600', style: { width: `${pct}%` } })),
+    h('div', { className: 'chapter-reader-progress h-[3px] shrink-0', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'aria-label': 'Progresi i leximit' },
+      h('span', { className: 'block h-full', style: { width: `${pct}%` } })),
     h('div', { className: 'flex flex-1 min-h-0' },
       h('aside', { className: 'hidden lg:block w-[300px] shrink-0 overflow-y-auto border-r border-black/5 dark:border-white/10 p-5' },
         h('div', { className: 'text-[13px] font-semibold text-tertiary mb-3' }, 'Kapitujt'),
@@ -6916,21 +6916,22 @@ const UnitChapterReader = ({ courseTitle, chapters, chapterIdx, chapterAccess, h
           h('span', { className: `w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-bold shrink-0 ${i === chapterIdx ? 'bg-brand-600 text-white' : 'border border-default text-tertiary'}` }, i + 1),
           h('span', { className: `text-[14px] ${i === chapterIdx ? 'font-bold text-primary' : 'text-secondary'}` }, typeof ch === 'string' ? ch : ch.title || `Kapitulli ${i + 1}`))))),
       h('div', { ref: scrollRef, onScroll, className: 'flex-1 overflow-y-auto', style: { overscrollBehavior: 'contain' } },
-        h('div', { className: 'max-w-[680px] mx-auto px-6 pt-7 lg:pt-12 pb-16' },
-          h('div', { className: 'text-[12.5px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-300' }, `Kapitulli ${chapterIdx + 1}`),
-          h('h1', { style: { fontFamily: serif }, className: 'text-[30px] lg:text-[38px] font-bold leading-tight text-primary mt-1.5 mb-6 lg:mb-8' }, chTitle),
-          h('div', { ref: contentRef, onClick: onContentClick, style: { fontFamily: serif, fontSize: `${fontSize + 2.5}px`, lineHeight: 1.8 }, className: 'prose dark:prose-invert max-w-none text-primary', dangerouslySetInnerHTML: htmlProp }),
-          h('div', { className: 'mt-12 space-y-3' },
+        h('div', { className: 'chapter-reader-content' },
+          h('header', { className: 'chapter-reader-heading' },
+            h('p', null, [`Kapitulli ${chapterIdx + 1}`, chTime].filter(Boolean).join(' · ')),
+            h('h1', { style: { fontFamily: serif } }, chTitle)),
+          h('div', { ref: contentRef, onClick: onContentClick, style: { fontFamily: serif, fontSize: `${fontSize + 2.5}px` }, className: 'chapter-reader-text prose dark:prose-invert max-w-none text-primary', dangerouslySetInnerHTML: htmlProp }),
+          h('div', { className: 'chapter-reader-end space-y-3' },
             isRead
               ? h('p', { className: 'flex items-center justify-center gap-2 text-[14px] font-semibold text-brand-600 dark:text-brand-300' }, unitReaderIcon(UNIT_READER_ICONS.ok, 'w-4 h-4'), 'Ky kapitull u lexua')
-              : h('button', { type: 'button', onClick: onFinish, className: 'w-full h-12 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-[15px] font-semibold cursor-pointer' }, 'Përfundo kapitullin'),
+              : h('button', { type: 'button', onClick: onFinish, className: 'chapter-reader-finish' }, 'Përfundo kapitullin'),
             chapterIdx < chapters.length - 1 && h('button', { type: 'button', disabled: chapterAccess && !chapterAccess[chapterIdx + 1], title: chapterAccess && !chapterAccess[chapterIdx + 1] ? 'Përfundo kapitullin paraprak' : undefined, onClick: () => onChapter(chapterIdx + 1), className: 'w-full min-h-12 px-4 rounded-xl border border-default text-[15px] font-semibold text-primary hover-surface cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed' }, `Kapitulli ${chapterIdx + 2} · ${typeof chapters[chapterIdx + 1] === 'string' ? chapters[chapterIdx + 1] : (chapters[chapterIdx + 1] && chapters[chapterIdx + 1].title) || ''}`),
             chapterIdx > 0 && h('button', { type: 'button', onClick: () => onChapter(chapterIdx - 1), className: 'w-full h-10 text-[14px] font-medium text-tertiary hover:text-primary cursor-pointer' }, 'Kapitulli i mëparshëm')))))
     ,
-    h('div', { className: 'shrink-0 border-t border-black/5 dark:border-white/10' },
+    h('div', { className: 'chapter-reader-footer shrink-0 border-t border-black/5 dark:border-white/10' },
       h('div', { className: 'flex items-center justify-between px-5 lg:px-8 py-2.5 lg:h-12 text-[12.5px] lg:text-[13px] text-tertiary' }, h('span', null, `Kapitulli ${chapterIdx + 1} nga ${chapters.length}`), h('span', null, remaining)),
       h('div', { className: 'flex border-t border-black/5 dark:border-white/10 lg:hidden' }, tabBar),
-      h('div', { className: 'h-3 lg:hidden' })),
+      h('div', { className: 'chapter-reader-safe-area lg:hidden' })),
     toolbar), document.body);
 };
 
