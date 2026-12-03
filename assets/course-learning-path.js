@@ -90,9 +90,9 @@
   function resumeActivity(item) {
     return item?.lessonStatus === 'in-progress' ? 'lesson' : 'read';
   }
-  function Navigation({ active, hasLearning, hasMaterials, onNavigate }) {
-    const selected = ['path', 'materials', 'notes'].includes(active) ? active : 'study';
-    const tabs = [{ id: 'path', label: 'Lënda' }, ...(hasLearning ? [{ id: 'study', label: 'Modulet' }] : []), ...(hasMaterials ? [{ id: 'materials', label: 'Materialet' }] : []), { id: 'notes', label: 'Shënimet' }];
+  function Navigation({ active, hasMaterials, onNavigate }) {
+    const selected = active === 'notes' || (active === 'materials' && hasMaterials) ? active : 'path';
+    const tabs = [{ id: 'path', label: 'Lënda' }, ...(hasMaterials ? [{ id: 'materials', label: 'Materialet' }] : []), { id: 'notes', label: 'Shënimet' }];
     return h('nav', { className: 'lms-course-navigation', 'aria-label': 'Navigimi i lëndës' }, tabs.map(tab => h('button', { key: tab.id, type: 'button', 'aria-current': selected === tab.id ? 'page' : undefined, onClick: () => onNavigate(tab.id) }, tab.label)));
   }
   function loadPlan(storage, scope) {

@@ -1740,7 +1740,7 @@
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
   <script src="./assets/course-material-reader.js?v=20261203-11"></script>
   <script src="./assets/course-materials.js?v=20261203-12"></script>
-  <script src="./assets/course-learning-path.js?v=20261203-6"></script>
+  <script src="./assets/course-learning-path.js?v=20261204-1"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
   <script>
 
@@ -21286,7 +21286,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
               renderCourseTeachingStaff(course)),
             lh('div', { className: 'course-overview-art', 'aria-hidden': true }, lh('span', { className: 'course-overview-orbit' }))),
           lh(window.FakultetiLearningPath.Navigation, {
-            active: showNotes ? 'notes' : 'path', hasLearning: hasSeparateLearningPage, hasMaterials: hasCourseMaterials,
+            active: showNotes ? 'notes' : 'path', hasMaterials: hasCourseMaterials,
             onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
           })),
         showNotes ? lh(CourseDailyNotes, {
@@ -21689,7 +21689,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       currentTab === 'brain' && course.id === BRAIN_COURSE_ID && React.createElement(BrainStudyModule, { language: uiLanguage, isDark }),
 
       !['path', 'lecture', 'read', 'book', 'syllabus', 'brain'].includes(currentTab) && lh(window.FakultetiLearningPath.Navigation, {
-        active: currentTab, hasLearning: chapters.length > 0 && !course.syllabusPreview, hasMaterials: hasCourseMaterials, onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
+        active: currentTab, hasMaterials: hasCourseMaterials, onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
       }),
 
       /* RRUGA E LËNDËS (A) · MËSIMI HAP PAS HAPI (B) · FUNDI I KAPITULLIT (C) */
