@@ -1495,7 +1495,7 @@
     .course-overview-meta{margin-top:6px;font-size:12px;color:var(--muted)}
     .course-overview .course-teaching-staff{margin-top:10px;font-size:12px;line-height:18px}
     .course-overview-entries{display:grid;gap:0;border-top:1px solid var(--line)}
-    .course-overview-learning,.course-overview-personal-book{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;overflow:hidden}
+    .course-overview-personal-book{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;overflow:hidden}
     .course-overview-tools{border:0;border-radius:0;background:transparent;overflow:hidden}
     .course-overview-row{display:flex;align-items:center;gap:11px;width:100%;min-height:65px;padding:12px 0;text-align:left;color:var(--ink)}
     .course-overview-row:hover{background:rgba(var(--brand-rgb),.035)}
@@ -1503,9 +1503,6 @@
     .course-overview-copy{flex:1;min-width:0}
     .course-overview-copy strong{display:block;font-size:14px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
     .course-overview-copy small{display:block;margin-top:3px;font-size:11px;line-height:16px;color:var(--muted)}
-    .course-overview-progress{display:flex;align-items:center;gap:9px;flex:none;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
-    .course-overview-track{height:2px;margin:0 0 12px 39px;border-radius:3px;background:rgba(var(--brand-rgb),.09);overflow:hidden}
-    .course-overview-track span{display:block;height:100%;background:rgb(var(--brand-rgb));border-radius:inherit}
     .course-overview-tools .course-overview-row{min-height:49px;padding:9px 0}
     .course-overview-tools .course-overview-row+.course-overview-row{border-top:1px solid var(--line)}
     .course-overview-tools .course-overview-icon{width:30px;height:32px;background:transparent}
@@ -1706,7 +1703,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-20">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261204-1">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -1740,7 +1737,7 @@
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
   <script src="./assets/course-material-reader.js?v=20261203-11"></script>
   <script src="./assets/course-materials.js?v=20261203-12"></script>
-  <script src="./assets/course-learning-path.js?v=20261204-1"></script>
+  <script src="./assets/course-learning-path.js?v=20261204-2"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
   <script>
 
@@ -16265,7 +16262,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const courseLearningModel = window.FakultetiLearningPath.usePlan({
     course: view === 'course' ? course : null, scope: course ? `${learningAccount}:${branchId}:${learningYear}:${learningOwnerSemester?.id || semesterId}:${course.id}` : '',
     storage: unitStorage, preview: isInstructorAccount,
-    active: !isInstructorAccount && view === 'course' && (['study', 'lecture', 'read', 'syllabus'].includes(tab) || (course?.syllabusPreview && tab === 'path' && !courseNotesOpen)),
+    active: !isInstructorAccount && view === 'course' && Boolean(course?.chapters?.length) &&
+      (['study', 'lecture', 'read', 'syllabus'].includes(tab) || (tab === 'path' && !courseNotesOpen)),
     read: readChapters, activities: courseActivityRecords, topics: course ? getCourseSyllabus(course).topics || [] : [],
     sessionsForWeek: (start, end) => {
       if (!course) return [];
@@ -16274,7 +16272,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
         const dayId = new Date(`${day}T12:00:00`).getDay() || 7;
         const official = learningProgram ? getFilozofikuProgramSessions(scheduleProgramData, learningProgram, dayId, day) : [];
         output.push(...window.FakultetiLearningPath.pickSessions({ course, courses: learningOwnerSemester?.courses || [course], branchId, yearId: learningYear,
-          groupId: studentGroupId, programName: learningProgram?.groupName || '', date: day, personal: academicSchedule, official, score: officialCourseMatchScore }));
+          groupId: studentGroupId, programName: learningProgram?.groupName || '', studyLevel: learningProgram?.studyLevel, date: day,
+          personal: academicSchedule, official, score: officialCourseMatchScore }));
       }
       return output;
     }
@@ -19470,7 +19469,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       const cardCount = (c.cards || []).length;
       const safeChapter = chapterCount > 0 ? Math.min(Math.max(0, savedChapter), chapterCount - 1) : 0;
       const safeCard = cardCount > 0 ? Math.min(Math.max(0, savedFc), cardCount - 1) : 0;
-      const validTabs = ['overview', 'path', 'study', 'lecture', 'syllabus', 'notes', 'flashcards', 'quiz', 'cases', 'cheatsheet', 'tutor'];
+      const validTabs = ['overview', 'path', 'lecture', 'syllabus', 'notes', 'flashcards', 'quiz', 'cases', 'cheatsheet', 'tutor'];
       if (window.FakultetiCourseMaterials?.hasCourse(c.id)) validTabs.push('materials');
       if (c.id === BRAIN_COURSE_ID) validTabs.push('brain');
       const safeTab = validTabs.includes(savedTab) && savedTab !== 'syllabus' && savedTab !== 'overview' ? savedTab : 'path';
@@ -20835,7 +20834,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
 
     const requestedTab = (tab === 'overview' || tab === 'path') ? 'path' : tab;
     const activeChapterAvailable = !activeChapter || courseLearningModel.chapters.find(item => item.index === activeCourseChapterIdx)?.available;
-    const currentTab = ['lecture', 'read', 'syllabus'].includes(requestedTab) && !activeChapterAvailable ? 'study' : requestedTab;
+    const currentTab = ['lecture', 'read', 'syllabus'].includes(requestedTab) && !activeChapterAvailable ? 'path' : requestedTab;
     const openCourseTab = nextTab => {
       const staysOnOverview = currentTab === 'path' && (nextTab === 'path' || nextTab === 'notes');
       setTab(nextTab);
@@ -20905,7 +20904,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     /* ── Pamje mësimi në stilin "Brilliant": një kapitull në ekran, pa zhurmë ── */
     const studyTabs = [
       { id: 'path', label: 'Lënda' },
-      { id: 'study', label: chapters.length ? 'Ligjërata dhe kapituj' : 'Leximi im', meta: chapters.length ? `${progressPct}%` : null },
+      { id: 'study', label: chapters.length ? 'Ligjëratat sipas javëve' : 'Leximi im', meta: chapters.length ? `${progressPct}%` : null },
       ...(hasCourseMaterials ? [{ id: 'materials', label: 'Materiale nga studentët' }] : []),
       ...(courseBooks[course.id] ? [{ id: 'book', label: 'Libri (faqe për faqe)' }, { id: 'read', label: 'Teksti i kapitullit' }] : [{ id: 'read', label: 'Lexo' }]),
       { id: 'syllabus', label: 'Mësimi', meta: chapters.length ? `${readCount}/${chapters.length}` : null },
@@ -20931,7 +20930,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     const canOpenLearningChapter = idx => {
       if (courseLearningModel.chapters.find(item => item.index === idx)?.available) return true;
       showToast('Përfundo leximin paraprak ose prit hapjen sipas orarit.', 'ℹ️');
-      openCourseTab('study'); return false;
+      openCourseTab('path'); return false;
     };
     const goToChapter = idx => {
       if (!canOpenLearningChapter(idx)) return;
@@ -21261,7 +21260,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       else if (quizzes.length) { setCourseSheet(null); openCourseTab('quiz'); }
       else showToast('Kartelat dhe kuizi nuk janë shtuar ende për këtë lëndë.', 'ℹ️');
     };
-    const READ_ICONS = { book: "M3 5h6a3 3 0 013 3v12a2 2 0 00-2-2H3zM21 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z", bulb: "M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0012 3z", list: "M5 6h14M5 12h14M5 18h9", bolt: "M13 3L5 14h6l-1 7 8-11h-6z", play: 'M9 5l11 7-11 7V5z' };
+    const READ_ICONS = { book: "M3 5h6a3 3 0 013 3v12a2 2 0 00-2-2H3zM21 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z", bulb: "M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0012 3z", list: "M5 6h14M5 12h14M5 18h9", bolt: "M13 3L5 14h6l-1 7 8-11h-6z" };
     const practiceSub = [cards.length ? `${cards.length} kartela` : null, quizzes.length ? `${quizzes.length} pyetje` : null].filter(Boolean).join(' · ') || 'Së shpejti';
     const appendCourseNote = text => {
       const saved = saveCourseDayNote(course.id, dateKey(), current => [current.trimEnd(),text].filter(Boolean).join('\n\n'));
@@ -21269,20 +21268,20 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       return saved;
     };
     const renderCoursePath = (showNotes = false) => {
-      const hasSeparateLearningPage = chapters.length > 0 && !course.syllabusPreview;
+      const hasChapters = chapters.length > 0;
+      const hasSummary = hasChapters && !course.syllabusPreview;
       const hasPractice = cards.length > 0 || quizzes.length > 0;
-      const courseMeta = [course.ects ? `${course.ects} ECTS` : '', hasSeparateLearningPage ? `${chapters.length} kapituj` : ''].filter(Boolean).join(' · ');
-      const row = (key, title, subtitle, drawing, onClick, extra) => lh('button', {
+      const row = (key, title, subtitle, drawing, onClick) => lh('button', {
         key, type: 'button', className: 'course-overview-row', onClick
       }, lh('span', { className: 'course-overview-icon' }, lessonIcon(drawing, 'w-5 h-5')),
         lh('span', { className: 'course-overview-copy' }, lh('strong', null, title), subtitle && lh('small', null, subtitle)),
-        extra || lessonIcon(LESSON_ICONS.chev, 'w-4 h-4 text-tertiary shrink-0'));
+        lessonIcon(LESSON_ICONS.chev, 'w-4 h-4 text-tertiary shrink-0'));
       return lh('div', { className: 'course-overview mx-auto anim-fade-up' },
         lh('div', { className: 'course-overview-banner' },
           lh('header', { className: 'course-overview-heading' },
             lh('div', { className: 'course-overview-identity' },
               lh('h1', { tabIndex: -1 }, course.title),
-              courseMeta && lh('p', { className: 'course-overview-meta' }, courseMeta),
+              Boolean(course.ects) && lh('p', { className: 'course-overview-meta' }, `${course.ects} ECTS`),
               renderCourseTeachingStaff(course)),
             lh('div', { className: 'course-overview-art', 'aria-hidden': true }, lh('span', { className: 'course-overview-orbit' }))),
           lh(window.FakultetiLearningPath.Navigation, {
@@ -21296,21 +21295,16 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           onAdd: appendCourseNote,
           onCopy: () => navigator.clipboard?.writeText ? copyToClipboard(courseNotes[course.id], 'Teksti') : showToast('Kopjimi nuk mbështetet në këtë shfletues.', 'ℹ️')
         }) : lh(React.Fragment, null,
-          (chapters.length > 0 || hasCourseMaterials || courseBook) && lh('div', { className: 'course-overview-entries' },
-            course.syllabusPreview
-              ? lh('section', { 'aria-label': 'Kapitujt', className: 'course-chapters' },
-                lh('div', { className: 'course-chapters-heading' }, lh('h2', null, 'Kapitujt'),
-                  lh('span', null, `${courseLearningModel.completed} nga ${courseLearningModel.total} të përfunduar`)),
-                lh(window.FakultetiLearningPath.ChapterList, { model: courseLearningModel, onOpenLecture: openCourseLecture }),
-                lh('a', { href: course.syllabusPreview, target: '_blank', rel: 'noopener noreferrer', className: 'course-chapters-source' }, 'Plan provues · OpenStax'))
-              : chapters.length > 0 && lh('section', { className: 'course-overview-learning' },
-                row('study', 'Ligjërata dhe kapituj', [`${courseLearningModel.groups.length} ligjërata`, `${chapters.length} kapituj`].join(' · '), READ_ICONS.play, () => openCourseTab('study'),
-                  lh('span', { className: 'course-overview-progress' }, `${progressPct}%`, lessonIcon(LESSON_ICONS.chev, 'w-4 h-4'))),
-                lh('div', { className: 'course-overview-track', role: 'progressbar', 'aria-label': 'Progresi i mësimit', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': progressPct }, lh('span', { style: { width: `${progressPct}%` } }))),
+          (hasChapters || hasCourseMaterials || courseBook) && lh('div', { className: 'course-overview-entries' },
+            hasChapters && lh('section', { 'aria-label': 'Kapitujt', className: 'course-chapters' },
+              lh('div', { className: 'course-chapters-heading' }, lh('h2', null, 'Kapitujt'),
+                lh('span', null, `${courseLearningModel.completed} nga ${courseLearningModel.total} të përfunduar`)),
+              lh(window.FakultetiLearningPath.ChapterList, { model: courseLearningModel, onOpenLecture: openCourseLecture }),
+              course.syllabusPreview && lh('a', { href: course.syllabusPreview, target: '_blank', rel: 'noopener noreferrer', className: 'course-chapters-source' }, 'Plan provues · OpenStax')),
             hasCourseMaterials && renderCourseMaterials(course),
             courseBook && lh('section', { className: 'course-overview-personal-book' }, row('book', courseBook.name, `${courseBook.pages} faqe · Libri yt`, READ_ICONS.book, openCourseBook))),
-          (hasSeparateLearningPage || hasPractice) && lh('section', { className: 'course-overview-tools', 'aria-label': 'Mjetet e lëndës' },
-            hasSeparateLearningPage && row('summary', 'Përmbledhja', null, READ_ICONS.list, () => openCourseTab('cheatsheet')),
+          (hasSummary || hasPractice) && lh('section', { className: 'course-overview-tools', 'aria-label': 'Mjetet e lëndës' },
+            hasSummary && row('summary', 'Përmbledhja', null, READ_ICONS.list, () => openCourseTab('cheatsheet')),
             hasPractice && row('practice', 'Praktiko', practiceSub, READ_ICONS.bolt, openCoursePractice))));
     };
     const renderCourseLearning = () => {
@@ -21610,7 +21604,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       /*#__PURE__*/React.createElement("div", { className: "course-detail-toolbar relative flex items-center gap-3 sm:gap-4 h-10 mb-1 sm:mb-2" },
         /*#__PURE__*/React.createElement("button", {
           type: "button",
-          onClick: () => { if (currentTab === 'path') goBackOr('courses'); else { setCourseLessonDone(null); openCourseTab(currentTab === 'syllabus' ? 'lecture' : currentTab === 'lecture' && !course.syllabusPreview ? 'study' : 'path'); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
+          onClick: () => { if (currentTab === 'path') goBackOr('courses'); else { setCourseLessonDone(null); openCourseTab(currentTab === 'syllabus' ? 'lecture' : 'path'); } },
           "aria-label": currentTab === 'path' ? `Kthehu te ${navPreviousLabel() || 'Lëndët'}` : currentTab === 'syllabus' ? "Mbyll mësimin" : "Kthehu te lënda",
           title: currentTab === 'path' ? `Kthehu te ${navPreviousLabel() || 'Lëndët'}` : currentTab === 'syllabus' ? "Mbyll mësimin" : "Kthehu te lënda",
           className: 'course-toolbar-icon'

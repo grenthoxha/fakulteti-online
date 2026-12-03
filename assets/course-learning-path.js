@@ -61,7 +61,7 @@
     const next = chapters.find(item => item.available && !item.done) || null;
     return { courseId: course.id, title: course.title, startedAt, groups, chapters, next, completed: chapters.filter(item => item.done).length, total: chapters.length, unlocked: [...unlocked], allDone: chapters.length > 0 && chapters.every(item => item.done), needsSave: savedStart !== startedAt || [...unlocked].some(key => !saved.has(key)) };
   }
-  function pickSessions({ course, courses = [course], branchId, yearId, groupId = '', programName = '', date, personal = [], official = [], score }) {
+  function pickSessions({ course, courses = [course], branchId, yearId, groupId = '', programName = '', studyLevel = 'bachelor', date, personal = [], official = [], score }) {
     const groupNumber = String(groupId).match(/\d+/)?.[0];
     const matchesGroup = value => !groupNumber || !/grupi\s*\d/i.test(value || '') || new RegExp('grupi\\s*' + groupNumber + '(?!\\d)', 'i').test(value);
     const personalLectures = personal.filter(item => !item.starter && item.courseId === course.id && item.branchId === branchId && String(item.yearId) === String(yearId) && item.type === 'lecture' && Number(item.dayOfWeek) === (new Date(date + 'T12:00:00').getDay() || 7) && matchesGroup(item.group || item.groupId)).map(item => ({ ...item, date }));
@@ -71,8 +71,13 @@
       const ranked = courses.map(item => ({ id: item.id, value: Math.max(...[item.title, ...(item.scheduleAliases || [])].map(alias => suffix(title) === suffix(alias) ? score(title, alias) : 0)) })).sort((a, b) => b.value - a.value);
       return ranked[0]?.id === course.id && ranked[0].value >= .62 && (!ranked[1] || ranked[0].value > ranked[1].value);
     };
+    const level = studyLevel === 'master' ? 'ma' : 'ba', program = fold(programName);
     const selected = official.filter(item => {
-      const groups = String(item.g || '').split(/[,;]/), scoped = groups.some(value => { const m = fold(value).match(/^(.*?)\s*-\s*(\d)ba\b/); return m && programName && fold(m[1]) === fold(programName) && Number(m[2]) === Number(yearId) && matchesGroup(value); });
+      const groups = String(item.g || '').split(/[,;·]/);
+      const scoped = groups.some(value => {
+        const match = fold(value).match(/^(.*?)\s*-\s*(\d+)\s*(ba|ma)\b/);
+        return match && program && match[1] === program && Number(match[2]) === Number(yearId) && match[3] === level && matchesGroup(value);
+      });
       return scoped && /ligjerat|zevendes/.test(fold(item.a)) && !/ushtrim/.test(fold(item.a)) && sameCourse(item.t);
     }).map(item => ({ ...item, date, type: 'lecture', timeZone: 'Europe/Tirane' }));
     return selected.length ? selected : personalLectures;
