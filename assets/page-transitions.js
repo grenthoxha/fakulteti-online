@@ -4,6 +4,7 @@
   const primary=['home','week','courses','student','settings'], tabs=['path','study','materials','notes'];
   let pending=null,active=null,expiry=null;
   const section=value=>!value||value==='overview'?'path':value;
+  const primarySwitch=(from,to)=>from?.view!==to?.view&&primary.includes(from?.view)&&primary.includes(to?.view);
   function key(route){
     if(!route)return '';
     if(route.view==='course')return ['course',route.courseId||'',section(route.tab),['lecture','read','syllabus'].includes(route.tab)?route.chapter||0:''].join(':');
@@ -31,7 +32,7 @@
   function reset(){discard();active?.cancel();}
   function prepare({from,to,back=false,swipe=false}){
     if(swipe||key(from)===key(to))return;
-    if(reduced()){reset();return;}
+    if(reduced()||primarySwitch(from,to)){reset();return;}
     if(pending&&key(pending.from)===key(from)){pending.to=to;pending.back=pending.back||back;return;}
     reset();
     const doc=root.document,main=doc?.querySelector('main.app-main');
@@ -53,11 +54,11 @@
   function play(main,{from,to,swipe}){
     const saved=pending;pending=null;root.clearTimeout(expiry);expiry=null;
     active?.cancel();
-    if(reduced()||!main||typeof main.animate!=='function'){saved?.overlay.remove();return null;}
+    if(reduced()||(!swipe&&primarySwitch(from,to))||!main||typeof main.animate!=='function'){saved?.overlay.remove();return null;}
     const width=main.clientWidth||root.innerWidth,back=direction(saved?.from||from,to,saved?.back)===-1;
     const old={position:main.style.position,zIndex:main.style.zIndex,willChange:main.style.willChange,backgroundColor:main.style.backgroundColor},oldMotion=main.getAttribute('data-page-motion');
     const restore=()=>{Object.assign(main.style,old);if(oldMotion==null)main.removeAttribute('data-page-motion');else main.setAttribute('data-page-motion',oldMotion);};
-    const duration=swipe?.duration||280,easing='cubic-bezier(.22,.72,.18,1)';
+    const duration=swipe?.duration||180,easing='cubic-bezier(.22,.72,.18,1)';
     let incoming,outgoing,entry;
     const cleanup=()=>{
       saved?.overlay.remove();

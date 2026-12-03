@@ -31,6 +31,7 @@ function fixture(){
  ok(!snapshot.attrs.has('id')&&!snapshot.identified[0].attrs.has('id')&&!snapshot.identified[0].attrs.has('autofocus'),'snapshot has no duplicate IDs or autofocus');
  ok(snapshot.media.every(el=>el.removed),'snapshot removes embedded players, audio and scripts');
  ok(env.animations.find(anim=>anim.name==='main').frames[0].transform==='translate3d(400px,0,0)'&&env.main.attrs.get('data-page-motion')==='forward','new page enters from the right');
+ ok(env.animations.every(anim=>anim.options.duration===180),'drill-in navigation uses a short transition');
  ok(env.animations.find(anim=>anim.name==='snapshot').frames[1].transform==='translate3d(-88px,0,0)','outgoing page moves subtly underneath the destination');
  env.animations.find(anim=>anim.name==='main').finish();await tick();ok(overlay.removed&&env.main.style.position===''&&!env.main.attrs.has('data-page-motion'),'finished motion restores layout styles and removes the snapshot');
  api.prepare({from:to,to:from,back:true});api.play(env.main,{from:to,to:from});ok(env.main.attrs.get('data-page-motion')==='back'&&env.animations.at(-1).frames[0].transform==='translate3d(-88px,0,0)','back reveals the previous page from the left');
@@ -38,6 +39,7 @@ function fixture(){
  api.reset();await tick();ok(env.overlays.every(el=>el.removed)&&env.main.style.willChange===''&&!env.timers.size,'reset cancels motion, removes snapshots and releases rendering hints');
  api.prepare({from,to});api.play(env.main,{from,to});api.prepare({from:to,to:{view:'student'}});const latest=api.play(env.main,{from:to,to:{view:'student'}});await tick();ok(latest.playState==='running'&&env.main.attrs.get('data-page-motion')==='forward','fast navigation does not let a stale animation clean up the current one');api.reset();await tick();
  env=fixture();env.api.prepare({from,to,swipe:true});env.api.play(env.main,{from,to,swipe:{from:120,duration:210}});ok(!env.clones&&!env.overlays.length&&env.animations[0].frames[0].transform==='translate3d(120px,0,0)'&&env.animations[0].options.duration===210,'existing finger swipe keeps its own offset and duration with no extra snapshot');env.api.reset();await tick();
+ env=fixture();const topTabs={from:{view:'home'},to:{view:'courses'}};env.api.prepare(topTabs);ok(env.api.play(env.main,topTabs)===null&&!env.clones&&!env.animations.length,'primary tabs switch directly without cloning or animating the outgoing page');
  env=fixture();env.window.reduced=true;env.api.prepare({from,to});ok(!env.clones&&env.api.play(env.main,{from,to})===null&&!env.animations.length,'reduced-motion preference disables both snapshots and animation');
  env.window.reduced=false;env.doc.hidden=true;env.api.prepare({from,to});ok(!env.clones&&!env.api.play(env.main,{from,to}),'background updates have no transition');
  env.doc.hidden=false;env.api.prepare({from,to});for(const fn of [...env.timers.values()])fn();ok(env.api.play(env.main,{from,to})&&!env.overlays.length,'uncommitted capture expires without displaying stale content');env.api.reset();await tick();

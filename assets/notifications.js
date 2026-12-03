@@ -74,15 +74,18 @@
           const current=latest.current,prefs=settings(),account=root.FakultetiLocalAccounts.current();
           const expectedScope=account?(account.importedLegacy?'notifications':'notifications-'+account.id):'';
           const approved=!!account&&current.scope===expectedScope&&root.FakultetiApprovals?.policy?.status==='approved';
+          const android=root.fakultetiAndroid?.scheduledRemindersSupported ? root.fakultetiAndroid : null;
+          const flutter=root.fakultetiFlutter?.syncReminders ? root.fakultetiFlutter : null;
           const pending=root.__fakultetiPendingReminder;
           if(approved&&pending?.scope===current.scope&&typeof pending.id==='string'&&pending.id.startsWith('reminder:')){delete root.__fakultetiPendingReminder;root.dispatchEvent(new CustomEvent('fakulteti:notification-open',{detail:pending.id}));root.fakultetiFlutter?.ackReminder?.();}
+          if(!android&&!flutter&&(!approved||!prefs.enabled||root.Notification?.permission!=='granted'))return;
           let jobs=approved?plan({...current,settings:prefs}):[];
           if(approved&&root.fakultetiFlutter&&current.pomoSettings?.notify&&Number(current.pomo?.endsAt)>Date.now()){
             jobs=[{id:'reminder:pomodoro:'+current.pomo.endsAt,title:current.pomo.phase==='focus'?'Fokusi përfundoi':'Pushimi përfundoi',detail:'Hape Pomodoro-n për fazën e radhës.',at:Number(current.pomo.endsAt),target:'home'},...jobs].slice(0,60);
           }
           const payload={schema:1,scope:current.scope,enabled:approved&&(prefs.enabled||jobs.some(j=>j.id.startsWith('reminder:pomodoro:'))),expires:Date.now()+365*DAY,jobs};
-          if(root.fakultetiAndroid?.scheduledRemindersSupported){root.fakultetiAndroid.send('reminders-state:'+JSON.stringify(payload));return;}
-          if(root.fakultetiFlutter?.syncReminders){root.fakultetiFlutter.syncReminders(payload);return;}
+          if(android){android.send('reminders-state:'+JSON.stringify(payload));return;}
+          if(flutter){flutter.syncReminders(payload);return;}
           let sent;try{sent=JSON.parse(storage.getItem('u_delivered_reminders_v1')||'[]');if(!Array.isArray(sent))sent=[];}catch{sent=[];}
           for(const job of jobs.filter(j=>j.at<=Date.now()&&j.at>Date.now()-60000&&!sent.includes(j.id))){
             if(await show(job,current.scope)){sent.push(job.id);storage.setItem('u_delivered_reminders_v1',JSON.stringify(sent.slice(-400)));}

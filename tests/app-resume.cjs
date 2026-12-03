@@ -27,17 +27,18 @@ async function gateFixture(status = 'approved', deviceUA = null) {
   const hooks = harness(), map = new Map(), intervals = new Set();
   const who = {id: 'test-device', publicKey: {}, privateKey: {}};
   map.set('u_approval_device_v1', JSON.stringify(who));
-  let policy = {id: who.id, email: 'student@example.test', status, role: 'student', isAdmin: false, permissions: ['home', 'courses', 'rooms'], version: 1, landing: 'auto'}, offline = false, error = '', requests = 0, reloads = 0, signedOut = false;
+  let policy = {id: who.id, email: 'student@example.test', status, role: 'student', isAdmin: false, permissions: ['home', 'courses', 'rooms'], version: 1, landing: 'auto'}, offline = false, error = '', requests = 0, reloads = 0, signedOut = false, profile = Promise.resolve();
   const document = events({hidden: false, body: {}, documentElement: {classList: {contains: () => false},setAttribute(){}}});
   const root = events({document, navigator: {}, location: {reload() { reloads++; }}, crypto: {getRandomValues: a => webcrypto.getRandomValues(a), subtle: {importKey: async () => ({}), sign: async () => new Uint8Array(64)}},
-    FakultetiLocalAccounts: {storage: {getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), removeItem: k => map.delete(k)}, current: () => signedOut ? null : {id: 'account', email: 'student@example.test'}, syncProfile: async () => {}, isOnline: () => true, signOut() { signedOut = true; }},
+    FakultetiLocalAccounts: {storage: {getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), removeItem: k => map.delete(k)}, current: () => signedOut ? null : {id: 'account', email: 'student@example.test'}, syncProfile: () => profile, isOnline: () => true, signOut() { signedOut = true; }},
+    FakultetiAccountAlertPrompt: 'LegacyPermissionPrompt', FakultetiAccountAlertsSettings: 'AlertSettings',
     fetch: async () => { requests++; if (offline) throw Error('OFFLINE'); return {ok: !error, json: async () => error ? {error} : {...policy}}; }});
   const c = vm.createContext({window: root, React: hooks.hooks, ReactDOM: {createPortal: h}, TextEncoder, Uint8Array, AbortController, CustomEvent: Event, setTimeout, clearTimeout, setInterval(f) { intervals.add(f); return f; }, clearInterval(f) { intervals.delete(f); }});
   if(deviceUA!==null){root.navigator.userAgent=deviceUA;root.React=hooks.hooks;vm.runInContext(fs.readFileSync('assets/phone-entry.js','utf8'),c);}
   vm.runInContext(fs.readFileSync('assets/account-approvals.js', 'utf8'), c);
   const child = h('App', {}), render = () => hooks.render(() => root.FakultetiApprovalGate({children: child}));
   const settled = async () => { for (let i = 0; i < 20; i++) await tick(); return render(); };
-  return {root, map, intervals, render, settled, setPolicy: value => { policy = {...policy, ...value}; }, setOffline: v => { offline = v; }, setError: v => { error = v; }, get requests() { return requests; }, get reloads() { return reloads; }, unmount: hooks.unmount};
+  return {root, map, intervals, render, settled, setPolicy: value => { policy = {...policy, ...value}; }, setOffline: v => { offline = v; }, setError: v => { error = v; }, setProfile: v => { profile = v; }, get requests() { return requests; }, get reloads() { return reloads; }, unmount: hooks.unmount};
 }
 (async () => {
   const f = await gateFixture();
@@ -47,6 +48,14 @@ async function gateFixture(status = 'approved', deviceUA = null) {
   tree = await f.settled();
   const key = tree.children[0].props.key;
   ok(tree.children[0].type === 'App', 'approval mounts the app only after identity validation');
+  ok(!nodes(tree).some(n => ['LegacyPermissionPrompt', 'AlertSettings'].includes(n.type)), 'approved launch mounts no notification permission UI');
+  const parallel = await gateFixture();
+  let finishProfile;
+  parallel.setProfile(new Promise(resolve => { finishProfile = resolve; }));
+  parallel.render(); tree = await parallel.settled();
+  ok(parallel.requests === 1 && tree.props.className === 'approval-launch', 'signed access starts in parallel with the existing profile request, and launch waits for both');
+  finishProfile(); ok((await parallel.settled()).children[0].type === 'App', 'both completed checks open the app normally');
+  parallel.unmount();
   // Reconciliation retains component state when its type and key stay the same.
   for (const event of ['visibilitychange', 'pageshow', 'online']) {
     f.setPolicy({version: 12, permissions: ['rooms', 'courses', 'home']});

@@ -56,18 +56,24 @@
   async function check() {
     if (checking) return checking;
     checking = (async () => {
-      let policy;
-      if (accounts.current()?.email === ADMIN_EMAIL) {
+      const admin = accounts.current()?.email === ADMIN_EMAIL;
+      const profile = accounts.syncProfile?.();
+      if (admin) {
         // Profile edits can conflict independently of the signed administrator check.
-        accounts.syncProfile?.()?.catch(error => root.dispatchEvent(new CustomEvent('fakulteti:cloud-error', { detail:error.code || error.message })));
-      } else await accounts.syncProfile?.();
-      try { policy = await call('/api/me'); }
-      catch (error) {
-        if (error.message !== 'REQUEST_NOT_FOUND') throw error;
-        const who = await identity();
-        await call('/api/requests', 'POST', {...applicant(), publicKey:who.publicKey});
-        policy = await call('/api/me');
-      }
+        profile?.catch(error => root.dispatchEvent(new CustomEvent('fakulteti:cloud-error', { detail:error.code || error.message })));
+      } else if (!read(KEYS.identity)?.privateKey) await profile;
+      const fetchPolicy = async () => {
+        try { return await call('/api/me'); }
+        catch (error) {
+          if (error.message !== 'REQUEST_NOT_FOUND') throw error;
+          if (!admin) await profile;
+          const who = await identity();
+          await call('/api/requests', 'POST', {...applicant(), publicKey:who.publicKey});
+          return call('/api/me');
+        }
+      };
+      // Existing devices can check signed access while the account profile loads.
+      const [policy] = await Promise.all([fetchPolicy(), admin ? undefined : profile]);
       const who = await identity();
       if (policy.id !== who.id || policy.email !== accounts.current()?.email || !['pending','approved','rejected','suspended'].includes(policy.status)) throw Error('POLICY_INVALID');
       const result = {...policy, offline:false};
@@ -178,7 +184,7 @@
         verificationError:administratorAccount?(error || (policy?.offline?'Lidhu me internet për të verifikuar administrimin.':'')):''
       });
     }
-    if(policy?.status==='approved') return h(React.Fragment,null,React.cloneElement(children,{key:JSON.stringify([policy.id,policy.role,Boolean(policy.isAdmin),[...(policy.permissions||[])].sort()])}),api.isAdmin()&&root.FakultetiRoomWatchBridge&&h(root.FakultetiRoomWatchBridge),root.FakultetiAccountAlertPrompt&&h(root.FakultetiAccountAlertPrompt),root.FakultetiAppRefresh&&h(root.FakultetiAppRefresh,{onRefresh:root.fakultetiRefreshApp}),managerOpen&&api.isAdmin()&&ReactDOM.createPortal(h(root.FakultetiAccessManager,{onClose:()=>setManagerOpen(false)}),root.document.body));
+    if(policy?.status==='approved') return h(React.Fragment,null,React.cloneElement(children,{key:JSON.stringify([policy.id,policy.role,Boolean(policy.isAdmin),[...(policy.permissions||[])].sort()])}),api.isAdmin()&&root.FakultetiRoomWatchBridge&&h(root.FakultetiRoomWatchBridge),root.FakultetiAppRefresh&&h(root.FakultetiAppRefresh,{onRefresh:root.fakultetiRefreshApp}),managerOpen&&api.isAdmin()&&ReactDOM.createPortal(h(root.FakultetiAccessManager,{onClose:()=>setManagerOpen(false)}),root.document.body));
     // Only cold entry waits behind the logo. Background checks keep the approved tree mounted.
     if(!policy && busy && !needsProfile && !error) return h('main',{className:'approval-launch',role:'status','aria-label':'Po ngarkohet Fakulteti','aria-busy':true},
       h('div',{className:'approval-launch-content','aria-hidden':true},
@@ -195,7 +201,7 @@
         h('button',{type:'submit',className:'approval-primary',disabled:busy},'Dërgo kërkesën për aprovim')),
       error&&h('p',{className:'approval-error',role:'alert'},error),
       !needsProfile&&h('button',{type:'button',className:'approval-primary',disabled:busy,onClick:refresh},busy?'Po kontrollohet…':'Kontrollo aprovimin'),
-      policy&&root.FakultetiAccountAlertPrompt&&h(root.FakultetiAccountAlertPrompt,{inline:true}),
+      status==='pending'&&root.FakultetiAccountAlertsSettings&&h(root.FakultetiAccountAlertsSettings,{compact:true}),
       accounts.current()?.email===ADMIN_EMAIL&&!needsProfile&&policy&&!policy.isAdmin&&h(AdminDeviceLink),
       !accounts.isOnline?.()&&root.FakultetiCloudAccountCard&&h(root.FakultetiCloudAccountCard),
       h('button',{type:'button',className:'approval-text-button',onClick:()=>{accounts.signOut();root.location.reload();}},'Dil nga llogaria')));

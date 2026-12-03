@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Fakulteti Online</title>
   <meta name="description" content="Fakulteti Online — platformë akademike për studentë dhe profesorë.">
+  <link rel="preconnect" href="https://fakulteti-aprovimet.personalebuds.chatgpt.site" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com">
   <link rel="icon" type="image/png" href="./assets/fakulteti-online-logo.png?v=6">
   <link rel="shortcut icon" href="./assets/fakulteti-online-logo.png?v=6">
   <link rel="apple-touch-icon" sizes="160x160" href="./assets/apple-touch-icon.png?v=1">
@@ -18,7 +20,7 @@
   <script src="./assets/local-accounts.js?v=20261202-1"></script>
   <script>window.FakultetiOnlineAccountsRequired = true; var unitStorage = window.FakultetiLocalAccounts.storage;</script>
   <link rel="stylesheet" href="./assets/local-auth.css?v=4">
-  <link rel="stylesheet" href="./assets/account-approvals.css?v=20261203-2">
+  <link rel="stylesheet" href="./assets/account-approvals.css?v=20261203-3">
   <link rel="stylesheet" href="./assets/student-support.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/home-reference.css?v=20261126-3">
   <link rel="stylesheet" href="./assets/app-refresh.css?v=20261127-1">
@@ -1715,19 +1717,19 @@
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
-  <script src="./assets/page-transitions.js?v=20261202-1"></script>
+  <script src="./assets/page-transitions.js?v=20261203-1"></script>
   <link rel="stylesheet" href="./assets/page-transitions.css?v=20261202-1">
-  <script src="./assets/account-approvals.js?v=20261203-4"></script>
+  <script src="./assets/account-approvals.js?v=20261203-5"></script>
   <script src="./assets/admin-alerts.js?v=20261203-1"></script>
   <script src="./assets/admin-access.js?v=20261202-1"></script>
-  <script src="./assets/account-alerts.js?v=20261202-3"></script>
+  <script src="./assets/account-alerts.js?v=20261203-1"></script>
   <link rel="stylesheet" href="./assets/room-watch.css?v=20261202-1">
   <script src="./assets/room-watch.js?v=20261202-2"></script>
   <script src="./assets/cloud-account-ui.js?v=1"></script>
   <script src="./assets/pomodoro-core.js?v=1"></script>
   <script src="./assets/pomodoro-planning.js?v=20261127-1"></script>
   <script src="./assets/android-widgets.js?v=2"></script>
-  <script src="./assets/notifications.js?v=20261202-2"></script>
+  <script src="./assets/notifications.js?v=20261203-1"></script>
   <link rel="stylesheet" href="./assets/video-learning.css?v=20261202-4">
   <link rel="stylesheet" href="./assets/media-feed.css?v=20261202-1">
   <script src="./assets/video-learning.js?v=20261202-4"></script>
@@ -12501,8 +12503,9 @@ function AcademyApp({
     const swipe = pageSwipeMotionRef.current; pageSwipeMotionRef.current = null;
     if (swipe?.view !== view) { pageSwipeOverlayRef.current?.remove(); pageSwipeOverlayRef.current = null; }
     if (previous && mainEl && !document.hidden && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      pageAnimationRef.current = window.FakultetiPageMotion?.play(mainEl, { from: previous, to: motionRoute, swipe: swipe?.view === view ? swipe : null })
-        || (typeof mainEl.animate === 'function' ? mainEl.animate([{ transform: `translate3d(${swipe?.view === view ? swipe.from : 24}px,0,0)`, opacity: .98 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: swipe?.duration || 260, easing: 'cubic-bezier(.22,.72,.18,1)' }) : null);
+      pageAnimationRef.current = window.FakultetiPageMotion
+        ? window.FakultetiPageMotion.play(mainEl, { from: previous, to: motionRoute, swipe: swipe?.view === view ? swipe : null })
+        : null;
     } else window.FakultetiPageMotion?.reset();
     return () => { pageAnimationRef.current?.cancel(); };
   }, [motionKey]);
