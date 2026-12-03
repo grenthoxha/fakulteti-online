@@ -124,8 +124,24 @@
     const titles = [chapter.title, ...(Array.isArray(chapter.resourceTitles) ? chapter.resourceTitles : [])].filter(Boolean).map(value => fold(labelOf({ title: value })));
     return entries.filter(entry => ids.has(entry.id) || entry.files.some(file => ids.has(file.id)) || titles.includes(fold(entry.title)) || entry.files.some(file => titles.includes(fold(labelOf(file)))));
   }
-  const PATHS = { book: 'M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z', file: 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6', photos: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 8h.01', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', back: 'M15 18l-6-6 6-6', next: 'M9 6l6 6-6 6', external: 'M14 3h7v7M21 3l-9 9M10 3H3v18h18v-7', close: 'M6 6l12 12M18 6L6 18', folder: 'M3 6h7l2 2h9v12H3z', fullscreen: 'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5', shrink: 'M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3' };
+  const PATHS = {
+    book: 'M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z',
+    file: 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6',
+    photos: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 8h.01',
+    search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5',
+    back: 'M15 18l-6-6 6-6',
+    next: 'M9 6l6 6-6 6',
+    external: 'M14 3h7v7M21 3l-9 9M10 3H3v18h18v-7',
+    close: 'M6 6l12 12M18 6L6 18',
+    folder: 'M3 6h7l2 2h9v12H3z',
+    fullscreen: 'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5',
+    shrink: 'M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3',
+    slides: 'M3 4h18v12H3zM12 16v4m-4 0h8M8 8h8m-8 4h5',
+    checklist: 'M8 5H5v15h14V5h-3M8 3h8v4H8zM8 13l2 2 5-5',
+    table: 'M4 5h16v14H4zM4 10h16M4 14.5h16M12 10v9'
+  };
   const icon = name => h('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: PATHS[name] || PATHS.file }));
+  const MATERIAL_ICONS = { literature: 'book', slides: 'slides', notes: 'file', tests: 'checklist', practice: 'checklist', datasets: 'table' };
   function libraryBooks(courseIds, personalBooks) {
     const books = [...personalBooks], seen = new Set();
     for (const courseId of new Set(courseIds)) {
@@ -305,12 +321,15 @@
     const visit = file => { setRecent(file.id); try { const saved = JSON.parse(storage?.getItem(RECENT_KEY) || '{}'); storage?.setItem(RECENT_KEY, JSON.stringify({ ...saved, [courseId]: file.id })); } catch {} };
     const open = (entry, start = 0) => setSelection({ ...entry, start });
     const recentFile = data?.files.find(file => file.id === recent);
+    const materialCount = `${info.count} ${info.count === 1 ? 'material' : 'materiale'}`;
     if (!page) return h('section', { className: 'course-library course-library--entry', 'aria-label': 'Materiale nga studentët' },
       h('button', { type: 'button', className: 'cl-library-toggle', onClick: () => onOpen?.(), 'aria-label': 'Hap materialet nga studentët' },
-        h('span', { className: 'cl-file-icon' }, icon('book')),
-        h('span', { className: 'cl-library-title' }, h('strong', null, 'Materiale nga studentët'), h('small', null, `${info.count} ${info.count === 1 ? 'material' : 'materiale'}`)), icon('next')));
+        h('span', { className: 'cl-file-icon' }, icon('folder')),
+        h('span', { className: 'cl-library-title' }, h('strong', null, 'Materiale nga studentët'), h('small', null, materialCount)), icon('next')));
     return h('section', { className: 'course-library course-library--page anim-fade-up', 'aria-label': 'Materiale nga studentët' },
-      h('header', { className: 'cl-page-heading' }, h('div', null, h('h1', { tabIndex: -1 }, 'Materiale nga studentët'), h('p', null, info.title)), h('span', { className: 'cl-count', 'aria-label': `${info.count} materiale` }, info.count)),
+      h('header', { className: 'cl-page-heading' },
+        h('h1', { tabIndex: -1 }, 'Materiale nga studentët'),
+        h('div', { className: 'cl-page-details' }, h('p', null, info.title), h('span', { className: 'cl-count' }, materialCount))),
       h('div', { id: 'course-library-' + courseId, className: 'cl-library-content' },
       h('label', { className: 'cl-search' }, icon('search'), h('span', { className: 'sr-only' }, 'Kërko material në këtë lëndë'), h('input', { type: 'search', value: query, placeholder: 'Kërko material', onChange: event => { setQuery(event.target.value); setLimit(12); } })),
       h('div', { className: 'cl-filters', role: 'group', 'aria-label': 'Lloji i materialit' }, [['all', 'Të gjitha'], ...ORDER.filter(id => info.categories[id]).map(id => [id, CATEGORIES[id]])].map(([id, label]) => h('button', { key: id, type: 'button', 'aria-pressed': category === id, className: category === id ? 'is-active' : '', onClick: () => { setCategory(id); setLimit(12); } }, label))),
@@ -318,11 +337,16 @@
         : !data ? h('div', { className: 'cl-status', role: 'status' }, 'Duke hapur materialet…')
           : h(React.Fragment, null,
             recentFile && !query && category === 'all' && h('button', { type: 'button', className: 'cl-recent', onClick: () => { const entry = entries.find(entry => entry.files.some(file => file.id === recentFile.id)); open(entry, entry.files.findIndex(file => file.id === recentFile.id)); } }, icon('book'), h('span', null, h('small', null, 'Hapur së fundi'), h('strong', null, labelOf(recentFile))), icon('next')),
-            h('div', { className: 'cl-list' }, shown.slice(0, limit).map(entry => h('button', { key: entry.id, type: 'button', className: 'cl-row', onClick: () => open(entry) },
-              h('span', { className: 'cl-file-icon' }, icon(entry.kind === 'gallery' ? 'photos' : entry.category === 'literature' ? 'book' : 'file')),
-              h('span', { className: 'cl-file-copy' }, h('strong', null, entry.title), h('small', null, entry.kind === 'gallery' ? `${entry.files.length} foto · ${CATEGORIES[entry.category]}` : `${formatOf(entry.files[0])} · ${sizeOf(entry.files[0].size)} · ${CATEGORIES[entry.category]}`)), icon('next')))),
-            !shown.length && h('p', { className: 'cl-status', role: 'status' }, 'Asnjë material nuk përputhet me kërkimin.'),
-            shown.length > limit && h('button', { type: 'button', className: 'cl-more', onClick: () => setLimit(value => value + 12) }, `Shiko më shumë (${shown.length - limit})`))),
+            shown.length ? h('div', { className: 'cl-list' }, shown.slice(0, limit).map(entry => {
+              const file = entry.files[0], gallery = entry.kind === 'gallery';
+              return h('button', { key: entry.id, type: 'button', className: 'cl-row', 'data-category': entry.category, onClick: () => open(entry) },
+                h('span', { className: 'cl-file-icon' }, icon(gallery || file.mime?.startsWith('image/') ? 'photos' : MATERIAL_ICONS[entry.category] || 'file')),
+                h('span', { className: 'cl-file-copy' }, h('strong', null, entry.title),
+                  h('small', { className: 'cl-file-meta' },
+                    h('span', { className: 'cl-format' }, gallery ? `${entry.files.length} foto` : formatOf(file)),
+                    h('span', null, gallery ? CATEGORIES[entry.category] : `${sizeOf(file.size)} · ${CATEGORIES[entry.category]}`))), icon('next'));
+            }), shown.length > limit && h('button', { type: 'button', className: 'cl-more', onClick: () => setLimit(value => value + 12) }, `Shiko më shumë (${shown.length - limit})`))
+              : h('p', { className: 'cl-status', role: 'status' }, icon('search'), 'Asnjë material nuk përputhet me kërkimin.'))),
       selection && h(Viewer, { key: selection.id, selection, onClose: () => setSelection(null), onVisit: visit, Portal, storage }));
   }
   global.FakultetiCourseMaterials = { hasCourse, register, load, buildEntries, filterEntries, searchEntries, useSearch, SearchViewer, BookLibrarySearch, searchBookCollection, previewUrl, relatedEntries, RelatedMaterials, Section, Viewer, categories: CATEGORIES };
