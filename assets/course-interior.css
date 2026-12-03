@@ -141,6 +141,51 @@ html .app-shell nav.mobile-nav--course {
 .course-detail-page .course-overview-tools .course-overview-row{min-height:52px;padding:9px 0;gap:12px;border-radius:0}
 .course-detail-page .course-overview-tools .course-overview-icon{width:32px;height:32px;border-radius:9px}
 .course-detail-page .course-overview-tools .course-overview-copy strong{font-size:13px;font-weight:550}
+
+.course-chapters-heading {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:4px 12px;
+  margin:0 2px 10px;
+}
+.course-chapters-heading h2{font-size:16px;font-weight:700;color:var(--ink)}
+.course-chapters-heading span,.course-chapters-source{font-size:12px;color:var(--muted)}
+.course-chapter-list{list-style:none;margin:0;padding:0}
+.course-chapter-list li+li{margin-top:4px}
+.course-chapter-row {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-height:62px;
+  padding:8px 10px;
+  border:1px solid transparent;
+  border-radius:14px;
+  text-align:start;
+  color:var(--ink);
+}
+.course-chapter-row[data-current],.course-chapter-row:enabled:hover{background:var(--course-tint);border-color:var(--course-edge)}
+.course-chapter-row:enabled{cursor:pointer}
+.course-chapter-row:focus-visible,.course-chapters-source:focus-visible{outline:2px solid var(--course-ink);outline-offset:2px}
+.course-chapter-row:disabled{opacity:1;cursor:default}
+.course-chapter-marker {
+  display:grid;
+  place-items:center;
+  width:34px;
+  height:34px;
+  border-radius:10px;
+  color:var(--course-ink);
+  background:color-mix(in srgb,var(--course-ink) 10%,var(--surface));
+}
+.course-chapter-row:disabled .course-chapter-marker{color:var(--muted);background:var(--surface-muted)}
+.course-chapter-copy strong{display:block;font-size:14px;font-weight:650;line-height:1.4;overflow-wrap:anywhere}
+.course-chapter-copy small{display:block;margin-top:2px;font-size:11px;line-height:1.4;color:var(--muted)}
+.course-chapter-action{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:650;color:var(--course-ink);white-space:nowrap}
+.course-chapters-source{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;text-decoration:underline;text-underline-offset:2px}
+
 .course-daily-notes{display:grid;min-width:0;border-top:1px solid var(--line)}
 .course-daily-note{border-bottom:1px solid var(--line);min-width:0}
 .course-daily-note-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:57px;padding:8px 6px;color:var(--ink);text-align:start}

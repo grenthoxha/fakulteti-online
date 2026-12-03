@@ -143,7 +143,23 @@
       h('p', { className: 'lms-lecture-notice', role: 'status' }, pathIcon('info', 17), notice),
       h('footer', { className: 'lms-lecture-action' }, h('button', { type: 'button', onClick: () => onRead(item.index) }, item.done ? 'Rilexo kapitullin' : item.readStatus === 'in-progress' || position > 0 ? 'Vazhdo leximin' : 'Fillo leximin')));
   }
-  function View({ model, onChapter, onContinue, onRead, onLesson, onOpenLecture, renderResources, book, onBook, onUpload, busy, embedded = false }) {
+  function ChapterList({ model, onOpenLecture }) {
+    return h('ol', { className: 'course-chapter-list', role: 'list' }, model.chapters.map(item => {
+      const current = item.key === model.next?.key;
+      const inProgress = item.readStatus === 'in-progress' || item.lessonStatus === 'in-progress';
+      const status = !item.available ? 'I mbyllur' : item.done ? 'Përfunduar' : inProgress ? 'Në vazhdim' : item.time;
+      const label = [`Java ${item.week}`, status].filter(Boolean).join(' · ');
+      const icon = item.done ? 'check' : item.available ? 'book' : 'lock';
+      const action = current ? (inProgress ? 'Vazhdo' : 'Fillo') : null;
+      return h('li', { key: item.key },
+        h('button', { type: 'button', className: 'course-chapter-row', 'data-current': current || undefined,
+          disabled: !item.available, onClick: item.available ? () => onOpenLecture(item.index) : undefined },
+          h('span', { className: 'course-chapter-marker' }, pathIcon(icon, 17)),
+          h('span', { className: 'course-chapter-copy' }, h('strong', null, item.title), h('small', null, label)),
+          item.available && h('span', { className: 'course-chapter-action' }, action, pathIcon('next', 15))));
+    }));
+  }
+  function View({ model, onChapter, onContinue, onRead, onLesson, onOpenLecture, renderResources, book, onBook, onUpload, busy }) {
     const activeId = model.next?.lectureId || model.groups.find(group => !group.done)?.id || model.groups[0]?.id;
     const [expanded, setExpanded] = React.useState(activeId);
     React.useEffect(() => { setExpanded(activeId); }, [activeId]);
@@ -153,11 +169,11 @@
     const activity = (item, mode, title, icon, status) => h('button', { key: mode, type: 'button', className: 'learning-path-activity' + (mode === 'read' ? ' learning-path-chapter' : ''), disabled: !item.available, onClick: () => openActivity(item, mode) },
       h('span', { className: 'learning-path-chapter-mark' }, pathIcon(!item.available ? 'lock' : icon, 17)), h('span', { className: 'learning-path-activity-copy' }, h('strong', null, title), h('small', { className: 'sr-only' }, mode === 'read' ? item.time || 'Teksti i kapitullit' : 'Mëso me hapa të shkurtër')),
       h('span', { className: 'learning-path-activity-status is-' + status }, status === 'done' && pathIcon('check', 15), h('span', { className: status === 'done' || status === 'not-started' ? 'sr-only' : undefined }, statusLabel(status))), item.available && pathIcon('next', 13));
-    return h('div', { className: embedded ? 'learning-path' : 'learning-path anim-fade-up' },
-      !embedded && h('header', { className: 'learning-path-heading' }, h('h1', { tabIndex: -1 }, 'Përmbajtja e lëndës'), h('p', null, model.title), h('p', { className: 'learning-path-requirement sr-only' }, 'Përfundo leximin ose mësimin e çdo kapitulli.'),
+    return h('div', { className: 'learning-path anim-fade-up' },
+      h('header', { className: 'learning-path-heading' }, h('h1', { tabIndex: -1 }, 'Përmbajtja e lëndës'), h('p', null, model.title), h('p', { className: 'learning-path-requirement sr-only' }, 'Përfundo leximin ose mësimin e çdo kapitulli.'),
         h('div', { className: 'learning-path-progress' }, h('span', null, `${model.completed} nga ${model.total} kapituj`), h('span', null, `${Math.round(model.completed / Math.max(1, model.total) * 100)}%`)),
         h('div', { className: 'learning-path-track', role: 'progressbar', 'aria-label': 'Kapitujt e përfunduar', 'aria-valuemin': 0, 'aria-valuemax': model.total, 'aria-valuenow': model.completed }, h('span', { style: { width: model.completed / Math.max(1, model.total) * 100 + '%' } }))),
-      !embedded && model.next && h('section', { className: 'learning-path-next' }, h('div', null, h('small', null, `Java ${model.next.week} · Ligjërata ${model.next.lecture}`), h('strong', null, model.next.title)), h('button', { type: 'button', onClick: () => onOpenLecture ? onOpenLecture(model.next.index) : openActivity(model.next, continueMode) }, pathIcon('play', 16), model.next.readStatus === 'in-progress' || model.next.lessonStatus === 'in-progress' ? 'Vazhdo' : 'Fillo')),
+      model.next && h('section', { className: 'learning-path-next' }, h('div', null, h('small', null, `Java ${model.next.week} · Ligjërata ${model.next.lecture}`), h('strong', null, model.next.title)), h('button', { type: 'button', onClick: () => onOpenLecture ? onOpenLecture(model.next.index) : openActivity(model.next, continueMode) }, pathIcon('play', 16), model.next.readStatus === 'in-progress' || model.next.lessonStatus === 'in-progress' ? 'Vazhdo' : 'Fillo')),
       model.allDone && h('p', { className: 'learning-path-complete', role: 'status' }, pathIcon('check'), 'I ke përfunduar të gjithë kapitujt. Mund t’i rilexosh kur të duash.'),
       h('div', { className: 'learning-path-weeks' }, model.groups.map(group => {
         const open = expanded === group.id, sectionId = `learning-${encodeURIComponent(model.courseId)}-${encodeURIComponent(group.id)}`;
@@ -179,5 +195,5 @@
       })),
       (book || onUpload) && h('div', { className: 'learning-path-book' }, h('button', { type: 'button', disabled: busy, onClick: book ? onBook : onUpload }, pathIcon('book'), h('span', null, book ? book.name : busy ? 'Duke ngarkuar librin…' : 'Shto librin tënd (PDF)'), pathIcon('next', 15))));
   }
-  global.FakultetiLearningPath = { build, groupChapters, keyOf, monday, addDays, sessionEnd, pickSessions, loadPlan, usePlan, activityStatus, updateActivity, resumeActivity, Navigation, Lecture, View };
+  global.FakultetiLearningPath = { build, groupChapters, keyOf, monday, addDays, sessionEnd, pickSessions, loadPlan, usePlan, activityStatus, updateActivity, resumeActivity, Navigation, Lecture, ChapterList, View };
 })(window);
