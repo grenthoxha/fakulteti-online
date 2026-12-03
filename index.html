@@ -1724,7 +1724,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-5">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-6">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -1758,7 +1758,7 @@
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
   <script src="./assets/course-material-reader.js?v=20261203-11"></script>
   <script src="./assets/course-materials.js?v=20261203-12"></script>
-  <script src="./assets/course-learning-path.js?v=20261125-4"></script>
+  <script src="./assets/course-learning-path.js?v=20261203-1"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
   <script>
 
@@ -19355,6 +19355,16 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     unitStorage.setItem(`u_course_tab_${selectedCourse.id}`, nextTab);
     if (nextTab === 'materials' || nextTab === 'study') scrollCoursePageToTop();
   };
+  const sharedCourseId = new URLSearchParams(window.location.search).get('course');
+  const sharedCourseHandled = useRef(false);
+  useEffect(() => {
+    if (!sharedCourseId || sharedCourseHandled.current || !allCourses.length) return;
+    if (window.FakultetiApprovals && !window.FakultetiApprovals.can('courses')) return;
+    sharedCourseHandled.current = true;
+    const selectedCourse = allCourses.find(item => item.id === sharedCourseId);
+    if (selectedCourse) openCourse(selectedCourse, false);
+    else showToast('Kjo lëndë nuk gjendet në programin tënd.', 'ℹ️');
+  }, [sharedCourseId, allCourses, actualRole, retainedEnrolledCourseIds]);
   const buildMockExamQuestions = (selectedCourse, limit = 10, difficulty = 'mixed') => {
     if (!selectedCourse) return [];
     const questions = [];
@@ -21078,7 +21088,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       else if (quizzes.length) { setCourseSheet(null); openCourseTab('quiz'); }
       else showToast('Kartelat dhe kuizi nuk janë shtuar ende për këtë lëndë.', 'ℹ️');
     };
-    const READ_ICONS = { book: "M3 5h6a3 3 0 013 3v12a2 2 0 00-2-2H3zM21 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z", bulb: "M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0012 3z", list: "M5 6h14M5 12h14M5 18h9", bolt: "M13 3L5 14h6l-1 7 8-11h-6z" };
+    const READ_ICONS = { book: "M3 5h6a3 3 0 013 3v12a2 2 0 00-2-2H3zM21 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z", bulb: "M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0012 3z", list: "M5 6h14M5 12h14M5 18h9", bolt: "M13 3L5 14h6l-1 7 8-11h-6z", play: 'M9 5l11 7-11 7V5z' };
     const practiceSub = [cards.length ? `${cards.length} kartela` : null, quizzes.length ? `${quizzes.length} pyetje` : null].filter(Boolean).join(' · ') || 'Së shpejti';
     const renderCoursePath = () => {
       const row = (key, title, subtitle, drawing, onClick, extra) => lh('button', {
@@ -21100,7 +21110,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           })),
         lh('div', { className: 'course-overview-entries' },
           lh('section', { className: 'course-overview-learning' },
-            row('study', chapters.length ? 'Ligjërata dhe kapituj' : 'Leximi im', chapters.length ? [`${courseLearningModel.groups.length} ligjërata`, `${chapters.length} kapituj`].join(' · ') : 'Shto librin tënd për lexim', READ_ICONS.book, () => openCourseTab('study'),
+            row('study', chapters.length ? 'Ligjërata dhe kapituj' : 'Leximi im', chapters.length ? [`${courseLearningModel.groups.length} ligjërata`, `${chapters.length} kapituj`].join(' · ') : 'Shto librin tënd për lexim', chapters.length ? READ_ICONS.play : READ_ICONS.book, () => openCourseTab('study'),
               lh('span', { className: 'course-overview-progress' }, `${progressPct}%`, lessonIcon(LESSON_ICONS.chev, 'w-4 h-4'))),
             lh('div', { className: 'course-overview-track', role: 'progressbar', 'aria-label': 'Progresi i mësimit', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': progressPct }, lh('span', { style: { width: `${progressPct}%` } }))),
           hasCourseMaterials && renderCourseMaterials(course),
@@ -21399,6 +21409,17 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           lh("button", { type: "button", onClick: () => { setCourseLessonDone(null); openCourseTab('path'); window.scrollTo({ top: 0, behavior: 'smooth' }); }, className: "w-full h-11 rounded-xl text-[15px] font-medium text-primary hover-surface cursor-pointer" }, 'Mjaft për sot · kthehu te lënda')));
     };
 
+    const shareCourse = async () => {
+      const link = new URL(UNIT_INSTALL_URL);
+      link.search = '';
+      link.searchParams.set('course', course.id);
+      if (navigator.share) {
+        try { await navigator.share({ title: course.title, url: link.href }); return; }
+        catch (error) { if (error.name === 'AbortError') return; }
+      }
+      if (navigator.clipboard?.writeText) copyToClipboard(link.href, 'Linku i lëndës');
+      else showToast('Kopjimi i linkut nuk mbështetet në këtë shfletues.', 'ℹ️');
+    };
     const coursePalette = Array.from(String(course.id)).reduce((index, char) => (index * 31 + char.charCodeAt(0)) % 6, 0);
     return /*#__PURE__*/React.createElement("div", {
       className: "course-detail-page w-full max-w-3xl mx-auto px-5 sm:px-6 pt-0 sm:pt-1 pb-28 anim-fade-up" + (currentTab === 'lecture' ? ' course-detail-page--lecture' : ''),
@@ -21411,10 +21432,10 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           onClick: () => { if (currentTab === 'path') goBackOr('courses'); else { setCourseLessonDone(null); openCourseTab(currentTab === 'lecture' ? 'study' : currentTab === 'syllabus' ? 'lecture' : 'path'); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
           "aria-label": currentTab === 'path' ? `Kthehu te ${navPreviousLabel() || 'Lëndët'}` : currentTab === 'syllabus' ? "Mbyll mësimin" : "Kthehu te lënda",
           title: currentTab === 'path' ? `Kthehu te ${navPreviousLabel() || 'Lëndët'}` : currentTab === 'syllabus' ? "Mbyll mësimin" : "Kthehu te lënda",
-          className: (currentTab === 'path' || currentTab === 'materials' || currentTab === 'lecture') ? "h-10 pl-1.5 pr-3 -ml-1.5 rounded-full flex items-center gap-1 text-[14px] font-medium text-brand-600 dark:text-brand-300 hover-surface transition-colors cursor-pointer shrink-0" : iconBtn
+          className: 'course-toolbar-icon'
         }, /*#__PURE__*/React.createElement("svg", {
-          className: "w-5 h-5", fill: "none", viewBox: "0 0 24 24", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round"
-        }, /*#__PURE__*/React.createElement("path", { d: currentTab === 'syllabus' ? "M6 6l12 12M18 6L6 18" : "M15 18l-6-6 6-6" })), (currentTab === 'path' || currentTab === 'materials' || currentTab === 'lecture') && ((currentTab === 'materials' || currentTab === 'lecture') ? "Lënda" : navPreviousLabel() || "Lëndët")),
+          className: "w-5 h-5", fill: "none", viewBox: "0 0 24 24", stroke: "currentColor", strokeWidth: "1.65", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true
+        }, /*#__PURE__*/React.createElement("path", { d: currentTab === 'syllabus' ? "M6 6l12 12M18 6L6 18" : "M20 12H4m6-6-6 6 6 6" }))),
 
         currentTab === 'syllabus' && activeChapter && !lessonDone && lessonSteps.length > 0
           ? lh("div", { className: "flex-1 flex items-center gap-3 min-w-0" },
@@ -21434,8 +21455,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
               lh("span", { className: "text-[13px] font-semibold text-tertiary tabular-nums shrink-0" }, `${lessonStepIdx + 1}/${lessonSteps.length}`))
           : /*#__PURE__*/React.createElement("div", { className: "flex-1 text-center text-sm font-semibold text-primary truncate" }, (currentTab === 'path' || currentTab === 'materials' || currentTab === 'lecture') ? '' : currentTab === 'syllabus' ? course.title : activeTabLabel),
 
-        null,
-
         isSpeakingChapter && /*#__PURE__*/React.createElement("button", {
           type: "button",
           onClick: () => toggleSpeech(''),
@@ -21444,6 +21463,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           className: "h-8 px-2.5 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-300 text-xs font-semibold shrink-0 cursor-pointer"
         }, "⏸"),
 
+        currentTab === 'path' && lh('button', { type: 'button', className: 'course-toolbar-icon', onClick: shareCourse, 'aria-label': 'Ndaje lëndën', title: 'Ndaje lëndën' },
+          lh('svg', { className: 'w-5 h-5', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.65, strokeLinecap: 'round', 'aria-hidden': true },
+            lh('path', { d: 'm8.7 10.5 6.6-3.8m-6.6 6.8 6.6 3.8' }),
+            lh('circle', { cx: 6.2, cy: 12, r: 2.6 }), lh('circle', { cx: 17.8, cy: 5.3, r: 2.6 }), lh('circle', { cx: 17.8, cy: 18.7, r: 2.6 }))),
+
         /*#__PURE__*/React.createElement("button", {
           type: "button",
           onClick: () => setCourseMenuOpen(!courseMenuOpen),
@@ -21451,8 +21475,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           "aria-label": "Më shumë",
           "aria-expanded": courseMenuOpen,
           title: "Më shumë",
-          className: iconBtn
-        }, /*#__PURE__*/React.createElement("svg", { className: "w-5 h-5", viewBox: "0 0 24 24", fill: "currentColor" },
+          className: 'course-toolbar-icon'
+        }, /*#__PURE__*/React.createElement("svg", { className: "w-5 h-5", viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": true },
           /*#__PURE__*/React.createElement("circle", { cx: 5, cy: 12, r: 1.8 }),
           /*#__PURE__*/React.createElement("circle", { cx: 12, cy: 12, r: 1.8 }),
           /*#__PURE__*/React.createElement("circle", { cx: 19, cy: 12, r: 1.8 }))),

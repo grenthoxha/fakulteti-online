@@ -83,6 +83,26 @@ c.chapters=[];const emptyLearning=c.learning();ok(nodes(emptyLearning).some(n=>n
 ok(nodes(learning).find(n=>n.type==='LearningPath').props.model===c.courseLearningModel,'weekly view uses the account-scoped progression model');
 ok(!nodes(learning).some(n=>n.type==='MaterialEntry')&&!nodes(learning).some(n=>n.props.className?.includes('course-teaching-staff')),'learning does not duplicate staff or the material browser');
 ok(html.includes("currentTab === 'materials' && renderCourseMaterials(course, true)")&&html.includes("currentTab === 'study' && renderCourseLearning()"),'course routes render both pages inside the existing app shell');
+const sharedLink = part('  const sharedCourseId =','  const buildMockExamQuestions =');
+function sharedCourse(search, allowed, courses) {
+  const opened = [], messages = [];
+  let effect;
+  const context = vm.createContext({
+    URLSearchParams, window:{ location:{ search }, FakultetiApprovals:{ can:section=>allowed && section==='courses' } },
+    allCourses:courses, actualRole:'student', retainedEnrolledCourseIds:[course.id],
+    useRef:current=>({current}), useEffect:callback=>{ effect=callback; },
+    openCourse:(...args)=>opened.push(args), showToast:message=>messages.push(message)
+  });
+  vm.runInContext(sharedLink,context);
+  effect(); effect();
+  return { opened, messages };
+}
+const linked = sharedCourse('?course=course-a',true,[course]);
+ok(linked.opened.length===1&&linked.opened[0][0]===course&&linked.opened[0][1]===false,'course link opens the matching subject overview once through the normal permission-checked navigation');
+const denied = sharedCourse('?course=course-a',false,[course]);
+ok(denied.opened.length===0&&denied.messages.length===0,'accounts without course permissions do not process course links');
+const missing = sharedCourse('?course=unknown',true,[course]);
+ok(missing.opened.length===0&&missing.messages.length===1,'unknown course links leave navigation intact and explain the missing subject');
 for(const mirror of ['github-publish/index.html','github-publish/fakulteti-online.html'])ok(fs.readFileSync(path.join(root,mirror),'utf8')===html,'HTML mirror matches');
 console.log(`PASS: ${checks} course card checks — staff roles, programme/year/group scope, missing names, progress and navigation.`);
 module.exports={html,h,nodes,text,context:c,selected,course};
