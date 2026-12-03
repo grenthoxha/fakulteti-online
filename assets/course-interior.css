@@ -1,5 +1,5 @@
-/* Share the course palette with the active navigation while a course is open. */
-:is(.course-detail-page,.mobile-nav[data-course-palette]) {
+/* Share the palette across the course cards, detail page and active navigation. */
+:where(.course-detail-page,[data-course-palette]) {
   --course-accent:#245ba2;
   --course-accent-light:#a7ccff;
   --course-cover-start:#122a4b;
@@ -15,12 +15,12 @@
   padding-inline:16px!important;
   padding-bottom:calc(var(--app-mobile-nav-space,70px) + 24px)!important;
 }
-:is(.course-detail-page,.mobile-nav)[data-course-palette="1"] { --course-accent:#0d685d; --course-accent-light:#9be0cf; --course-cover-start:#103a38; --course-cover-end:#1a6b60; }
-:is(.course-detail-page,.mobile-nav)[data-course-palette="2"] { --course-accent:#65469d; --course-accent-light:#d3c1ff; --course-cover-start:#2a204c; --course-cover-end:#644984; }
-:is(.course-detail-page,.mobile-nav)[data-course-palette="3"] { --course-accent:#93501f; --course-accent-light:#ffd2a0; --course-cover-start:#44251b; --course-cover-end:#89512f; }
-:is(.course-detail-page,.mobile-nav)[data-course-palette="4"] { --course-accent:#963b60; --course-accent-light:#f5b7d2; --course-cover-start:#481e34; --course-cover-end:#8e4b6a; }
-:is(.course-detail-page,.mobile-nav)[data-course-palette="5"] { --course-accent:#44632c; --course-accent-light:#c9e3a7; --course-cover-start:#293b27; --course-cover-end:#536e3e; }
-.dark :is(.course-detail-page,.mobile-nav[data-course-palette]) { --course-ink:var(--course-accent-light); }
+[data-course-palette="1"] { --course-accent:#0d685d; --course-accent-light:#9be0cf; --course-cover-start:#103a38; --course-cover-end:#1a6b60; }
+[data-course-palette="2"] { --course-accent:#65469d; --course-accent-light:#d3c1ff; --course-cover-start:#2a204c; --course-cover-end:#644984; }
+[data-course-palette="3"] { --course-accent:#93501f; --course-accent-light:#ffd2a0; --course-cover-start:#44251b; --course-cover-end:#89512f; }
+[data-course-palette="4"] { --course-accent:#963b60; --course-accent-light:#f5b7d2; --course-cover-start:#481e34; --course-cover-end:#8e4b6a; }
+[data-course-palette="5"] { --course-accent:#44632c; --course-accent-light:#c9e3a7; --course-cover-start:#293b27; --course-cover-end:#536e3e; }
+.dark :where(.course-detail-page,[data-course-palette]) { --course-ink:var(--course-accent-light); }
 html .app-shell nav.mobile-nav[data-course-palette] {
   background:var(--course-tint) !important;
   border-top-color:var(--course-edge);

@@ -5,7 +5,7 @@ const h=(type,props,...children)=>({type,props:props||{},children:children.flat(
 const nodes=t=>t&&typeof t==='object'?[t,...t.children.flatMap(nodes)]:[];
 const text=t=>t&&typeof t==='object'?t.children.map(text).join(''):String(t??'');
 const c=vm.createContext({React:{createElement:h}});
-vm.runInContext(line('const normalizeOfficialScheduleText =')+part('const officialCourseMatchScore =','const OFFICIAL_PSYCHOLOGY_SCHEDULE_TEST =')+line('const foldFacultyText =')+part('function getCourseTeachingStaff(','function formatFilozofikuProf(')+'this.staff=getCourseTeachingStaff;',c);
+vm.runInContext(line('const normalizeOfficialScheduleText =')+part('const officialCourseMatchScore =','const OFFICIAL_PSYCHOLOGY_SCHEDULE_TEST =')+line('const foldFacultyText =')+line('const getCoursePalette =')+part('function getCourseTeachingStaff(','function formatFilozofikuProf(')+'this.staff=getCourseTeachingStaff;',c);
 vm.runInContext(html.match(/const FILOZOFIKU_ROOMS_FALLBACK = (\{.*\});/)[0]+'this.rooms=FILOZOFIKU_ROOMS_FALLBACK;',c);
 let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
 const course={id:'course-a',title:'Psikologji zhvillimore I',chapters:[{id:'one'}],prof:'Sipas caktimit të fakultetit'},program={groupName:'Psikologji'};
@@ -35,6 +35,12 @@ const opened=[];Object.assign(c,{window:{},getCoursesSelectedSemester:()=>({sele
 vm.runInContext(part('  const renderCoursesSemesterList =','  /* ══ PROVIMET')+'this.render=renderCoursesSemesterList;',c);
 const tree=c.render(),cards=nodes(tree).filter(n=>n.props.className?.split(' ').includes('course-summary-card'));
 ok(cards.length===2,'keeps all enrolled course cards');
+const cardPalette=cards[0].props['data-course-palette'];
+vm.runInContext('this.detailPalette=getCoursePalette("course-a");',c);
+ok(cardPalette===c.detailPalette&&cardPalette!==cards[1].props['data-course-palette'],'cards use the same course id palette as the detail page');
+selected.courses.reverse();
+ok(nodes(c.render()).find(n=>n.props.key===course.id).props['data-course-palette']===cardPalette,'the card color stays with the course after reordering');
+selected.courses.reverse();
 ok(!text(cards[0]).includes('Linda Hoxha')&&!nodes(cards[0]).some(n=>n.props.className?.includes('course-teaching-staff')),'course list leaves staff details inside the course');
 ok(!text(cards[1]).includes('Prof.')&&!text(cards[1]).includes('Asist.'),'unknown staff does not clutter course list');
 ok(text(cards[0]).includes('50%'),'original chapter and exam progress calculation retained');

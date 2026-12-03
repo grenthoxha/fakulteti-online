@@ -1488,23 +1488,20 @@
     }
     /* Course-detail modern learning styling */
     .courses-page .course-summary-card {
-      --course-accent: var(--brand-rgb); position: relative; isolation: isolate; overflow: hidden;
-      background: linear-gradient(145deg,rgba(var(--course-accent),.09),rgba(var(--course-accent),.025) 70%),var(--surface);
-      border-color: rgba(var(--course-accent),.17); box-shadow: 0 3px 12px -8px rgba(var(--course-accent),.24);
+      position: relative; isolation: isolate; overflow: hidden;
+      background: linear-gradient(145deg,color-mix(in srgb,var(--course-ink) 13%,var(--surface)),var(--surface) 92%);
+      border-color: var(--course-edge); box-shadow: 0 3px 12px -8px color-mix(in srgb,var(--course-ink) 24%,transparent);
       transition: border-color .18s ease,box-shadow .18s ease;
     }
-    .courses-page .course-summary-card:nth-child(3n+2) { --course-accent: 34,111,143; }
-    .courses-page .course-summary-card:nth-child(3n+3) { --course-accent: 83,92,166; }
     .courses-page .course-summary-card::before {
       content: ''; position: absolute; width: 94px; height: 94px; top: -49px; right: -28px;
-      border: 1px solid rgba(var(--course-accent),.12); border-radius: 50%;
-      background: rgba(var(--course-accent),.035); pointer-events: none;
+      border: 1px solid var(--course-edge); border-radius: 50%;
+      background: color-mix(in srgb,var(--course-ink) 5%,transparent); pointer-events: none;
     }
     .courses-page .course-summary-card > span { position: relative; z-index: 1; }
-    .courses-page .course-summary-card:hover { border-color: rgba(var(--course-accent),.32); box-shadow: 0 5px 16px -9px rgba(var(--course-accent),.3); }
-    .courses-page .course-progress-ring { border-radius: 50%; background: rgba(255,255,255,.65); }
-    .dark .courses-page .course-summary-card { background: linear-gradient(145deg,rgba(var(--course-accent),.17),rgba(var(--course-accent),.025) 75%),var(--surface); border-color: rgba(var(--course-accent),.24); }
-    .dark .courses-page .course-progress-ring { background: rgba(255,255,255,.045); }
+    .courses-page .course-summary-card:hover { border-color: color-mix(in srgb,var(--course-ink) 34%,var(--line)); box-shadow: 0 5px 16px -9px color-mix(in srgb,var(--course-ink) 30%,transparent); }
+    .courses-page .course-progress-ring { border-radius: 50%; background:var(--course-tint); }
+    .courses-page .course-card-accent { color:var(--course-ink); }
     @media(prefers-reduced-motion:reduce) { .courses-page .course-summary-card { transition: none; } }
     .course-detail-page { min-width: 0; }
     .course-overview{max-width:640px;display:grid;gap:15px;padding-top:4px}
@@ -1723,7 +1720,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-10">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-11">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -10069,6 +10066,7 @@ function installFilozofikuScheduleDirections(data) {
 }
 installFilozofikuScheduleDirections(FILOZOFIKU_ROOMS_FALLBACK);
 
+const getCoursePalette = id => id ? Array.from(String(id)).reduce((index,char) => (index * 31 + char.charCodeAt(0)) % 6, 0) : undefined;
 function getCourseTeachingStaff(course, { program, data, schedule = [], branchId, yearId, groupId = '', courses = [course] } = {}) {
   const cleanName = value => {
     const name = String(value || '').replace(/\s+/g, ' ').trim();
@@ -11983,7 +11981,7 @@ function AcademyApp({
   const facultyContext = getStudentFacultyContext(branchId, unitStorage.getItem('u_faculty'));
   const facultyScheduleProgram = getFacultyScheduleProgram(branchId, yearId);
   const [course, setCourse] = useState(null);
-  const coursePalette = course?.id ? Array.from(String(course.id)).reduce((index, char) => (index * 31 + char.charCodeAt(0)) % 6, 0) : undefined;
+  const coursePalette = getCoursePalette(course?.id);
   const [view, setViewRaw] = useState(() => (initialView ? window.FakultetiApprovals?.fallback(initialView) : window.FakultetiApprovals?.landing(getInitialAcademyView(actualRole, studentFullName || studentName, branchId))) || initialView || getInitialAcademyView(actualRole, studentFullName || studentName, branchId)); // home | course | settings | exam
   /* Historia e navigimit: "kthehu" të çon gjithmonë aty ku ishe më parë */
   const navStackRef = useRef([]);
@@ -33471,7 +33469,7 @@ Nënshkrimi: _____________________`;
     const ring = pct => ce("span", { className: "course-progress-ring relative w-[34px] h-[34px] shrink-0", "aria-label": `${pct}% e lëndës e përfunduar` },
       ce("svg", { width: 34, height: 34, viewBox: "0 0 46 46", "aria-hidden": "true" },
         ce("circle", { cx: 23, cy: 23, r: R, fill: "none", stroke: "currentColor", strokeWidth: 5, className: "text-black/[0.07] dark:text-white/10" }),
-        pct > 0 && ce("circle", { cx: 23, cy: 23, r: R, fill: "none", stroke: "currentColor", strokeWidth: 5, strokeLinecap: "round", strokeDasharray: `${(pct / 100) * C} ${C}`, transform: "rotate(-90 23 23)", className: "text-brand-600" })),
+        pct > 0 && ce("circle", { cx: 23, cy: 23, r: R, fill: "none", stroke: "currentColor", strokeWidth: 5, strokeLinecap: "round", strokeDasharray: `${(pct / 100) * C} ${C}`, transform: "rotate(-90 23 23)", className: "course-card-accent" })),
       ce("span", { className: `absolute inset-0 flex items-center justify-center text-[9px] font-semibold tabular-nums ${pct > 0 ? 'text-primary' : 'text-tertiary'}` }, `${pct}%`));
     const dueFor = item => (item.cards || []).length ? getFlashcardReviewQueue(item.cards, (fcReviews.courses || {})[item.id] || {}, 'due', Date.now()).dueEntries.length : 0;
     const examFor = item => sortedDeadlines.find(d => d.type === 'exam' && d.courseId === item.id && daysUntil(d.date) >= 0);
@@ -33483,6 +33481,7 @@ Nënshkrimi: _____________________`;
       const pillCls = left !== null && left <= 7 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-brand-500/10 text-brand-700 dark:text-brand-300';
       return ce("button", {
     "data-access-hidden": typeof window !== 'undefined' && window.FakultetiApprovals && !(window.FakultetiApprovals.can("courses")) ? 'true' : undefined,
+        "data-course-palette": getCoursePalette(item.id),
         key: item.id,
         type: "button",
         onClick: () => openCourse(item),
@@ -33490,7 +33489,7 @@ Nënshkrimi: _____________________`;
       },
         ce("span", { className: "flex items-start justify-between" },
           ring(pct),
-          unitUiIcon(UNIT_UI_ICONS.chev, "w-4 h-4 text-tertiary shrink-0")),
+          unitUiIcon(UNIT_UI_ICONS.chev, "w-4 h-4 course-card-accent shrink-0")),
         ce("span", { className: "block text-[14.5px] font-[650] text-primary leading-[19px]" }, item.title),
         exam && ce("span", { className: `mt-auto self-start px-2 py-1 rounded-full text-[11px] font-semibold ${pillCls}` }, examText));
     };
