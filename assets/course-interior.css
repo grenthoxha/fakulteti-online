@@ -36,8 +36,9 @@
   z-index:-1;
   inset:0;
   pointer-events:none;
-  background:radial-gradient(circle at 92% 10%,#ffffff21,transparent 48%),
-    repeating-radial-gradient(circle at 99% 0%,#ffffff15 0 1px,transparent 1px 23px);
+  background:linear-gradient(180deg,transparent 42%,#0003),
+    radial-gradient(circle at 92% 10%,#ffffff17,transparent 48%),
+    repeating-radial-gradient(circle at 99% 0%,#ffffff0b 0 1px,transparent 1px 23px);
 }
 .course-overview-identity{display:flex;flex-direction:row-reverse;align-items:center;gap:18px;min-width:0}
 .course-overview-heading-copy{flex:1;min-width:0}
