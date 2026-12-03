@@ -175,6 +175,7 @@
     const [selected, setSelected] = React.useState([]), [filter, setFilter] = React.useState('');
     const [run, setRun] = React.useState(null), [progress, setProgress] = React.useState(null), [limit, setLimit] = React.useState(30);
     const target = scope === 'all' ? books : books.filter(book => selected.includes(book.id));
+    React.useEffect(() => { global.FakultetiMaterialReader.warm(); }, []);
     React.useEffect(() => {
       if (!run) return;
       const controller = new AbortController();
@@ -214,11 +215,12 @@
               h('label',{key:book.id},h('input',{type:'checkbox',checked:selected.includes(book.id),onChange:()=>pick(book)}),h('span',null,book.title,book.sub&&h('small',null,book.sub)))))),
           run&&h('div',{className:'bl-search-status',role:'status'},
             busy ? h(React.Fragment,null,`Duke kërkuar · ${progress?.done || 0} / ${run.books.length} libra`,h('button',{type:'button',onClick:()=>setRun(null)},'Ndalo'))
-              : matchCount ? `U gjet në ${matchCount} faqe të ${groups.length} librave.` : 'S’u gjet në tekstin e kërkueshëm.'),
+              : matchCount ? `${matchCount} faqe me përputhje · ${groups.length} ${groups.length === 1 ? 'libër' : 'libra'}`
+                : progress?.failed ? 'Asnjë përputhje në faqet e kontrolluara.' : 'S’u gjet në tekstin e kërkueshëm.'),
           busy&&progress?.active.map(book=>h('p',{key:book.id,className:'bl-search-status'},book.title,book.pages?` · ${book.page} / ${book.pages} faqe`:'')),
           !busy&&progress&&(progress.failed>0||progress.unreadable>0)&&h('p',{className:'bl-search-status'},[
-            progress.failed ? `${progress.failed} libra me faqe që nuk u ngarkuan` : '',
-            progress.unreadable ? `${progress.unreadable} libra pa tekst të kërkueshëm` : ''
+            progress.failed ? `${progress.failed} ${progress.failed === 1 ? 'libër' : 'libra'} me faqe që nuk u ngarkuan` : '',
+            progress.unreadable ? `${progress.unreadable} ${progress.unreadable === 1 ? 'libër' : 'libra'} pa tekst të kërkueshëm` : ''
           ].filter(Boolean).join(' · ')),
           groups.map(({book,matches})=>{
             const rows=matches.slice(0,remaining); remaining-=rows.length;
