@@ -182,10 +182,21 @@
     const [events,setEvents]=useState([]);
     const [catalog,setCatalog]=useState([]);
     const [rows,setRows]=useState([]),[query,setQuery]=useState(''),[tab,setTab]=useState('pending'),[selected,setSelected]=useState(null),[draft,setDraft]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+    const [showDetails,setShowDetails]=useState(false);
+    const detailHeading=useRef(null), openedRow=useRef(null), listSearch=useRef(null);
     const load=async()=>{setBusy(true);setError('');try{const [result,audit]=await Promise.all([api.list(),api.audit()]);setRows(result.requests);setCatalog(result.academicCatalog||[]);setEvents(audit.events);}catch(e){setError(errorText(e));}finally{setBusy(false);}};
     useEffect(()=>{if(!api.isAdmin())return;load();const timer=setInterval(()=>{if(!root.document.hidden)load();},30000);return()=>clearInterval(timer);},[]);
     useEffect(()=>{const release=root.lockFilozofikuPageScroll?.();const key=event=>{if(event.key==='Escape')onClose();};root.document.addEventListener('keydown',key);return()=>{release?.();root.document.removeEventListener('keydown',key);};},[]);
-    const choose=row=>{setSelected(row);setDraft({...row,academic:academicOf(row.profile),permissions:row.status==='pending'?Object.keys(SECTIONS):row.permissions,role:row.requestedRole==='instructor'&&row.status==='pending'?'instructor':row.role});setError('');setNotice('');};
+    useEffect(()=>{
+      if(showDetails){detailHeading.current?.focus();return;}
+      if(openedRow.current){const target=openedRow.current.isConnected&&!openedRow.current.disabled?openedRow.current:listSearch.current;target?.focus({preventScroll:true});}
+    },[showDetails]);
+    const choose=(row,event)=>{
+      openedRow.current=event?.currentTarget;
+      setSelected(row);
+      setDraft({...row,academic:academicOf(row.profile),permissions:row.status==='pending'?Object.keys(SECTIONS):row.permissions,role:row.requestedRole==='instructor'&&row.status==='pending'?'instructor':row.role});
+      setError('');setNotice('');setShowDetails(true);
+    };
     const save=async status=>{setBusy(true);setError('');setNotice('');try{
       const input={status,role:draft.role,permissions:draft.permissions,landing:draft.landing,version:selected.version};
       const academicChanged=Object.keys(draft.academic).some(key=>draft.academic[key]!==academicOf(selected.profile)[key]);
@@ -204,13 +215,17 @@
     if(!api.isAdmin()) return null;
     const visible=rows.filter(row=>row.id!==currentPolicy.id&&row.role!=='admin').filter(row=>tab==='all'||(tab==='active'?row.status==='approved':row.status==='pending')).filter(row=>(row.name+' '+row.email).toLocaleLowerCase('sq').includes(query.toLocaleLowerCase('sq')));
     return h('div',{className:'approval-manager-overlay',role:'dialog','aria-modal':true,'aria-label':'Aprovimet dhe qasja'},h('section',{className:'approval-manager card-surface'},
-      h('header',{className:'approval-manager-header'},h('div',null,h('h2',null,'Aprovimet dhe qasja'),h('p',null,rows.filter(r=>r.status==='pending').length+' në pritje · '+rows.filter(r=>r.status==='approved').length+' aktivë · '+rows.filter(r=>r.online).length+' llogari online')),h('button',{type:'button','aria-label':'Mbyll administrimin',className:'approval-icon-button',onClick:onClose},icon('M6 6l12 12M18 6L6 18'))),
-      root.FakultetiAdminAlertsControl&&h(root.FakultetiAdminAlertsControl),
-      h('div',{className:'approval-manager-body'},h('aside',{className:'approval-requests'},
-        h('div',{className:'approval-manager-tools'},h('input',{type:'search',placeholder:'Kërko emrin ose emailin',value:query,onChange:e=>setQuery(e.target.value),'aria-label':'Kërko kërkesat'}),h('button',{type:'button',onClick:load,disabled:busy,className:'approval-icon-button','aria-label':'Rifresko kërkesat'},icon('M20 8a8 8 0 10.5 5M20 3v5h-5'))),
+      h('header',{className:'approval-manager-header'},h('div',{className:'approval-manager-title'},
+        showDetails&&h('button',{type:'button','aria-label':'Kthehu te kërkesat',className:'approval-icon-button',onClick:()=>{setError('');setShowDetails(false);}},icon('M19 12H5m6-6-6 6 6 6')),
+        h('div',null,h('h2',showDetails?{ref:detailHeading,tabIndex:-1}:null,showDetails?'Detajet e llogarisë':'Aprovimet dhe qasja'),
+          !showDetails&&h('p',null,rows.filter(r=>r.status==='pending').length+' në pritje · '+rows.filter(r=>r.status==='approved').length+' aktivë · '+rows.filter(r=>r.online).length+' llogari online'))),
+        h('button',{type:'button','aria-label':'Mbyll administrimin',className:'approval-icon-button',onClick:onClose},icon('M6 6l12 12M18 6L6 18'))),
+      root.FakultetiAdminAlertsControl&&h('div',{className:'approval-manager-alerts',hidden:showDetails},h(root.FakultetiAdminAlertsControl)),
+      h('div',{className:'approval-manager-body'},h('aside',{className:'approval-requests',hidden:showDetails},
+        h('div',{className:'approval-manager-tools'},h('input',{ref:listSearch,type:'search',placeholder:'Kërko emrin ose emailin',value:query,onChange:e=>setQuery(e.target.value),'aria-label':'Kërko kërkesat'}),h('button',{type:'button',onClick:load,disabled:busy,className:'approval-icon-button','aria-label':'Rifresko kërkesat'},icon('M20 8a8 8 0 10.5 5M20 3v5h-5'))),
         h('div',{className:'approval-tabs',role:'group','aria-label':'Filtro kërkesat'},[['pending','Në pritje'],['active','Aktivë'],['all','Të gjithë']].map(([value,label])=>h('button',{key:value,type:'button','aria-pressed':tab===value,onClick:()=>setTab(value)},label,value==='pending'?' ('+rows.filter(row=>row.status==='pending').length+')':''))),
-        h('div',{className:'approval-request-list'},visible.length?visible.map(row=>h('button',{type:'button',key:row.id,disabled:busy,onClick:()=>choose(row),'aria-pressed':selected?.id===row.id,className:'approval-request'},h('span',{className:'approval-request-avatar'},row.name.split(/\s+/).map(p=>p[0]).slice(0,2).join('')),h('span',null,h('strong',null,row.name),h('small',null,row.email),h('small',{className:'approval-request-status'},({pending:'Në pritje',approved:'Aprovuar',rejected:'Refuzuar',suspended:'Pezulluar'})[row.status])))):h('div',{className:'approval-request-empty',role:'status'},!busy&&h('span',{'aria-hidden':true},icon('M4 5h16v14H4zM4 14h4l2 2h4l2-2h4')),h('p',null,busy?'Po ngarkohen kërkesat…':'Nuk ka kërkesa në këtë listë.')))),
-      h('section',{className:'approval-user-details'},selected&&draft?h(React.Fragment,null,
+        h('div',{className:'approval-request-list'},visible.length?visible.map(row=>h('button',{type:'button',key:row.id,disabled:busy,onClick:event=>choose(row,event),'aria-pressed':selected?.id===row.id,className:'approval-request'},h('span',{className:'approval-request-avatar'},row.name.split(/\s+/).map(p=>p[0]).slice(0,2).join('')),h('span',null,h('strong',null,row.name),h('small',null,row.email),h('small',{className:'approval-request-status'},({pending:'Në pritje',approved:'Aprovuar',rejected:'Refuzuar',suspended:'Pezulluar'})[row.status])))):h('div',{className:'approval-request-empty',role:'status'},!busy&&h('span',{'aria-hidden':true},icon('M4 5h16v14H4zM4 14h4l2 2h4l2-2h4')),h('p',null,busy?'Po ngarkohen kërkesat…':'Nuk ka kërkesa në këtë listë.')))),
+      showDetails&&selected&&draft&&h('section',{className:'approval-user-details'},
         h('div',{className:'approval-user-heading'},h('h3',null,selected.name),h('p',null,selected.email),h('p',{className:'text-sm text-secondary'},selected.online?'Llogari online':'Llogari e mëparshme · Ende pa u lidhur online'),selected.lastLogin&&h('p',{className:'text-sm text-secondary'},'Hyrja e fundit: '+new Date(selected.lastLogin).toLocaleString('sq'))),
         h('fieldset',{className:'approval-academic',disabled:busy||!selected.online||!catalog.length},h('legend',null,'Fakulteti dhe drejtimi'),
           h('p',null,selected.online?'Cakto drejtimin dhe vitin. Pas aprovimit studenti hyn drejtpërdrejt, pa i zgjedhur përsëri.':'Caktimi bëhet pasi përdoruesi ta lidhë llogarinë online.'),
@@ -226,7 +241,7 @@
         h('div',{className:'approval-save-actions'},h('button',{type:'button',disabled:busy,className:'approval-primary',onClick:()=>save('approved')},selected.status==='approved'?'Ruaj qasjen':'Aprovo llogarinë'),selected.status==='approved'&&h('button',{type:'button',disabled:busy,className:'approval-secondary',onClick:()=>save('suspended')},'Pezullo qasjen'),selected.status!=='approved'&&h('button',{type:'button',disabled:busy,className:'approval-text-button',onClick:()=>save('rejected')},'Refuzo kërkesën')),
         h('section',{className:'approval-permissions'},h('h3',null,'Aktiviteti i llogarisë'),
           events.filter(event=>event.email===selected.email).slice(0,8).map((event,index)=>h('p',{key:index,className:'text-sm text-secondary'},({register:'Regjistrim',request:'Kërkesë për qasje',login:'Hyrje',recover:'Rikuperim','access:opened':'Qasje në app','access:requested':'U kërkua qasje','academic:assigned':'U caktua drejtimi','access:approved':'Qasja u aprovua','access:suspended':'Qasja u pezullua','access:rejected':'Kërkesa u refuzua'})[event.action]||event.action,' · ',new Date(event.createdAt).toLocaleString('sq')))),
-        notice&&h('p',{role:'status',className:'approval-notice'},notice)) : h('div',{className:'approval-empty'},icon('M12 3l8 4v5c0 5-8 9-8 9s-8-4-8-9V7zM8 12l3 3 5-6'),h('p',null,'Zgjidh një përdorues për aprovimin dhe qasjen.')))),
+        notice&&h('p',{role:'status',className:'approval-notice'},notice))),
       error&&h('p',{className:'approval-error approval-manager-error',role:'alert'},error)));
   };
   root.FakultetiManageAccountsButton = function ManageAccountsButton() {

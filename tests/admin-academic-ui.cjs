@@ -22,6 +22,15 @@ const change=(label,value)=>{find(label).props.onChange({target:{value}});render
 async function flush(){for(let i=0;i<8;i++)await Promise.resolve();render();}
 (async()=>{
  await api.check();render();await flush();
+ const requestList=()=>nodes(tree).find(n=>n.props.className==='approval-requests');
+ const details=()=>nodes(tree).find(n=>n.props.className==='approval-user-details');
+ ok(!requestList().props.hidden&&!details(),'approval manager starts in the request list');
+ change('Kërko kërkesat','Arta');
+ nodes(tree).find(n=>n.props.className==='approval-request').props.onClick();render();
+ ok(requestList().props.hidden&&details()&&find('Kthehu te kërkesat'),'selecting a request opens a separate account screen');
+ find('Kthehu te kërkesat').props.onClick();render();
+ ok(!requestList().props.hidden&&!details()&&find('Kërko kërkesat').props.value==='Arta','back restores the list and its search text');
+ change('Kërko kërkesat','');
  nodes(tree).find(n=>n.props.className==='approval-request').props.onClick();render();
  ok(find('Fakulteti i përdoruesit')&&find('Drejtimi i përdoruesit'),'applicant has academic selectors');
  ok(find('Drejtimi i përdoruesit').props.disabled,'programme waits for faculty selection');
