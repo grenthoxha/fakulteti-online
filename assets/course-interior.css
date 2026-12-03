@@ -72,22 +72,22 @@ html .app-shell nav.mobile-nav--course {
   color:var(--ink);
   cursor:pointer;
 }
-.course-toolbar-icon:hover,.course-toolbar-icon[aria-expanded=true]{background:var(--course-tint);color:var(--course-ink)}
+.course-toolbar-icon:hover{background:var(--course-tint);color:var(--course-ink)}
 .course-toolbar-icon:focus-visible{outline:2px solid var(--course-ink);outline-offset:2px}
 .course-detail-page .course-overview{gap:14px;padding-top:0}
 .course-overview-banner{min-width:0}
 .course-detail-page .course-overview-heading {
   position:relative;
   display:grid;
-  grid-template-columns:minmax(0,1fr) min(24%,118px);
+  grid-template-columns:minmax(0,1fr) min(20%,86px);
   align-items:center;
-  gap:12px;
-  padding:4px 2px 6px;
+  gap:10px;
+  padding:4px 2px 8px;
   overflow:hidden;
 }
 .course-overview-identity{min-width:0}
-.course-detail-page .course-overview-heading h1{font-size:clamp(25px,6.4vw,40px);line-height:1.13;letter-spacing:-.035em;font-weight:730}
-.course-detail-page .course-overview-meta{font-size:12px;line-height:18px;margin-top:7px;color:var(--course-ink)}
+.course-detail-page .course-overview-heading h1{font-size:clamp(22px,5.2vw,30px);line-height:1.16;letter-spacing:-.025em;font-weight:700;overflow-wrap:anywhere}
+.course-detail-page .course-overview-meta{font-size:12px;line-height:17px;margin-top:4px;color:var(--course-ink)}
 .course-overview-art {
   display:grid;
   place-items:center;
@@ -120,7 +120,7 @@ html .app-shell nav.mobile-nav--course {
   mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);
   transform:rotate(-37deg);
 }
-.course-detail-page .course-overview .course-teaching-staff{margin:8px 0 0;font-size:12px;line-height:17px}
+.course-detail-page .course-overview .course-teaching-staff{margin:5px 0 0;font-size:12px;line-height:17px}
 .course-detail-page .course-overview .course-teaching-staff>div{column-gap:7px}
 .course-overview-heading .course-teaching-staff dt{width:6.1em;color:var(--muted)}
 .course-overview-heading .course-teaching-staff dd{color:var(--ink)}
@@ -268,7 +268,7 @@ html .app-shell nav.mobile-nav--course {
 .course-detail-page--lecture{background:linear-gradient(180deg,var(--course-tint),var(--surface) 250px)}
 .course-detail-page .lms-lecture{display:grid;gap:14px;min-height:0;padding-top:2px}
 .course-detail-page .lms-lecture-heading{padding:4px 2px 0}
-.course-detail-page .lms-lecture-heading h1{font-size:clamp(25px,5vw,36px);line-height:1.17;letter-spacing:-.035em}
+.course-detail-page .lms-lecture-heading h1{font-size:clamp(22px,5vw,30px);line-height:1.17;letter-spacing:-.025em;overflow-wrap:anywhere}
 .course-detail-page .lms-lecture-meta {
   display:flex;
   flex-wrap:wrap;

@@ -154,3 +154,34 @@ html[data-density] main.app-main .home-dashboard > :not([hidden]) ~ .home-sectio
 .home-dashboard .home-service-reference.is-privileged:hover {border-color:#8baad2;}
 .dark .home-dashboard .home-service-reference.is-privileged {background:radial-gradient(ellipse at 100% 0,rgba(196,160,90,.1),transparent 64%),linear-gradient(135deg,#203654,#17283f);border-color:#415b7b;box-shadow:inset 0 1px 0 rgba(199,221,255,.07);}
 .dark .home-dashboard .home-service-reference.is-privileged:hover {border-color:#6581a5;}
+.home-schedule-heading-actions { display:flex; align-items:center; gap:8px; flex:none; }
+.home-note-trigger {
+  display:grid; place-items:center; width:40px; height:40px; border-radius:12px;
+  border:1px solid var(--line); background:var(--surface-muted); color:rgb(var(--brand-rgb));
+}
+.dark .home-note-trigger { color:#a7ccff; }
+.home-note-overlay {
+  position:fixed; inset:0; z-index:80; display:grid; align-items:end; justify-items:center;
+  background:rgba(8,18,34,.45);
+}
+.home-note-form {
+  display:grid; gap:12px; width:min(100%,480px); max-height:90dvh; overflow:auto;
+  padding:16px 16px max(16px,env(safe-area-inset-bottom)); border:1px solid var(--line);
+  border-radius:20px 20px 0 0; background:var(--surface); color:var(--ink); box-shadow:0 8px 32px #07112226;
+}
+.home-note-form h2 { font-size:18px; font-weight:700; }
+.home-note-form label { display:grid; gap:5px; color:var(--muted); font-size:12px; font-weight:600; }
+.home-note-form :is(select,textarea) {
+  width:100%; min-width:0; min-height:44px; padding:8px 10px; border:1px solid var(--line);
+  border-radius:10px; background:var(--surface-muted); color:var(--ink); font-size:16px; font-weight:400;
+}
+.home-note-form textarea { resize:vertical; }
+.home-note-actions { display:flex; justify-content:flex-end; gap:8px; }
+.home-note-actions button { min-height:44px; padding:0 14px; border-radius:10px; color:var(--muted); font-size:13px; font-weight:650; }
+.home-note-actions button[type=submit] { background:#1557b0; color:#fff; }
+.home-note-actions button:disabled { opacity:.55; }
+:is(.home-note-trigger,.home-note-form :is(button,select,textarea)):focus-visible { outline:2px solid rgb(var(--brand-rgb)); outline-offset:2px; }
+@media(min-width:560px) {
+  .home-note-overlay { align-items:center; padding:16px; }
+  .home-note-form { border-radius:20px; }
+}

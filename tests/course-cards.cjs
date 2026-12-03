@@ -89,13 +89,9 @@ ok(regularOutline?.props.model===regularModel&&nodes(detail).some(n=>n.type==='M
 nodes(ChapterList(regularOutline.props)).find(n=>n.type==='button').props.onClick();ok(courseTabs.at(-1)===0,'an ordinary chapter opens directly from the course overview');
 ok(!text(detail).includes('Fillo leximin')&&!nodes(detail).some(n=>n.type==='input'),'overview leaves reader and upload actions inside their existing destinations');
 nodes(detail).find(n=>n.type==='MaterialEntry').props.onOpen();ok(courseTabs.at(-1)==='materials','student-material entry navigates to the separate material page');
-vm.runInContext('this.learning=renderCourseLearning;',c);
-Object.assign(c,{iconBtn:'button',unitReadJson:()=>({}),openCourseBook(){},openCourseReader(){},openCourseLecture(){},UNIT_BOOK_POS:'book-position',formatLastStudied:()=>'',READ_ICONS:{book:'book'},renderCourseMaterials:()=>null});
-const learning=c.learning();ok(nodes(learning).some(n=>n.type==='LearningPath')&&nodes(learning).some(n=>n.type==='input'&&n.props.type==='file'),'study renders the weekly learning path and preserves personal PDF upload');
-c.chapters=[];const emptyLearning=c.learning();ok(nodes(emptyLearning).some(n=>n.type==='LearningPath'&&typeof n.props.onUpload==='function')&&nodes(emptyLearning).some(n=>n.type==='input'&&n.props.type==='file'),'a new master or bachelor course permits personal PDF reading before lecture content is uploaded');c.chapters=course.chapters;
-ok(nodes(learning).find(n=>n.type==='LearningPath').props.model===c.courseLearningModel,'weekly view uses the account-scoped progression model');
-ok(!nodes(learning).some(n=>n.type==='MaterialEntry')&&!nodes(learning).some(n=>n.props.className?.includes('course-teaching-staff')),'learning does not duplicate staff or the material browser');
-ok(html.includes("currentTab === 'materials' && renderCourseMaterials(course, true)")&&html.includes("currentTab === 'study' && renderCourseLearning()"),'course routes render both pages inside the existing app shell');
+ok(!html.includes('setCourseMenuOpen')&&!html.includes('renderCourseLearning'),'the overflow menu and the duplicate weekly route are removed');
+ok(html.includes("currentTab === 'materials' && renderCourseMaterials(course, true)")&&html.includes("currentTab === 'book' && courseBook && renderCourseBook()"),'material and previously saved book routes remain accessible');
+Object.assign(c,{unitReadJson:()=>({}),openCourseBook(){},openCourseReader(){},openCourseLecture(){},UNIT_BOOK_POS:'book-position',formatLastStudied:()=>'',READ_ICONS:{book:'book'},renderCourseMaterials:()=>null});
 const catalog=vm.createContext({BRANCHES:[],FILOZOFIKU_ROOMS_FALLBACK:c.rooms,FILOZOFIKU_SOURCE_URL:'official-timetable',FILOZOFIKU_PROGRAM_GROUPS:{'pune-sociale':'Punë Sociale',sociologji:'Sociologji'}});
 vm.runInContext(line('const foldFacultyText =')+part('const SOCIAL_WORK_PSYCHOLOGY_PREVIEW =','function getCourseTeachingStaff('),catalog);
 const catalogCourses=catalog.BRANCHES.flatMap(branch=>branch.years.flatMap(year=>year.semesters.flatMap(semester=>semester.courses)));
@@ -130,18 +126,18 @@ const noteContext=vm.createContext({
     return [noteState[index],value=>{noteState[index]=value;}];
   }},
   unitStorage:{getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)},
-  course,setCourseNoteRecords:value=>{updatedNotes=value;},showToast:(_message,icon)=>{if(icon==='⚠️')noteErrors.push(icon);}
+  course,ModalPortal:'Portal',unitReaderIcon:()=>null,
+  setCourseNoteRecords:value=>{updatedNotes=value;},showToast:(_message,icon)=>{if(icon==='⚠️')noteErrors.push(icon);}
 });
 vm.runInContext(part('const dateKey =','const daysUntil =')+part('  const saveCourseDayNote =','  const [done, setDone]')+
-  part('    const appendCourseNote =','    const renderCoursePath =')+
-  'this.View=CourseDailyNotes;this.save=saveCourseDayNote;this.read=readCourseNoteRecords;this.noteText=courseNoteText;this.add=appendCourseNote;',noteContext);
+  'this.View=CourseDailyNotes;this.HomeNote=HomeCourseNote;this.save=saveCourseDayNote;this.read=readCourseNoteRecords;this.noteText=courseNoteText;this.add=appendCourseNote;',noteContext);
 noteContext.save(course.id,'2026-12-01',()=> 'Ditë e parë');
 noteContext.save(course.id,'2026-12-03',()=> 'Shënimi i sotëm');
 noteContext.save(course.id,'2026-12-03',current=>current+'\nCitimi');
 ok(updatedNotes[course.id].undated===oldNote&&updatedNotes.other==='Lëndë tjetër','first dated save preserves legacy notes and other courses');
 ok(noteContext.noteText(updatedNotes[course.id])===`${oldNote}\n\nDitë e parë\n\nShënimi i sotëm\nCitimi`,'copy, search and profile can still read all notes as text');
 const changes=[];
-const noteProps={record:noteContext.read(noteContext.unitStorage)[course.id],onChange:(...args)=>changes.push(args),onAdd:noteContext.add,onCopy(){}};
+const noteProps={record:noteContext.read(noteContext.unitStorage)[course.id],onChange:(...args)=>changes.push(args),onAdd:text=>noteContext.add(course.id,text),onCopy(){}};
 let noteTree=noteContext.View(noteProps);
 const dayLabels=nodes(noteTree).filter(n=>n.props.className==='course-daily-note-toggle');
 ok(dayLabels.map(n=>text(n.children[0].children[0])).join('|')==='Sot · 3 dhjetor 2026|1 dhjetor 2026|Pa datë','daily notes render newest first with undated notes last');
@@ -169,8 +165,31 @@ ok(!findDraft(noteContext.View(noteProps)),'cancel dismisses the editor');
 Object.assign(c,{CourseDailyNotes:'DailyNotes',courseNoteRecords:updatedNotes,appendCourseNote:noteContext.add});
 const notesView=c.path(true), noteViewNodes=nodes(notesView);
 ok(noteViewNodes.some(n=>n.type==='DailyNotes')&&noteViewNodes.some(n=>n.type==='h1'),'notes appear below the retained course header and tabs');
-ok(noteViewNodes.find(n=>n.type==='DailyNotes').props.onAdd===noteContext.add,'the Notes tab connects its composer to the course note appender');
+noteContext.unitStorage.setItem=(key,value)=>store.set(key,value);
+noteViewNodes.find(n=>n.type==='DailyNotes').props.onAdd('Nga lënda');
+ok(updatedNotes[course.id]['2026-12-03'].endsWith('Nga lënda'),'the Notes tab appends to the selected course');
 ok(!noteViewNodes.some(n=>n.type==='MaterialEntry'||['course-overview-entries','course-overview-tools'].includes(n.props.className)),'the Notes tab shows only notes below the tabs');
+let homeDraft=null;
+noteContext.React.useState=()=>[homeDraft,next=>{homeDraft=typeof next==='function'?next(homeDraft):next;}];
+const homeCourses=[course,{id:'other',title:'Statistikë'}];
+const homeNote=(courses=homeCourses)=>noteContext.HomeNote({courses,onSave:noteContext.add});
+ok(homeNote([])===null,'home has no note action without accessible courses');
+findNotesButton(homeNote()).props.onClick();
+let homeForm=findDraft(homeNote());
+const noteField=(form,type)=>nodes(form).find(n=>n.type===type);
+ok(nodes(homeForm).find(n=>n.props.type==='submit').props.disabled,'a course and note are required');
+noteField(homeForm,'select').props.onChange({target:{value:'other'}});
+noteField(homeForm,'textarea').props.onChange({target:{value:'  Nga Kreu  '}});
+homeForm=findDraft(homeNote());
+homeForm.props.onSubmit(submit);
+ok(!findDraft(homeNote())&&updatedNotes.other['2026-12-03']==='Nga Kreu'&&updatedNotes.other.undated==='Lëndë tjetër','home saves trimmed text to the chosen course without replacing older notes');
+findNotesButton(homeNote([course])).props.onClick();
+homeForm=findDraft(homeNote([course]));
+ok(noteField(homeForm,'select').props.value===course.id,'a single accessible course is selected automatically');
+noteField(homeForm,'textarea').props.onChange({target:{value:'Shënim në pritje'}});
+noteContext.unitStorage.setItem=()=>{throw Error('storage full');};
+findDraft(homeNote([course])).props.onSubmit(submit);
+ok(noteField(findDraft(homeNote([course])),'textarea').props.value==='Shënim në pritje','failed home save keeps the draft open');
 const tabMotion=[];
 let rawTab, notesOpen;
 const tabContext=vm.createContext({
