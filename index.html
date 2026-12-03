@@ -1704,7 +1704,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-15">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-16">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -21182,8 +21182,9 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       if (saved) showToast('U shtua te shënimet e lëndës.', '📝');
     };
     const renderCoursePath = (showNotes = false) => {
-      const showSummary = chapters.length > 0 && !course.syllabusPreview;
+      const hasSeparateLearningPage = chapters.length > 0 && !course.syllabusPreview;
       const hasPractice = cards.length > 0 || quizzes.length > 0;
+      const courseMeta = [course.ects ? `${course.ects} ECTS` : '', hasSeparateLearningPage ? `${chapters.length} kapituj` : ''].filter(Boolean).join(' · ');
       const row = (key, title, subtitle, drawing, onClick, extra) => lh('button', {
         key, type: 'button', className: 'course-overview-row', onClick
       }, lh('span', { className: 'course-overview-icon' }, lessonIcon(drawing, 'w-5 h-5')),
@@ -21194,11 +21195,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           lh('header', { className: 'course-overview-heading' },
             lh('div', { className: 'course-overview-identity' },
               lh('h1', { tabIndex: -1 }, course.title),
-              (course.ects || chapters.length > 0) && lh('p', { className: 'course-overview-meta' }, [course.ects ? `${course.ects} ECTS` : null, chapters.length ? `${chapters.length} kapituj` : null].filter(Boolean).join(' · ')),
+              courseMeta && lh('p', { className: 'course-overview-meta' }, courseMeta),
               renderCourseTeachingStaff(course)),
             lh('div', { className: 'course-overview-art', 'aria-hidden': true }, lh('span', { className: 'course-overview-orbit' }))),
           lh(window.FakultetiLearningPath.Navigation, {
-            active: showNotes ? 'notes' : 'path', hasLearning: chapters.length > 0, hasMaterials: hasCourseMaterials,
+            active: showNotes ? 'notes' : 'path', hasLearning: hasSeparateLearningPage, hasMaterials: hasCourseMaterials,
             onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
           })),
         showNotes ? lh(CourseDailyNotes, {
@@ -21220,8 +21221,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
                 lh('div', { className: 'course-overview-track', role: 'progressbar', 'aria-label': 'Progresi i mësimit', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': progressPct }, lh('span', { style: { width: `${progressPct}%` } }))),
             hasCourseMaterials && renderCourseMaterials(course),
             courseBook && lh('section', { className: 'course-overview-personal-book' }, row('book', courseBook.name, `${courseBook.pages} faqe · Libri yt`, READ_ICONS.book, openCourseBook))),
-          (showSummary || hasPractice) && lh('section', { className: 'course-overview-tools', 'aria-label': 'Mjetet e lëndës' },
-            showSummary && row('summary', 'Përmbledhja', null, READ_ICONS.list, () => openCourseTab('cheatsheet')),
+          (hasSeparateLearningPage || hasPractice) && lh('section', { className: 'course-overview-tools', 'aria-label': 'Mjetet e lëndës' },
+            hasSeparateLearningPage && row('summary', 'Përmbledhja', null, READ_ICONS.list, () => openCourseTab('cheatsheet')),
             hasPractice && row('practice', 'Praktiko', practiceSub, READ_ICONS.bolt, openCoursePractice))));
     };
     const renderCourseLearning = () => {
@@ -21600,7 +21601,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       currentTab === 'brain' && course.id === BRAIN_COURSE_ID && React.createElement(BrainStudyModule, { language: uiLanguage, isDark }),
 
       !['path', 'lecture', 'read', 'book', 'syllabus', 'brain'].includes(currentTab) && lh(window.FakultetiLearningPath.Navigation, {
-        active: currentTab, hasLearning: chapters.length > 0, hasMaterials: hasCourseMaterials, onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
+        active: currentTab, hasLearning: chapters.length > 0 && !course.syllabusPreview, hasMaterials: hasCourseMaterials, onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
       }),
 
       /* RRUGA E LËNDËS (A) · MËSIMI HAP PAS HAPI (B) · FUNDI I KAPITULLIT (C) */

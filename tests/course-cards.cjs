@@ -95,13 +95,16 @@ ok(Array.from(pilot.chapters,item=>item.week).join(',')==='1,2,3'&&pilot.chapter
 const openPilotChapter=index=>courseTabs.push(index);
 const learningWindow={React:{createElement:h}};
 vm.runInNewContext(fs.readFileSync(path.join(root,'assets','course-learning-path.js'),'utf8'),{window:learningWindow});
-const {build,ChapterList}=learningWindow.FakultetiLearningPath;
+const {build,ChapterList,Navigation}=learningWindow.FakultetiLearningPath;
 const previousLearningModel=c.courseLearningModel;
 const pilotModel=build({course:pilot});
-c.window.FakultetiLearningPath.ChapterList=ChapterList;
+Object.assign(c.window.FakultetiLearningPath,{ChapterList,Navigation});
 Object.assign(c,{course:pilot,chapters:pilot.chapters,hasCourseMaterials:false,openCourseLecture:openPilotChapter,courseLearningModel:pilotModel});
 const pilotView=c.path(), pilotOutline=nodes(pilotView).find(n=>n.type===ChapterList);
 ok(text(pilotView).includes('Plan provues · OpenStax')&&text(pilotView).includes('0 nga 3 të përfunduar')&&pilotOutline?.props.model===pilotModel,'the pilot outline renders directly below the course tabs with progress and source');
+const pilotNavigation=Navigation(nodes(pilotView).find(n=>n.type===Navigation).props);
+ok(nodes(pilotNavigation).filter(n=>n.type==='button').map(text).join(',')==='Lënda,Shënimet','the pilot uses the inline chapter list in place of a duplicate Modules tab');
+ok(!nodes(pilotView).some(n=>n.props.className==='course-overview-meta'),'the pilot header omits the duplicate chapter count');
 const chapterRows=model=>nodes(ChapterList({...pilotOutline.props,model})).filter(n=>n.type==='button');
 const initialRows=chapterRows(pilotModel);
 ok(initialRows.length===3&&text(initialRows[0]).includes('Fillo')&&initialRows[0].props['data-current'],'three chapter titles are immediately visible and the first available action stands out');
