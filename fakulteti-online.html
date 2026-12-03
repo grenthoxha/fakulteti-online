@@ -1724,7 +1724,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261203-11">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-7">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261203-8">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -11946,6 +11946,7 @@ function AcademyApp({
   const facultyContext = getStudentFacultyContext(branchId, unitStorage.getItem('u_faculty'));
   const facultyScheduleProgram = getFacultyScheduleProgram(branchId, yearId);
   const [course, setCourse] = useState(null);
+  const coursePalette = course?.id ? Array.from(String(course.id)).reduce((index, char) => (index * 31 + char.charCodeAt(0)) % 6, 0) : undefined;
   const [view, setViewRaw] = useState(() => (initialView ? window.FakultetiApprovals?.fallback(initialView) : window.FakultetiApprovals?.landing(getInitialAcademyView(actualRole, studentFullName || studentName, branchId))) || initialView || getInitialAcademyView(actualRole, studentFullName || studentName, branchId)); // home | course | settings | exam
   /* Historia e navigimit: "kthehu" të çon gjithmonë aty ku ishe më parë */
   const navStackRef = useRef([]);
@@ -21101,9 +21102,9 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           lh('header', { className: 'course-overview-heading' },
             lh('div', { className: 'course-overview-identity' },
               lh('h1', { tabIndex: -1 }, course.title),
-              (course.ects || chapters.length > 0) && lh('p', { className: 'course-overview-meta' }, [course.ects ? `${course.ects} ECTS` : null, chapters.length ? `${chapters.length} kapituj` : null].filter(Boolean).join(' · '))),
-            lh('div', { className: 'course-overview-art', 'aria-hidden': true }, lh('span', { className: 'course-overview-orbit' })),
-            renderCourseTeachingStaff(course)),
+              (course.ects || chapters.length > 0) && lh('p', { className: 'course-overview-meta' }, [course.ects ? `${course.ects} ECTS` : null, chapters.length ? `${chapters.length} kapituj` : null].filter(Boolean).join(' · ')),
+              renderCourseTeachingStaff(course)),
+            lh('div', { className: 'course-overview-art', 'aria-hidden': true }, lh('span', { className: 'course-overview-orbit' }))),
           lh(window.FakultetiLearningPath.Navigation, {
             active: 'path', hasLearning: chapters.length > 0, hasMaterials: hasCourseMaterials,
             onNavigate: nextTab => { setCourseSheet(null); setCourseMenuOpen(false); openCourseTab(nextTab); }
@@ -21420,7 +21421,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       if (navigator.clipboard?.writeText) copyToClipboard(link.href, 'Linku i lëndës');
       else showToast('Kopjimi i linkut nuk mbështetet në këtë shfletues.', 'ℹ️');
     };
-    const coursePalette = Array.from(String(course.id)).reduce((index, char) => (index * 31 + char.charCodeAt(0)) % 6, 0);
     return /*#__PURE__*/React.createElement("div", {
       className: "course-detail-page w-full max-w-3xl mx-auto px-5 sm:px-6 pt-0 sm:pt-1 pb-28 anim-fade-up" + (currentTab === 'lecture' ? ' course-detail-page--lecture' : ''),
       'data-course-palette': coursePalette
@@ -37958,6 +37958,7 @@ Nënshkrimi: _____________________`;
   }, /*#__PURE__*/React.createElement("span", { className: "pomo-dot", "aria-hidden": "true" }), /*#__PURE__*/React.createElement("span", null, pomoFmt(pomoLeftSecs()))), pomoOpen && renderPomodoroSheet(), !isInstructorAccount && /*#__PURE__*/React.createElement("nav", {
     "aria-label": "Navigimi kryesor",
     "data-access-nav": window.FakultetiApprovals ? 'true' : undefined,
+    "data-course-palette": view === 'course' ? coursePalette : undefined,
     style: window.FakultetiApprovals ? { '--access-nav-count': ['home','week','courses','student','settings'].filter(window.FakultetiApprovals.canView).length } : undefined,
     "aria-hidden": mobileNavigationHidden ? true : undefined,
     inert: mobileNavigationHidden ? "" : undefined,

@@ -63,6 +63,8 @@ c.courseLearningModel={groups:[{id:'week-1'}],chapters:[{index:0,available:true}
 vm.runInContext(part('    const renderCoursePath =','    const sheetRow =')+'this.path=renderCoursePath;',c);
 let detail=c.path(),detailNodes=nodes(detail),staffIndex=detailNodes.findIndex(n=>n.props.className?.includes('course-teaching-staff'));
 ok(staffIndex>=0&&staffIndex<detailNodes.findIndex(n=>n.type==='button'&&text(n).includes('Ligjërata dhe kapituj')),'teaching staff precedes the separate learning entry');
+const identity=detailNodes.find(n=>n.props.className==='course-overview-identity');
+ok(nodes(identity).some(n=>n.type==='h1')&&nodes(identity).some(n=>n.props.className?.includes('course-teaching-staff')),'the course title and teaching staff share the text column beside the art');
 ok(!text(detail).includes('Sipas caktimit'),'generic professor placeholder is not duplicated in course subtitle');
 c.chapters=[];detail=c.path();ok(text(detail).includes('Linda Hoxha')&&text(detail).indexOf('Linda Hoxha')<text(detail).indexOf('Materialet e kësaj lënde'),'course without chapters still displays staff first');
 ok(nodes(detail).some(n=>n.type==='button'&&text(n).includes('Shënimet e mia')),'personal notes remain available even before a master or bachelor course has uploaded learning content');
