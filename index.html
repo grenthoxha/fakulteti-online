@@ -1722,7 +1722,7 @@
 
   </style>
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261202-1">
-  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-7">
+  <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-8">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
   <link rel="stylesheet" href="./assets/course-interior.css?v=20261202-1">
 </head>
@@ -1756,7 +1756,7 @@
   <script src="./assets/group-messages-ui.js?v=3"></script>
   <script src="./assets/semester-materials.js?v=20261006-4"></script>
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
-  <script src="./assets/course-material-reader.js?v=20261203-7"></script>
+  <script src="./assets/course-material-reader.js?v=20261203-8"></script>
   <script src="./assets/course-materials.js?v=20261202-2"></script>
   <script src="./assets/course-learning-path.js?v=20261125-4"></script>
   <script src="./assets/profile-name-trigger.js?v=20261006-1"></script>
@@ -7149,14 +7149,10 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
   const [sel, setSel] = useState(null);
   const [highlights, setHighlights] = useState(() => unitReadJson(UNIT_BOOK_HL)[courseId] || []);
   const [bookmarks, setBookmarks] = useState(() => unitReadJson(UNIT_BOOK_BM)[courseId] || []);
-  const [query, setQuery] = useState('');
-  const [searchState, setSearchState] = useState({ busy: false, done: 0, results: [], ran: '' });
   const pdfRef = useRef(null);
   const [pdfDoc, setPdfDoc] = useState(null);
   const stageRef = useRef(null);
   const rangeRef = useRef(null);
-  const textCache = useRef({});
-  const searchToken = useRef(0);
   useEffect(() => {
     const node = stageRef.current;
     if (node) return bookReading.bindReadingTap(node, () => setControls(value => !value));
@@ -7206,7 +7202,6 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
     })();
     return () => {
       cancelled = true;
-      searchToken.current += 1;
       if (pdfRef.current) { try { pdfRef.current.destroy(); } catch { /* ok */ } pdfRef.current = null; }
     };
   }, [meta.pdfId]);
@@ -7314,47 +7309,6 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
     onNotice(has ? 'Faqeshënuesi u hoq.' : `Faqja ${anchor} u ruajt si faqeshënues.`);
   };
 
-  const runSearch = async value => {
-    const needle = value.trim().toLowerCase();
-    const token = ++searchToken.current;
-    if (needle.length < 2 || !pdfRef.current) { setSearchState({ busy: false, done: 0, results: [], ran: '' }); return; }
-    const doc = pdfRef.current;
-    setSearchState(current => ({ ...current, busy: true, done: 0, ran: needle }));
-    for (let i = 1; i <= doc.numPages; i += 1) {
-      if (token !== searchToken.current) return;
-      if (textCache.current[i] == null) {
-        try {
-          const pg = await doc.getPage(i);
-          const content = await pg.getTextContent();
-          textCache.current[i] = content.items.map(item => item.str).join(' ').replace(/\s+/g, ' ').trim();
-        } catch { textCache.current[i] = ''; }
-      }
-      if (i % 8 === 0) setSearchState(current => (token === searchToken.current ? { ...current, done: i } : current));
-    }
-    if (token !== searchToken.current) return;
-    const results = [];
-    for (let i = 1; i <= doc.numPages && results.length < 120; i += 1) {
-      const text = textCache.current[i] || '';
-      const lower = text.toLowerCase();
-      let from = 0;
-      let count = 0;
-      while (count < 2 && results.length < 120) {
-        const at = lower.indexOf(needle, from);
-        if (at < 0) break;
-        const start = Math.max(0, at - 36);
-        results.push({ page: i, before: `${start > 0 ? '…' : ''}${text.slice(start, at)}`, hit: text.slice(at, at + needle.length), after: `${text.slice(at + needle.length, at + needle.length + 48)}…` });
-        from = at + needle.length;
-        count += 1;
-      }
-    }
-    setSearchState({ busy: false, done: doc.numPages, results, ran: needle });
-  };
-  useEffect(() => {
-    if (!panel || panel.kind !== 'search') return undefined;
-    const timer = setTimeout(() => runSearch(query), 350);
-    return () => clearTimeout(timer);
-  }, [query, panel && panel.kind, status]);
-
   const outline = meta.outline || [];
   const currentChapter = (() => { let found = null; outline.forEach(item => { if (item.level === 0 && item.page <= anchor) found = item; }); return found; })();
   const pageLabel = shown.length > 1 ? `${shown[0]}–${shown[1]}` : `${shown[0]}`;
@@ -7406,25 +7360,17 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
     if (panel.kind === 'tools') return h(bookReading.BookPanel, { title: 'Leximi', onClose: closePanel },
       h(bookReading.BookTools, { page: anchor, total: numPages, ready: status === 'ready', marked: isMarked,
         onJump: goAndClose, onMark: () => { toggleBookmark(); closePanel(); },
+        onSearch: () => setPanel({ kind: 'search' }),
         onContents: () => setPanel({ kind: 'toc', tab: 'toc' }), onAppearance: () => setPanel({ kind: 'appearance' }) }));
     if (panel.kind === 'appearance') return h(bookReading.BookPanel, { title: 'Pamja e leximit', onClose: closePanel },
       h(bookReading.BookAppearance, { preferences: readingPreferences, onChange: changeReadingPreferences }),
       h('h3', null, 'Paraqitja'), layoutSelect,
       h('button', { type: 'button', className: 'br-outline-row', onClick: () => { setZoom(1); setPanel(null); } }, 'Përshtat faqen'),
       h('h3', null, 'Mjetet e mësimit'),
-      h('button', { type: 'button', className: 'br-outline-row', onClick: () => setPanel({ kind: 'search' }) }, 'Kërko në libër'),
       modes.filter(mode => mode.id !== 'read').map(mode => h('button', { key: mode.id, type: 'button', className: 'br-outline-row', onClick: () => onMode(mode.id) }, mode.label)));
     if (panel.kind === 'search') {
-      content = h('div', null,
-        h('div', { className: 'flex items-center gap-2 rounded-xl input-bg border border-default px-3 h-11' },
-          icon(ic.search, 'w-4 h-4 text-tertiary shrink-0'),
-          h('input', { autoFocus: true, value: query, onChange: event => setQuery(event.target.value), placeholder: 'Kërko në libër…', 'aria-label': 'Kërko në libër', className: 'flex-1 min-w-0 bg-transparent text-[15px] text-primary outline-none' })),
-        searchState.busy ? h('p', { className: 'text-[13px] text-tertiary mt-3' }, `Duke kërkuar në faqe… ${searchState.done}/${numPages}`) : null,
-        !searchState.busy && searchState.ran && !searchState.results.length ? h('p', { className: 'text-[13px] text-tertiary mt-3' }, 'Nuk u gjet asgjë.') : null,
-        h('div', { className: 'mt-2' }, searchState.results.map((item, i) => rowBtn(`s${i}`,
-          h('span', { className: 'w-11 shrink-0 text-[13px] font-bold text-brand-600 dark:text-brand-300 tabular-nums' }, `f. ${item.page}`),
-          h('span', { className: 'text-[13.5px] font-normal text-secondary leading-snug whitespace-normal' }, item.before, h('mark', { style: { background: '#fde68a', color: '#1f2937', borderRadius: 3, padding: '0 1px' } }, item.hit), item.after),
-          '', null, () => goAndClose(item.page), { wrap: true }))));
+      return h(bookReading.BookPanel, { title: 'Kërko në libër', onClose: closePanel },
+        h(bookReading.BookSearch, { pdf: pdfDoc, onPage: goAndClose }));
     } else {
       const tab = panel.tab || 'toc';
       const tabBtn = (id, label) => h('button', { key: id, type: 'button', onClick: () => setPanel({ kind: 'toc', tab: id }), className: `flex-1 h-9 rounded-full text-[13px] font-semibold cursor-pointer ${tab === id ? 'bg-white dark:bg-slate-700 shadow-sm text-primary' : 'text-tertiary'}` }, label);
@@ -7450,8 +7396,8 @@ const UnitBookReader = ({ courseId, title, meta, onClose, onMode, onAction, onNo
         h('div', { className: 'flex gap-1 p-1 rounded-full bg-black/[0.05] dark:bg-white/10 mb-3' }, tabBtn('toc', 'Përmbajtja'), tabBtn('hl', `Theksimet${highlights.length ? ` · ${highlights.length}` : ''}`), tabBtn('bm', 'Faqeshënuesit')),
         body);
     }
-    return h(bookReading.BookPanel, { title: panel.kind === 'search' ? 'Kërko në libër' : 'Përmbajtja e librit', onClose: closePanel },
-      panel.kind !== 'search' && h('button', { type: 'button', className: 'br-outline-row', onClick: () => setPanel({ kind: 'search' }) }, 'Kërko në libër'), content);
+    return h(bookReading.BookPanel, { title: 'Përmbajtja e librit', onClose: closePanel },
+      h('button', { type: 'button', className: 'br-outline-row', onClick: () => setPanel({ kind: 'search' }) }, 'Kërko në libër'), content);
 
   };
 

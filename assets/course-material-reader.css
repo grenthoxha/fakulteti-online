@@ -107,3 +107,17 @@
 .br-reader .cm-reading-text{font-size:calc(var(--br-font)*var(--cm-zoom,1))}.br-panel .text-primary{color:var(--br-ink)!important}.br-panel :is(.text-secondary,.text-tertiary){color:var(--br-muted)!important}.br-panel :is(.input-bg,.modal-bg){background:var(--br-paper)!important}.br-panel select,.br-panel input:not([type=range]):not([type=checkbox]){color:var(--br-ink);background:var(--br-paper);border-color:var(--br-line)}
 
 .ubk-reader-shell [data-bpage]{box-shadow:none!important}.br-reveal:focus{position:absolute!important;z-index:12;left:50%;top:12px;transform:translateX(-50%);width:auto!important;height:auto!important;clip:auto!important;clip-path:none!important;white-space:normal!important;padding:12px;background:var(--br-paper);color:var(--br-ink);border-radius:10px}
+
+.cm-reader--searchable{position:relative;--br-paper:var(--surface);--br-ink:var(--ink);--br-muted:var(--muted);--br-line:var(--line)}
+.br-tool-row:disabled{opacity:.5;cursor:default}
+.br-search-field{display:flex;align-items:center;gap:9px;min-height:44px;padding-inline:12px;border:1px solid var(--br-line);border-radius:12px;color:var(--br-muted)}
+.br-search-field:focus-within{border-color:#6f94c4}
+.br-search-field svg{flex:none}
+.br-search-field input[type=search]{width:100%;min-width:0;min-height:42px;margin:0;padding:0;border:0;outline:0;background:transparent;color:var(--br-ink);font:inherit;font-size:16px;box-shadow:none}
+.br-search-status{margin:12px 0 4px;color:var(--br-muted);font-size:12px}
+.br-search-result{display:flex;align-items:baseline;gap:13px;width:100%;min-height:50px;padding:12px 0;border:0;border-bottom:1px solid var(--br-line);background:transparent;color:var(--br-ink);font:inherit;text-align:left;cursor:pointer}
+.br-search-result:hover{background:var(--br-line)}
+.br-search-page{flex:none;min-width:66px;color:var(--br-muted);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.br-search-excerpt{min-width:0;overflow-wrap:anywhere}
+.br-search-excerpt mark{padding:1px 2px;border-radius:3px;background:#fde68a;color:#302417}
+.br-search-more{display:block;min-height:44px;margin:10px auto 0;padding:4px 12px;border:1px solid var(--br-line);border-radius:10px;color:var(--br-ink);background:transparent;font:inherit;cursor:pointer}
