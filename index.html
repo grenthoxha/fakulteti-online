@@ -1575,7 +1575,7 @@
   <link rel="stylesheet" href="./assets/focused-appearance.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/writing-materials.css?v=20261006-1">
   <link rel="stylesheet" href="./assets/requested-refinements.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-company-logo">
+  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-story-dismiss">
   <link rel="stylesheet" href="./assets/group-messages.css?v=2">
   <style id="header-quick-panels">
     /* Header quick panels share the app palette and leave the current page visible. */
@@ -9875,6 +9875,7 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
     const removeHold = bindVideoStoryHold(root, { getPlaying: () => actionsRef.current.playing, onPlayingChange: playing => actionsRef.current.onPlayingChange?.(playing) });
     const feed = root.querySelector('#course-video-scroll-feed');
     let edgeAnimation = null;
+    let dismissAnimation = null;
     const enabled = () => Boolean(feed && !feed.dataset.settling && !feed.dataset.dragging);
     const start = ({ axis: inputAxis }) => {
       const axis = getVideoStoryAxis(root.dataset.storyKind, inputAxis);
@@ -9888,7 +9889,10 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
       return session;
     };
     const move = (session, { delta }) => {
-      if (session.ignored) return;
+      if (session.dismiss) {
+        root.style.transform = delta > 0 ? `translateY(${Math.min(delta, root.clientHeight)}px)` : '';
+        return;
+      }
       const extent = session.axis === 'horizontal' ? feed.clientWidth : feed.clientHeight;
       const count = feed.children.length;
       session.fromIndex = Math.max(0,Math.min(count - 1, session.index - Math.max(-1,Math.min(1,delta / Math.max(1,extent)))));
@@ -9898,7 +9902,23 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
       feed.style.transform = edge ? `translate${session.axis === 'horizontal' ? 'X' : 'Y'}(${delta * .16 / (1 + Math.abs(delta) / extent)}px)` : '';
     };
     const end = (session, { delta, velocity, cancelled, teardown }) => {
-      if (session.ignored) return;
+      if (session.dismiss) {
+        const close = !cancelled && unitStorySwipeCommit(delta, velocity, root.clientHeight) === -1;
+        const finish = () => {
+          root.style.transform = '';
+          delete feed.dataset.dragging;
+          if (close) actionsRef.current.close?.();
+        };
+        const transform = root.style.transform;
+        if (teardown || !transform || !root.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+          finish();
+          return;
+        }
+        dismissAnimation = root.animate([{ transform }, { transform:close ? `translateY(${root.clientHeight}px)` : 'none' }],
+          { duration:close ? 220 : 180, easing:'cubic-bezier(.22,1,.36,1)', fill:close ? 'forwards' : 'none' });
+        dismissAnimation.onfinish = finish;
+        return;
+      }
       const extent = session.axis === 'horizontal' ? feed.clientWidth : feed.clientHeight;
       const transform = feed.style.transform; feed.style.transform = '';
       if (transform && !teardown && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) edgeAnimation = feed.animate?.([{transform},{transform:'none'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
@@ -9913,7 +9933,11 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
     const removeWheel = bindVideoStoryWheel(root, { enabled, start, move, end });
     const removeSwipe = bindUnitSwipe(root, {
       bothAxes: true, enabled,
-      onStart: gesture => root.dataset.storyKind === 'article' && gesture.axis === 'vertical' ? { ignored: true } : start(gesture),
+      onStart: gesture => {
+        if (root.dataset.storyKind !== 'article' || gesture.axis !== 'vertical') return start(gesture);
+        feed.dataset.dragging = 'true';
+        return { dismiss:true };
+      },
       onMove: move, onEnd: end
     });
     const syncCaptionHeights = () => {
@@ -9939,6 +9963,7 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
       removeHold();
       removeSwipe();
       edgeAnimation?.cancel();
+      dismissAnimation?.cancel();
       resizeObserver?.disconnect();
       removeWheel();
     };

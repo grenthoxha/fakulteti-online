@@ -6,21 +6,23 @@ const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 let checks=0;const ok=(v,message)=>{assert(v,message);checks++};
 for(const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!/\bsrc\s*=/.test(script[1]))new vm.Script(script[2]);
 function fixture(index=1,reduced=false,kind='video'){
- let now=1000,serial=0;const listeners={},frames=new Map(),timers=new Map(),changes=[],cleanups=[];
+ let now=1000,serial=0;const listeners={},frames=new Map(),timers=new Map(),changes=[],cleanups=[],dismissals=[],exitAnimations=[];
  const feed={clientWidth:400,clientHeight:700,style:{transform:'',scrollSnapType:'',scrollBehavior:''},dataset:{axis:'vertical',activeIndex:String(index)},children:[0,1,2,3],scrollLeft:0,scrollTop:index*700,animate:()=>({cancel(){}})};
- const root={clientHeight:700,style:{setProperty(){}},dataset:{storyKind:kind},querySelector:()=>feed,addEventListener:(t,f)=>(listeners[t]??=[]).push(f),removeEventListener:(t,f)=>listeners[t]=listeners[t].filter(x=>x!==f),setPointerCapture(){},hasPointerCapture:()=>false};
+ const root={clientHeight:700,style:{transform:'',setProperty(){}},dataset:{storyKind:kind},querySelector:()=>feed,addEventListener:(t,f)=>(listeners[t]??=[]).push(f),removeEventListener:(t,f)=>listeners[t]=listeners[t].filter(x=>x!==f),setPointerCapture(){},hasPointerCapture:()=>false,animate:keyframes=>{
+   const animation={keyframes,cancel(){this.cancelled=true;}};exitAnimations.push(animation);return animation;
+ }};
  const target={tagName:'DIV',closest:()=>null,parentElement:root,scrollWidth:0,clientWidth:400};
  const FakeDate=class extends Date{static now(){return now;}};
  const c=vm.createContext({Date:FakeDate,document:{documentElement:{classList:{add(){},remove(){}}},getElementById:()=>feed},window:{matchMedia:()=>({matches:reduced}),addEventListener(){},removeEventListener(){}},React:{createElement:()=>null},useRef:()=>({current:root}),useEffect:f=>cleanups.push(f()),ResizeObserver:class{observe(){}disconnect(){}},setTimeout:(fn,delay)=>{timers.set(++serial,{fn,due:now+delay});return serial},clearTimeout:id=>timers.delete(id),requestAnimationFrame:fn=>{frames.set(++serial,fn);return serial},cancelAnimationFrame:id=>frames.delete(id),courseVideoFeed:[0,1,2,3].map(id=>({id,kind})),courseVideoFeedIndex:index,courseVideoFeedAnimationRef:{current:null},courseVideoFeedScrollLockRef:{current:0},setCourseVideoFeedIndex:i=>{changes.push(i);c.courseVideoFeedIndex=i;feed.dataset.activeIndex=String(i);}});
  vm.runInContext(slice('const unitSwipeCommit =','function UnitYouTubeReelPlayer(')+'\nbindVideoStoryHold=()=>()=>{};bindVideoStoryChrome=()=>()=>{};this.mount=UnitVideoStoryGestures;',c);
  vm.runInContext(slice('  const scrollToVideoFeedSlide =','  const openCourseVideoFeed =')+'this.navigate=scrollToVideoFeedSlide;',c);
- c.mount({onNext:(axis,motion)=>c.navigate(c.courseVideoFeedIndex+1,axis,motion),onPrevious:(axis,motion)=>c.navigate(c.courseVideoFeedIndex-1,axis,motion),onSettle:(axis,motion)=>c.navigate(c.courseVideoFeedIndex,axis,motion)});
+ c.mount({onNext:(axis,motion)=>c.navigate(c.courseVideoFeedIndex+1,axis,motion),onPrevious:(axis,motion)=>c.navigate(c.courseVideoFeedIndex-1,axis,motion),onSettle:(axis,motion)=>c.navigate(c.courseVideoFeedIndex,axis,motion),onClose:()=>dismissals.push(c.courseVideoFeedIndex)});
  const emit=(t,extra={})=>{const e={target,pointerId:1,isPrimary:true,button:0,clientX:200,clientY:350,timeStamp:now,cancelable:true,deltaMode:0,deltaX:0,deltaY:0,preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true},...extra};for(const fn of [...listeners[t]||[]])fn(e);return e};
  const advance=ms=>{now+=ms;for(const [id,t]of [...timers])if(t.due<=now){timers.delete(id);t.fn()}};
  const tick=t=>{const batch=[...frames.values()];frames.clear();batch.forEach(fn=>fn(t));};
  const settle=()=>{tick(0);tick(350)};
  const swipe=(dx,dy,ms=120)=>{emit('pointerdown');advance(ms);emit('pointermove',{clientX:200+dx,clientY:350+dy});advance(10);emit('pointerup',{clientX:200+dx,clientY:350+dy});};
- return{c,feed,root,target,listeners,frames,timers,changes,emit,advance,tick,settle,swipe,cleanup:()=>cleanups.reverse().forEach(f=>f?.())};
+ return{c,feed,root,target,listeners,frames,timers,changes,dismissals,exitAnimations,emit,advance,tick,settle,swipe,cleanup:()=>cleanups.reverse().forEach(f=>f?.())};
 }
 let f=fixture();f.emit('pointerdown');f.advance(80);f.emit('pointermove',{clientY:160});ok(f.feed.scrollTop===890,'picture follows finger before release');ok(!f.changes.length,'outgoing media remains active');f.emit('pointerup',{clientY:160});f.tick(0);f.tick(80);ok(f.feed.scrollTop>890&&f.feed.scrollTop<1400);f.tick(350);ok(f.changes[0]===2&&f.feed.scrollTop===1400);ok(!f.feed.dataset.dragging&&!f.feed.dataset.settling);
 f=fixture();f.swipe(0,200);f.settle();ok(f.changes[0]===0,'down returns to previous post');
@@ -41,11 +43,23 @@ f=fixture();f.emit('wheel',{deltaY:5});f.advance(110);ok(!f.changes.length&&!f.f
 f=fixture();ok(!f.emit('wheel',{ctrlKey:true,deltaY:100}).prevented,'browser zoom untouched');f.target.closest=()=>({});ok(!f.emit('wheel',{deltaY:100}).prevented,'form controls keep native scrolling');
 f=fixture();f.emit('wheel',{deltaY:100});f.cleanup();ok(!f.frames.size&&!f.timers.size&&!f.feed.dataset.dragging,'unmount clears pending movement');ok(Object.values(f.listeners).every(v=>!v.length));
 f=fixture();f.swipe(0,-200);f.emit('wheel',{deltaY:500});f.advance(110);f.settle();ok(f.changes.length===1&&f.changes[0]===2,'wheel cannot queue jumps while touch settles');
-// Photo stories only page sideways; the video cases above keep both directions.
+// Photo stories page sideways and dismiss on a downward swipe.
 f=fixture(1,false,'article');f.swipe(-130,0);f.settle();ok(f.changes[0]===2&&f.feed.dataset.axis==='horizontal'&&f.feed.scrollLeft===800,'photo swipe left moves to next story');
 f=fixture(1,false,'article');f.swipe(130,0);f.settle();ok(f.changes[0]===0&&f.feed.scrollLeft===0,'photo swipe right returns');
 f=fixture(1,false,'article');f.swipe(0,-200);ok(!f.changes.length&&!f.frames.size&&!f.feed.dataset.dragging,'photo swipe up cannot navigate like a reel');ok(f.emit('click').prevented,'vertical drag cannot become an accidental photo tap');
-f=fixture(1,false,'article');f.swipe(0,200);ok(!f.changes.length&&!f.frames.size,'photo swipe down cannot change posts');
+f=fixture(1,false,'article');f.emit('pointerdown');f.advance(100);f.emit('pointermove',{clientY:520});
+ok(f.root.style.transform==='translateY(170px)'&&!f.dismissals.length,'photo follows the finger without closing early');
+f.emit('pointerup',{clientY:520});
+ok(f.exitAnimations[0].keyframes[1].transform==='translateY(700px)'&&!f.changes.length,'downward release moves the story offscreen');
+f.exitAnimations[0].onfinish();ok(f.dismissals[0]===1&&!f.feed.dataset.dragging&&!f.root.style.transform,'completed dismissal closes the current story');
+f=fixture(1,false,'article');f.swipe(0,20,600);ok(f.exitAnimations[0].keyframes[1].transform==='none','short drag returns to the story');
+f.exitAnimations[0].onfinish();ok(!f.dismissals.length&&!f.feed.dataset.dragging);
+f=fixture(1,false,'article');f.emit('pointerdown');f.emit('pointermove',{clientY:530});f.emit('pointercancel');
+f.exitAnimations[0].onfinish();ok(!f.dismissals.length&&!f.root.style.transform,'cancelled gesture returns the story');
+f=fixture(1,true,'article');f.swipe(0,190);
+ok(f.dismissals[0]===1&&!f.exitAnimations.length,'reduced motion dismisses without exit animation');
+f=fixture(1,false,'article');f.target.closest=()=>({});f.swipe(0,190);
+ok(!f.dismissals.length&&!f.exitAnimations.length,'interactive and scrolling content handles its own touch');
 f=fixture(1,false,'article');f.c.navigate(2,'vertical');f.settle();ok(f.feed.dataset.axis==='horizontal'&&f.feed.scrollLeft===800,'photo button navigation remains horizontal');
 f=fixture(1,false,'article');f.emit('wheel',{deltaY:100});ok(f.feed.dataset.axis==='horizontal'&&f.feed.scrollLeft===500,'mouse wheel moves photo sideways');f.advance(110);f.settle();ok(f.changes[0]===2&&f.feed.scrollTop===0,'photo wheel settles horizontally');
 f=fixture(1,false,'article');f.emit('wheel',{deltaX:-100});f.advance(110);f.settle();ok(f.changes[0]===0,'photo trackpad returns horizontally');
