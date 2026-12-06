@@ -1,54 +1,365 @@
 {
-  "checkedAt": "2026-12-06T06:51:09+00:00",
+  "checkedAt": "2026-12-06T11:32:52+00:00",
+  "scope": "computing-psychology",
   "jobs": [
     {
-      "slug": "72530",
-      "title": "Junior Recruiter",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/lp-recruitment/junior-recruiter",
-      "deadline": "2027-01-03T23:55:00+01:00",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1652732497.png",
-      "requirements": [
-        "With proficient written and oral communication skills ín English",
-        "No need to have prior recruiting experience",
-        "That loves social interactions",
-        "Who is instristincly motivated…"
-      ],
+      "slug": "72367",
+      "title": "Psikolog në Qendrën Burimore Xheladin Deda (Pejë)",
+      "city": "Pejë",
+      "url": "https://kosovajob.com/ministria-e-arsimit-shkences-teknologjise-dhe-inovacionit/psikolog-ne-qendren-burimore-xheladin-deda-peje",
+      "deadline": "2026-12-23T23:55:00+01:00",
+      "publishedAt": "2026-11-25T09:25:38+00:00",
+      "field": "psychology",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1533578539.png",
+      "requirements": [],
       "qualifications": [],
-      "company": "L.P. Recruitment"
+      "criteriaInAttachment": true,
+      "company": "Ministria e Arsimit, Shkencës, Teknologjisë dhe Inovacionit"
     },
     {
-      "slug": "72512",
-      "title": "Praktikant - Asistent i Shërbimeve (Alb/Eng) (Lipjan)",
-      "city": "Lipjan",
-      "url": "https://kosovajob.com/teb-banka/praktikant-asistent-i-sherbimeve-albeng-lipjan",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1626254232.png",
+      "slug": "72509",
+      "title": "Menaxher/e, Departamenti i Sigurisë së Informacionit",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/cred/menaxhere-departamenti-i-sigurise-se-informacionit",
+      "deadline": "2026-12-17T23:55:00+01:00",
+      "publishedAt": "2026-12-03T14:21:13+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1680511519.png",
       "requirements": [
-        "Aftësi të shkëlqyera të gjuhës angleze",
-        "T’i kuptoj produktet dhe shërbimet bankare"
+        "Diplomuar në Teknologji Informative, Shkenca Kompjuterike, Siguri Kibernetike ose në…",
+        "Minimumi 5–7 vjet përvojë pune në Siguri të Informacionit, Teknologji…",
+        "Zotërim shumë i mirë…"
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "company": "Credins"
+    },
+    {
+      "slug": "72501",
+      "title": "IT Administratë",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/albi-commerce/it-administrate",
+      "deadline": "2027-01-02T23:55:00+01:00",
+      "publishedAt": "2026-12-03T08:21:43+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1549533873.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": true,
+      "company": "Albi Commerce"
+    },
+    {
+      "slug": "72494",
+      "title": "Content Writer for Information Security",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/pecb/content-writer-for-information-security",
+      "deadline": "2027-01-01T23:55:00+01:00",
+      "publishedAt": "2026-12-02T13:31:51+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1578322032.png",
+      "requirements": [
+        "Advanced English reading comprehension and writing skills",
+        "Academic writing skills are an advantage"
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "company": "PECB"
+    },
+    {
+      "slug": "72468",
+      "title": "Fullstack Developer",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/saasity/fullstack-developer",
+      "deadline": "2026-12-31T23:55:00+01:00",
+      "publishedAt": "2026-12-02T07:44:55+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1787057851.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": true,
+      "company": "SaaSity"
+    },
+    {
+      "slug": "72410",
+      "title": "Senior SAP Consultant (m/f/d)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/swiss-orange/senior-sap-consultant-mfd",
+      "deadline": "2026-12-27T23:55:00+01:00",
+      "publishedAt": "2026-11-27T11:55:08+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1795779723-db655c74fd00.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": true,
+      "company": "Swiss Orange"
+    },
+    {
+      "slug": "72409",
+      "title": "Senior Salesforce Revenue Cloud Consultant (m/f/d)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/swiss-orange/senior-salesforce-revenue-cloud-consultant-mfd",
+      "deadline": "2026-12-27T23:55:00+01:00",
+      "publishedAt": "2026-11-27T11:50:34+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1795779723-db655c74fd00.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": true,
+      "company": "Swiss Orange"
+    },
+    {
+      "slug": "72408",
+      "title": "Senior Salesforce Commerce Cloud Consultant / Developer (m/f/d)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/swiss-orange/senior-salesforce-commerce-cloud-consultant-developer-mfd",
+      "deadline": "2026-12-27T23:55:00+01:00",
+      "publishedAt": "2026-11-27T11:46:01+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1795779723-db655c74fd00.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": true,
+      "company": "Swiss Orange"
+    },
+    {
+      "slug": "72407",
+      "title": "Senior Software Solution Architect / API Integration & Conga Specialist (m/f/d)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/swiss-orange/senior-software-solution-architect-api-integration-conga-specialist-mfd",
+      "deadline": "2026-12-27T23:55:00+01:00",
+      "publishedAt": "2026-11-27T11:41:06+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1795779723-db655c74fd00.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": true,
+      "company": "Swiss Orange"
+    },
+    {
+      "slug": "72401",
+      "title": "Technical Support Officer (Prizren)",
+      "city": "Prizren",
+      "url": "https://kosovajob.com/selise-digital-platforms/technical-support-officer-prizren",
+      "deadline": "2026-12-27T23:55:00+01:00",
+      "publishedAt": "2026-11-27T08:33:16+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1716448053.png",
+      "requirements": [
+        "Deutschkenntnisse auf mindestens Niveau C1 in Wort und Schrift, einschliesslich…",
+        "Fortgeschrittene Englischkenntnisse in Wort…"
       ],
       "qualifications": [
-        "Diploma e universitetit Ekonomik ose Administrim Biznesi",
-        "patentë shoferi"
+        "Erfahrung im Kundenservice, technischen Support, Auftragsmanagement oder Incident Management von…"
       ],
-      "company": "TEB Banka"
+      "criteriaInAttachment": false,
+      "company": "Selise Digital Platforms"
     },
     {
-      "slug": "72454",
-      "title": "Business Development Associate (Entry-Level)",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/pretera/business-development-associate-entry-level",
-      "deadline": "2026-12-31T23:55:00+01:00",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1771426459.png",
+      "slug": "72396",
+      "title": "Technical Support Specialist (DEU)",
+      "city": "Gjilan",
+      "url": "https://kosovajob.com/sd-it-services/technical-support-specialist-deu",
+      "deadline": "2026-12-26T23:55:00+01:00",
+      "publishedAt": "2026-11-26T15:25:05+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1739527654.jpg",
       "requirements": [
-        "Përvoja e mëparshme nuk kërkohet",
-        "Good command of English",
-        "Clear written and verbal communication skills",
-        "Strong organisation and follow-through"
+        "Erfahrung im technischen Support, Helpdesk, Application Support oder in einer…",
+        "Strukturierte Vorgehensweise bei der…"
+      ],
+      "qualifications": [
+        "Erfahrung im Support von Gastronomie-, Einzelhandels-, Kassensystem-…"
+      ],
+      "criteriaInAttachment": false,
+      "company": "SD IT Services"
+    },
+    {
+      "slug": "72347",
+      "title": "Azure DevOps Engineer",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/babble/azure-devops-engineer",
+      "deadline": "2026-12-23T23:55:00+01:00",
+      "publishedAt": "2026-11-24T10:59:49+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1776328132.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": true,
+      "company": "Babble"
+    },
+    {
+      "slug": "72339",
+      "title": "Mësimdhënës i Lëndes së Informatikes",
+      "city": "Kastriot",
+      "url": "https://kosovajob.com/komuna-e-obiliqit/mesimdhenes-i-lendes-se-informatikes",
+      "deadline": "2026-12-23T23:55:00+01:00",
+      "publishedAt": "2026-11-24T09:03:49+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1548407222.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": true,
+      "company": "Komuna e Obiliqit"
+    },
+    {
+      "slug": "72301",
+      "title": "AI Engineer (Mid-level)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/be-associates/ai-engineer-mid-level",
+      "deadline": "2026-12-31T23:55:00+01:00",
+      "publishedAt": "2026-12-01T10:36:03+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1795208720-7ac47950766e.png",
+      "requirements": [
+        "Minimum 2 vite përvojë profesionale në AI/ML Engineering ose Applied…",
+        "Përvojë praktike në zhvillimin…"
+      ],
+      "qualifications": [
+        "Përvojë në vendosjen, mirëmbajtjen dhe mbështetjen e aplikacioneve AI në…"
+      ],
+      "criteriaInAttachment": false,
+      "company": "BE Associates"
+    },
+    {
+      "slug": "72289",
+      "title": "Zyrtar/e i/e TI-së",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/ministria-e-ku/zyrtare-ie-ti-se",
+      "deadline": "2026-12-12T23:55:00+01:00",
+      "publishedAt": "2026-11-20T09:49:01+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1782983746.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": true,
+      "company": "Ministria e Kulturës dhe Turizmit"
+    },
+    {
+      "slug": "72222",
+      "title": "IT First Level Helpdesk / IT-Clientsupport (m/w/d)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/avedo/it-first-level-helpdesk-it-clientsupport-mwd",
+      "deadline": "2026-12-17T23:55:00+01:00",
+      "publishedAt": "2026-12-02T13:20:01+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1669637204.png",
+      "requirements": [
+        "eine abgeschlossene Ausbildung im IT-Sektor, eine vergleichbare Qualifikation oder relevante…",
+        "ausgeprägte Kundenorientierung und Kommunikationsfähigkeit mit sehr guten Deutschkenntnissen",
+        "Leistungsbereitschaft, ganzheitliches Denken und Teamfähigkeit"
       ],
       "qualifications": [],
-      "company": "Pretera"
+      "criteriaInAttachment": false,
+      "company": "Avedo"
+    },
+    {
+      "slug": "72172",
+      "title": "Quality Assurance Specialist (m/f/d)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/bevuta-kosovo-llc/quality-assurance-specialist-mfd",
+      "deadline": "2026-12-16T23:55:00+01:00",
+      "publishedAt": "2026-12-01T14:20:33+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1691574902.png",
+      "requirements": [
+        "Experience in manual testing: Proven professional experience in manual quality…",
+        "Proficiency with QA software:…"
+      ],
+      "qualifications": [
+        "First leadership experience: Experience in coordinating other QA colleagues and…"
+      ],
+      "criteriaInAttachment": false,
+      "company": "Bevuta Kosovo LLC"
+    },
+    {
+      "slug": "72154",
+      "title": "Teknik i Instalimeve dhe Përkrahjeve në rrjetet kabllore",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/jobs?id=72154",
+      "deadline": "2026-12-13T23:55:00+01:00",
+      "publishedAt": "2026-11-28T13:20:04+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1669196058.png",
+      "requirements": [
+        "Diplomë e shkollës së mesme",
+        "Patent shofer, kategoria “B”",
+        "Bashkëpunues me ekipin",
+        "Aftësi komunikimi"
+      ],
+      "qualifications": [
+        "Eksperiencë e punës ( e preferueshme)"
+      ],
+      "criteriaInAttachment": false,
+      "company": "InterAdria"
+    },
+    {
+      "slug": "72150",
+      "title": "Montues PC",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/beta-tech/montues-pc",
+      "deadline": "2026-12-13T23:55:00+01:00",
+      "publishedAt": "2026-12-03T13:40:02+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1690445836.png",
+      "requirements": [
+        "Minimum 1 vit përvojë në montim ose servis kompjuterësh",
+        "Përvojë me instalimin e Windows-it dhe diagnostikimin e problemeve",
+        "Njohje e mirë e komponentëve dhe…"
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "company": "Beta Tech"
+    },
+    {
+      "slug": "72130",
+      "title": "Teknik për Mbështetje Teknike",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/profiti-g/teknik-per-mbeshtetje-teknike",
+      "deadline": "2026-12-12T23:55:00+01:00",
+      "publishedAt": "2026-11-27T13:30:03+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1661939387.png",
+      "requirements": [
+        "Përvojë praktike në instalime ose mbështetje teknike",
+        "Patentë shoferi, kategoria B",
+        "Së paku shkollë e mesme teknike…",
+        "Njohuri bazike të anglishtes"
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "company": "Profiti Group"
+    },
+    {
+      "slug": "72079",
+      "title": "IT System Engineer (m/w/d)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/icc-innovative-customer-care/it-system-engineer-mwd",
+      "deadline": "2026-12-10T23:55:00+01:00",
+      "publishedAt": "2026-11-25T13:30:47+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1791362142.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": true,
+      "company": "ICC Innovative Customer Care"
+    },
+    {
+      "slug": "72023",
+      "title": "Full-stack Developer / Software Engineer",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/limitless-outsourcing/full-stack-developer-software-engineer",
+      "deadline": "2026-12-06T23:55:00+01:00",
+      "publishedAt": "2026-11-26T14:00:03+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1750142294.png",
+      "requirements": [
+        "Mid to senior full-stack developer with strong TypeScript and React",
+        "A high level of craft on the frontend: you build…",
+        "Writes tests as part…"
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "company": "Limitless Outsourcing"
     }
   ]
 }
