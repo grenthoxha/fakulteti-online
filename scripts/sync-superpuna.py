@@ -1,5 +1,6 @@
 import argparse
 from datetime import datetime, timezone
+from html import unescape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -40,6 +41,31 @@ def local_time(value):
     return datetime.strptime(value, '%Y-%m-%d %H:%M:%S').replace(tzinfo=KOSOVO)
 
 
+def criteria_preview(value, limit, word_budget):
+    if not isinstance(value, str) or not value.strip():
+        return []
+    text = re.sub(r'</?(?:p|li|div)\b[^>]*>|<br\b[^>]*>', '\n', value, flags=re.I)
+    text = unescape(re.sub(r'</?[a-z][^>]*>', '', text, flags=re.I))
+    chunks = re.split(r'\r?\n+|[•▪●;]+|\s+[-–]\s+|(?<=[.!?])\s+(?=[A-ZËÇ])|\s+(?=(?:Aftësi|Njohuri|Përvojë|Gjuhë|Patentë)\s)', text)
+    chunks = [' '.join(re.sub(r'^\s*(?:[-–]+|\d+[.)])\s*', '', chunk).split()).rstrip(' .') for chunk in chunks]
+    chunks = list(dict.fromkeys(chunk for chunk in chunks if any(char.isalpha() for char in chunk)))
+    eligibility = re.compile(r'diplom|student|bachelor|master|certifik|patent|licenc|përvoj|pervoj|\d+\s*vjet|gjuh|anglisht|gjermanisht', re.I)
+    ranked = sorted(enumerate(chunks), key=lambda entry: (not eligibility.search(entry[1]), entry[0]))[:limit]
+    selected = []
+    for index, chunk in ranked:
+        chunk = re.sub(r'\s*\((?:preferohet|avantazh)\)?$', '', chunk, flags=re.I) or chunk
+        words = chunk.split()
+        line_budget = min(10, word_budget)
+        excerpt = ' '.join(words[:line_budget])
+        if len(words) > line_budget:
+            excerpt = excerpt.split(' (', 1)[0] + '…'
+        selected.append((index, excerpt))
+        word_budget -= min(len(words), line_budget)
+        if word_budget <= 0:
+            break
+    return [chunk for _, chunk in sorted(selected)]
+
+
 def choose_jobs(jobs, now):
     selected = {}
     for row in jobs:
@@ -61,7 +87,9 @@ def choose_jobs(jobs, now):
                 continue
             score = (internship, published)
             item = {'slug':slug, 'title':title, 'company':company, 'city':city,
-                    'published':published.date().isoformat(), 'deadline':deadline.isoformat()}
+                    'published':published.date().isoformat(), 'deadline':deadline.isoformat(),
+                    'requirements':criteria_preview(row.get('requirements'), 4, 16),
+                    'qualifications':criteria_preview(row.get('preferred_qualifications'), 2, 8)}
             if category not in selected or score > selected[category][0]:
                 selected[category] = (score, item)
         except (KeyError, TypeError, ValueError, AttributeError):

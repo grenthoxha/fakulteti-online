@@ -334,6 +334,18 @@
 .up-story-copy .up-story-category { color:#a9d2ff; font-size:11px; line-height:1.15; font-weight:700; }
 .up-story-copy .up-story-deadline { margin-top:10px; color:#ffdfa5; font-weight:650; }
 .up-story-copy a { position:relative; z-index:4; display:inline-flex; align-items:center; min-height:30px; color:#b6d9ff; text-decoration:underline; font-size:12px; }
+.superpuna-story-layout { gap:clamp(10px,2.3dvh,18px); }
+.superpuna-story-layout .up-story-image { flex-shrink:2; max-height:min(24dvh,175px); }
+.superpuna-story-copy {
+  position:relative; z-index:3; min-height:0; max-height:100%; overflow:auto; overscroll-behavior:contain;
+  touch-action:pan-y; scrollbar-width:thin; overflow-wrap:anywhere;
+}
+.superpuna-story-copy:focus-visible { outline:2px solid #8abaff; outline-offset:3px; }
+.superpuna-story-criteria { display:grid; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid #ffffff30; font-size:13px; line-height:1.38; }
+.superpuna-story-criteria h3 { margin:0 0 3px; color:#f7faff; font-size:13px; font-weight:700; }
+.superpuna-story-criteria ul { margin:0; padding-inline-start:17px; list-style:disc; }
+.superpuna-story-criteria li + li { margin-top:2px; }
+.superpuna-story-criteria > p { margin:0; }
 .tiktok-viewer[data-viewer-style="minimal"][data-photo-layout="status"] #course-video-scroll-feed [data-up-story="true"] .shorts-action-rail {
   width:min(100%,540px); margin-inline:auto; padding-bottom:max(12px,env(safe-area-inset-bottom));
 }
@@ -347,6 +359,7 @@
   .up-story-layout { flex-direction:row; align-items:center; padding-inline:20px; }
   .up-story-image[data-fit] { flex-basis:46%; height:100%; }
   .up-story-copy { flex:1; min-width:0; }
+  .superpuna-story-layout .up-story-image { flex-basis:36%; max-height:100%; }
 }
 
 /* Give YouTube's own controls room within the centered frame. */

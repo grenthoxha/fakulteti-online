@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-06T06:20:39+00:00",
+  "checkedAt": "2026-12-06T06:33:10+00:00",
   "jobs": [
     {
       "slug": "administrate-851",
@@ -7,7 +7,17 @@
       "company": "Festim Lenjani Rent SH.P.K",
       "city": "Gjilan",
       "published": "2026-12-05",
-      "deadline": "2027-01-04T20:10:02+01:00"
+      "deadline": "2027-01-04T20:10:02+01:00",
+      "requirements": [
+        "Njohuri bazë për makina",
+        "Aftësi komunikimi",
+        "Aftësi organizative",
+        "Gjuhë të huaja"
+      ],
+      "qualifications": [
+        "Patentë shoferi valide (kategoria B)",
+        "Përvojë në vozitje"
+      ]
     },
     {
       "slug": "asistente-ne-zyre-noteriale-n",
@@ -15,7 +25,14 @@
       "company": "NOTER VALDETE ADEMI",
       "city": "Prishtinë",
       "published": "2026-12-05",
-      "deadline": "2027-01-04T17:44:40+01:00"
+      "deadline": "2027-01-04T17:44:40+01:00",
+      "requirements": [
+        "Përdorimi i programeve kompjuterike për administrimin e dokumentacionit",
+        "Ruajtja e konfidencialitetit dhe saktësisë në përmbushjen e…"
+      ],
+      "qualifications": [
+        "Njohuri të mira në legjislacionin përkatës dhe proceset…"
+      ]
     },
     {
       "slug": "content-creator-38",
@@ -23,7 +40,14 @@
       "company": "Art Lled SH.P.K.",
       "city": "Gjilan",
       "published": "2026-12-05",
-      "deadline": "2027-01-04T17:19:11+01:00"
+      "deadline": "2027-01-04T17:19:11+01:00",
+      "requirements": [
+        "Njohuri në krijimin e përmbajtjeve për rrjetet sociale…",
+        "Aftësi në dizajn grafik dhe përgatitjen…"
+      ],
+      "qualifications": [
+        "Njohuri në dizajn grafik, editim foto/video dhe menaxhim…"
+      ]
     }
   ]
 }

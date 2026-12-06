@@ -61,6 +61,15 @@ assert.equal(parseJobFeed(jobSnapshot, checkedAt + 2 * day), null);
 const job = jobFeed.stories[0];
 assert.equal(job.sourceUrl, `https://superpuna.rks-gov.net/job-seeker/job-post/${jobSnapshot.jobs[0].slug}`);
 assert.ok(job.company && job.city && job.deadlineLabel);
+assert.deepEqual([...job.requirements], jobSnapshot.jobs[0].requirements);
+assert.deepEqual([...job.qualifications], jobSnapshot.jobs[0].qualifications);
+assert.equal(parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], qualifications:undefined }] }, checkedAt), null);
+const criteriaFeed = parseJobFeed({ ...jobSnapshot, jobs:[{
+  ...jobSnapshot.jobs[0], requirements:[' Diplomë ', 'Diplomë', null, 'x'.repeat(181), 'Anglisht'], qualifications:[]
+}] }, checkedAt);
+assert.deepEqual([...criteriaFeed.stories[0].requirements], ['Diplomë', 'Anglisht']);
+assert.equal(criteriaFeed.stories[0].qualifications.length, 0);
+assert.equal(master.requirements, undefined);
 assert.ok(status(job, checkedAt));
 assert.equal(status(job, Date.parse(job.deadline)), null);
 assert.equal(parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], slug:'../../example.test' }] }, checkedAt).stories.length, 0);

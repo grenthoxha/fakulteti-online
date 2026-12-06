@@ -1575,7 +1575,7 @@
   <link rel="stylesheet" href="./assets/focused-appearance.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/writing-materials.css?v=20261006-1">
   <link rel="stylesheet" href="./assets/requested-refinements.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-superpuna">
+  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-superpuna-criteria">
   <link rel="stylesheet" href="./assets/group-messages.css?v=2">
   <style id="header-quick-panels">
     /* Header quick panels share the app palette and leave the current page visible. */
@@ -1711,7 +1711,7 @@
   <script src="./assets/official-room-bookings.js?v=20261106-2"></script>
   <script src="./assets/master-curricula.js?v=20261127-1"></script>
   <script src="./assets/editorial-content.js?v=20261108-story-layout2"></script>
-  <script src="./assets/up-stories.js?v=20261206-2"></script>
+  <script src="./assets/up-stories.js?v=20261206-3"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
@@ -9727,7 +9727,7 @@ function bindVideoStoryHold(root, { getPlaying = () => true, onPlayingChange = (
     if (event.button !== undefined && event.button !== 0) return;
     finish(true);
     const target = event.target;
-    if (target?.closest?.('input, select, textarea, a, [contenteditable="true"]')) return;
+    if (target?.closest?.('input, select, textarea, a, [contenteditable="true"], [data-swipe-ignore]')) return;
     const slide = target?.closest?.('.story-slide[aria-hidden="false"]');
     if (!slide || !target.closest('.course-video-frame, .story-nav-zone')) return;
     const isArticle = slide.dataset.storyKind === 'article';
@@ -9790,7 +9790,7 @@ function bindVideoStoryChrome(root) {
   const click = event => {
     if (event.defaultPrevented || root.dataset.holding === 'true') return;
     const target = event.target;
-    if (root.dataset.storyKind === 'article' && target?.closest?.('[data-story-navigation]')) return;
+    if (root.dataset.storyKind === 'article' && target?.closest?.('[data-story-navigation], [data-swipe-ignore]')) return;
     if (target?.closest?.('.story-play-surface,.story-photo-surface') || (target?.closest?.('.course-video-frame') && !target?.closest?.('button,input,select,a,video,iframe'))) {
       show(root.dataset.controlsVisible !== 'true');
       if (root.dataset.controlsVisible === 'true') arm(); else clear();
@@ -16561,7 +16561,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     const handleVideoFeedKeys = event => {
       if (event.key === 'Escape' && !document.fullscreenElement) {
         setCourseVideoFeedOpen(false);
-      } else if (courseVideoStory?.kind !== 'article' || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName)) {
+      } else if (courseVideoStory?.kind !== 'article' || event.target?.closest?.('input,textarea,select,[data-swipe-ignore]')) {
         return;
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
         event.preventDefault();
@@ -35092,7 +35092,7 @@ Nënshkrimi: _____________________`;
         'data-media-layout': 'phone-fit',
         'data-viewer-style': 'minimal',
         postKey: curVideo.id || courseVideoFeedIndex,
-        style: { touchAction: 'none', overscrollBehavior: 'none' },
+        style: { touchAction: curVideo.source === 'superpuna' ? 'pan-y' : 'none', overscrollBehavior: 'none' },
         isPlaying: videoLivePlaying,
         onPlayingChange: setVideoLivePlaying,
         holdLabel: appearanceText('Në pauzë', 'Paused'),
@@ -35167,6 +35167,7 @@ Nënshkrimi: _____________________`;
           },
             courseVideoFeed.map((video, idx) => {
               const isActive = idx === courseVideoFeedIndex;
+              const isJob = video.source === 'superpuna';
               const src = getTopicVideoSource(video.url);
               const isSaved = likedVideoIds.includes(video.id);
               return h('section', {
@@ -35190,19 +35191,26 @@ Nënshkrimi: _____________________`;
                 }),
                 /* Only active media plays; the fit button can reveal the whole picture. */
                 video.kind === 'article' ? h('div', { className: 'course-video-player course-video-frame relative w-full bg-black overflow-hidden' },
-                  video.externalStory ? h('div', { className:'up-story-layout' },
+                  video.externalStory ? h('div', { className:isJob ? 'up-story-layout superpuna-story-layout' : 'up-story-layout' },
                     h('figure', { className:'up-story-image', 'data-fit':video.photoFit || 'cover' },
                       h('span', { className:'up-story-thumb-fallback', 'aria-hidden':true }, video.source === 'superpuna' ? 'SP' : 'UP'),
                       h('img', { src:video.thumbnail, alt:video.photoAlt, loading:isActive ? 'eager' : 'lazy', decoding:'async', draggable:false,
                         style:{ objectPosition:video.photoFit === 'contain' ? 'center' : video.focus },
                         onError:event=>{event.currentTarget.hidden=true;} })),
-                    h('div', { className:'up-story-copy' },
+                    h('div', { className:isJob ? 'up-story-copy superpuna-story-copy' : 'up-story-copy',
+                      'data-swipe-ignore':isJob ? 'true' : undefined, tabIndex:isJob && isActive ? 0 : undefined },
                       h('p', { className:'up-story-category' }, video.category),
                       h('h2', null, video.title),
-                      video.source === 'superpuna' ? h('p', null, `${video.company} · ${video.city}`) : h('p', null, video.summary),
+                      isJob ? h('p', null, `${video.company} · ${video.city}`) : h('p', null, video.summary),
                       video.deadline && h('p', { className:'up-story-deadline' },
                         upStoryStates.get(video.id)?.phase === 'reminder' ? '24 orët e fundit · ' : 'Afati · ',
                         h('time', { dateTime:video.deadline }, video.deadlineLabel)),
+                      isJob && h('div', { className:'superpuna-story-criteria' },
+                        video.requirements.length > 0 && h('div', null, h('h3', null, 'Kërkesat kryesore'),
+                          h('ul', null, video.requirements.map(item => h('li', { key:item }, item)))),
+                        video.qualifications.length > 0 && h('div', null, h('h3', null, 'Përparësi'),
+                          h('ul', null, video.qualifications.map(item => h('li', { key:item }, item)))),
+                        !video.requirements.length && !video.qualifications.length && h('p', null, 'Shpallja nuk i specifikon kualifikimet.')),
                       video.deadlineSource && h('a', { href:video.deadlineSource, target:'_blank', rel:'noopener noreferrer' }, 'Verifiko afatin te NTU ↗')))
                   : h('picture', { className: `story-photo-picture${video.fullBleedPortrait ? ' story-photo-picture--editorial' : ''}` },
                     !video.fullBleedPortrait && video.portraitThumbnail && h('source', { media: '(max-aspect-ratio: 3/4)', srcSet: video.portraitThumbnail }),

@@ -60,7 +60,9 @@
   function parseJobFeed(data, now) {
     const checkedAt = Date.parse(data?.checkedAt);
     if (!Number.isFinite(checkedAt) || checkedAt > now + 300000 || now >= checkedAt + 2 * day || !Array.isArray(data.jobs)) return null;
+    if (data.jobs.some(item => !Array.isArray(item?.requirements) || !Array.isArray(item?.qualifications))) return null;
     const labelDate = new Intl.DateTimeFormat('sq', { timeZone:'Europe/Belgrade', dateStyle:'long', timeStyle:'short', hourCycle:'h23' });
+    const criteria = (items, limit) => [...new Set(items.filter(value => typeof value === 'string' && value.trim() && value.length <= 180).map(value => value.trim()))].slice(0, limit);
     const jobs = [];
     const seen = new Set();
     for (const item of data.jobs.slice(0, 3)) {
@@ -70,6 +72,7 @@
           ![item.title,item.company,item.city].every(value => typeof value === 'string' && value.trim() && value.length <= 160)) continue;
       seen.add(item.slug);
       jobs.push({ title:item.title, company:item.company, city:item.city, published:item.published, deadline:item.deadline,
+        requirements:criteria(item.requirements, 4), qualifications:criteria(item.qualifications, 2),
         id:`superpuna_${item.slug}`, kind:'article', externalStory:true, source:'superpuna', url:'',
         label:item.title, category:'Vend pune', deadlineLabel:labelDate.format(deadline),
         sourceUrl:`${superpuna}/job-seeker/job-post/${item.slug}`, thumbnail:`${superpuna}/images/superpuna.jpg`,
