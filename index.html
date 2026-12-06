@@ -1575,7 +1575,7 @@
   <link rel="stylesheet" href="./assets/focused-appearance.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/writing-materials.css?v=20261006-1">
   <link rel="stylesheet" href="./assets/requested-refinements.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-up-stories">
+  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-up-stories-2">
   <link rel="stylesheet" href="./assets/group-messages.css?v=2">
   <style id="header-quick-panels">
     /* Header quick panels share the app palette and leave the current page visible. */
@@ -20476,10 +20476,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     return h('button', { key:story.id, type:'button', className:'up-story-preview snap-start', 'data-phase':state.phase,
       'data-story-seen':String(state.seen), 'aria-label':`${story.title} · ${detail}`, onClick:() => openUPStory(story) },
       h('span', { className:'up-story-preview-photo', 'aria-hidden':true },
-        h('span', { className:'up-story-thumb-fallback' }, 'UP'),
-        h('img', { src:story.thumbnail, alt:'', loading:'lazy', decoding:'async', draggable:false,
-          style:{objectPosition:story.focus}, onError:event=>{event.currentTarget.hidden=true;} }),
-        h('span', { className:'up-story-preview-source' }, 'UP')),
+        h('span', { className:'up-story-preview-crop' },
+          h('span', { className:'up-story-thumb-fallback' }, 'UP'),
+          h('img', { src:story.thumbnail, alt:'', loading:'lazy', decoding:'async', draggable:false,
+            style:{objectPosition:story.focus}, onError:event=>{event.currentTarget.hidden=true;} }),
+          h('span', { className:'up-story-preview-source' }, 'UP'))),
       h('span', { className:'up-story-thumb-label' }, story.label), h('span', { className:'up-story-preview-time' }, detail));
   };
   const addCourseVideo = e => {
