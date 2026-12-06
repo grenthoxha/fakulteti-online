@@ -1,0 +1,54 @@
+{
+  "checkedAt": "2026-12-06T06:49:00+00:00",
+  "jobs": [
+    {
+      "slug": "72530",
+      "title": "Junior Recruiter",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/lp-recruitment/junior-recruiter",
+      "deadline": "2027-01-03T23:55:00+01:00",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1652732497.png",
+      "requirements": [
+        "With proficient written and oral communication skills ín English",
+        "No need to have prior recruiting experience",
+        "That loves social interactions",
+        "Who is instristincly motivated…"
+      ],
+      "qualifications": [],
+      "company": "L.P. Recruitment"
+    },
+    {
+      "slug": "72512",
+      "title": "Praktikant - Asistent i Shërbimeve (Alb/Eng) (Lipjan)",
+      "city": "Lipjan",
+      "url": "https://kosovajob.com/teb-banka/praktikant-asistent-i-sherbimeve-albeng-lipjan",
+      "deadline": "2026-12-10T23:55:00+01:00",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1626254232.png",
+      "requirements": [
+        "Aftësi të shkëlqyera të gjuhës angleze",
+        "T’i kuptoj produktet dhe shërbimet bankare"
+      ],
+      "qualifications": [
+        "Diploma e universitetit Ekonomik ose Administrim Biznesi",
+        "patentë shoferi"
+      ],
+      "company": "TEB Banka"
+    },
+    {
+      "slug": "72454",
+      "title": "Business Development Associate (Entry-Level)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/pretera/business-development-associate-entry-level",
+      "deadline": "2026-12-31T23:55:00+01:00",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1771426459.png",
+      "requirements": [
+        "Përvoja e mëparshme nuk kërkohet",
+        "Good command of English",
+        "Clear written and verbal communication skills",
+        "Strong organisation and follow-through"
+      ],
+      "qualifications": [],
+      "company": "Pretera"
+    }
+  ]
+}

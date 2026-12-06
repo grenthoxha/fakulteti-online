@@ -326,6 +326,7 @@
 .up-story-image img { position:relative; display:block; width:100%; height:100%; object-fit:cover; }
 .up-story-image[data-fit="contain"] { flex-basis:auto; aspect-ratio:3/2; }
 .up-story-image[data-fit="contain"] img { object-fit:contain; }
+.up-story-image--job-logo img { background:#f4f7fb; padding:12px; }
 .up-story-image img[hidden] { display:none; }
 .up-story-image .up-story-thumb-fallback { font-size:clamp(25px,8vw,52px); }
 .up-story-copy { color:#cbd9ea; font-size:clamp(13px,3.4vw,16px); line-height:1.42; }

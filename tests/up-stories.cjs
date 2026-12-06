@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'fakulteti-online.html'), 'utf8');
 const context = vm.createContext({ window:{} });
 vm.runInContext(fs.readFileSync(path.join(root, 'assets/up-stories.js'), 'utf8'), context);
-const { stories, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed } = context.window.FakultetiUPStories;
+const { stories, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs } = context.window.FakultetiUPStories;
 const [master, latifi, ntu, bienale] = stories;
 const hour = 3600000, day = 24 * hour;
 const open = story => status(story, Date.parse('2026-12-05T20:00:00+01:00'));
@@ -76,13 +76,38 @@ assert.equal(parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], slug
 const unsafe = parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], deadlineSource:'javascript:alert(1)' }] }, checkedAt);
 assert.equal(unsafe.stories[0].deadlineSource, undefined);
 
+const kosovaJobSnapshot = JSON.parse(fs.readFileSync(path.join(root, 'assets/kosovajob-feed.json'), 'utf8'));
+const kosovaJobCheckedAt = Date.parse(kosovaJobSnapshot.checkedAt);
+const kosovaJobFeed = parseJobFeed(kosovaJobSnapshot, kosovaJobCheckedAt, 'kosovajob');
+const kosovaJob = kosovaJobFeed.stories[0];
+assert.equal(kosovaJob.sourceName, 'KosovaJob');
+assert.equal(kosovaJob.sourceUrl, kosovaJobSnapshot.jobs[0].url);
+assert.ok(status(kosovaJob, kosovaJobCheckedAt));
+assert.equal(status(kosovaJob, Date.parse(kosovaJob.deadline)), null);
+assert.equal(parseJobFeed({ ...kosovaJobSnapshot, jobs:[{ ...kosovaJobSnapshot.jobs[0], url:'https://kosovajob.com.example.org/job' }] }, kosovaJobCheckedAt, 'kosovajob').stories.length, 0);
+const adminEmail = 'grent@gmail.com';
+const adminPolicy = { email:adminEmail, status:'approved', offline:false };
+const approvedAdmin = { ADMIN_EMAIL:adminEmail, policy:adminPolicy, isAdmin:() => true, can:() => true };
+assert.equal(canViewKosovaJobs(), false);
+context.window.FakultetiLocalAccounts = { current:() => ({ email:'student@example.com', name:'Grent Hoxha' }) };
+context.window.FakultetiApprovals = approvedAdmin;
+assert.equal(canViewKosovaJobs(), false);
+context.window.FakultetiLocalAccounts.current = () => ({ email:adminEmail });
+context.window.FakultetiApprovals = { ...approvedAdmin, isAdmin:() => false };
+assert.equal(canViewKosovaJobs(), false);
+context.window.FakultetiApprovals = { ...approvedAdmin, policy:{ ...adminPolicy, offline:true } };
+assert.equal(canViewKosovaJobs(), false);
+context.window.FakultetiApprovals = approvedAdmin;
+assert.equal(canViewKosovaJobs(), true);
+delete context.window.FakultetiApprovals;
+
 const from = html.indexOf('  const openExternalStory =');
 const to = html.indexOf('  const addCourseVideo =', from);
 const calls = [];
 let clock = Date.parse('2026-12-05T14:00:00+01:00');
 Object.assign(context, {
   Date:class extends Date { static now() { return clock; } },
-  view:'courses', upStoryFeed:context.window.FakultetiUPStories, upStoryOpened:{}, superpunaFeed:jobFeed,
+  view:'courses', upStoryFeed:context.window.FakultetiUPStories, upStoryOpened:{}, superpunaFeed:jobFeed, kosovaJobFeed,
   setView: value => calls.push(value), setCourseVideoMode: value => calls.push(value),
   setCourseVideoStoryId: value => calls.push(value), setCourseVideoFeedOpen: value => calls.push(value)
 });
@@ -102,6 +127,13 @@ assert.deepEqual(calls.slice(4), ['home','scroll',job.id,true]);
 clock = jobFeed.expires;
 context.openExternalStory(job);
 assert.equal(calls.length, 8);
+clock = kosovaJobCheckedAt;
+context.openExternalStory(kosovaJob);
+assert.equal(calls.length, 8);
+context.window.FakultetiApprovals = approvedAdmin;
+context.openExternalStory(kosovaJob);
+assert.deepEqual(calls.slice(8), ['home','scroll',kosovaJob.id,true]);
+delete context.window.FakultetiApprovals;
 assert.match(html, /group:'university'/);
 assert.match(html, /\$\{story\.id\}_last24h/);
 assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
@@ -127,4 +159,11 @@ assert.equal(card.children[1].children[0], 'Bursa Master');
 assert.equal(card.children.length, 2);
 assert.equal(regular.children.filter(Boolean).length, 1);
 assert.match(html, /href:video\.sourceUrl, target:'_blank', rel:'noopener noreferrer'/);
-console.log('PASS UP story publication, first opening, single reminder, deadline removal, persistence and preview routing.');
+assert.match(html, /const kosovaJobStories = canViewKosovaJobs &&/);
+let fetchCount = 0;
+context.window.fetch = () => { fetchCount++; throw Error('Unexpected fetch'); };
+loadJobs('kosovajob').then(result => {
+  assert.equal(result, null);
+  assert.equal(fetchCount, 0);
+  console.log('PASS university and job story lifecycle, preview routing and verified KosovaJob administrator access.');
+}).catch(error => { console.error(error); process.exitCode = 1; });
