@@ -1575,7 +1575,7 @@
   <link rel="stylesheet" href="./assets/focused-appearance.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/writing-materials.css?v=20261006-1">
   <link rel="stylesheet" href="./assets/requested-refinements.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-kosovajob">
+  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-story-labels">
   <link rel="stylesheet" href="./assets/group-messages.css?v=2">
   <style id="header-quick-panels">
     /* Header quick panels share the app palette and leave the current page visible. */
@@ -1592,35 +1592,45 @@
     .notification-screen .notification-content { padding-bottom: 1rem; }
     @media (prefers-reduced-motion: reduce) { .notification-screen .notification-panel { animation: none; } }
     .notification-screen .notification-panel { background: var(--page); }
-    .notification-screen .notification-header { padding: 12px 14px 14px; background: var(--surface); }
+    .notification-screen .notification-header { padding: 14px 16px 12px; background: linear-gradient(160deg,rgba(var(--brand-rgb),.065),transparent 70%),var(--surface); }
     .notification-screen .notification-heading-row { gap: 10px; }
-    .notification-screen .notification-heading-copy h1 { font-size: 19px; font-weight: 700; letter-spacing: -.025em; }
-    .notification-screen .notification-control { width: 42px; height: 42px; border: 1px solid var(--line); background: transparent; }
+    .notification-screen .notification-heading-copy h1 { font-size: 21px; font-weight: 720; letter-spacing: -.025em; }
+    .notification-screen .notification-control { width: 42px; height: 42px; border: 0; background: rgba(var(--brand-rgb),.07); }
     .notification-screen .notification-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px; margin-top: 12px; gap: 4px; border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--brand-rgb),.035); }
     .notification-screen .notification-tabs button { flex: 1 0 auto; min-height: 40px; padding: 7px 9px; font-size: 12px; border-radius: 10px; }
     .notification-screen .notification-tabs button.is-active { color: var(--notification-accent); background: var(--surface); box-shadow: 0 2px 6px rgba(8,15,30,.07); }
     .notification-screen .notification-tab-count { background: rgba(var(--brand-rgb),.065); }
-    .notification-screen .notification-content { padding: 8px 14px 20px; }
+    .notification-screen .notification-content { padding: 10px 16px 20px; }
     .notification-screen .notification-section { width: 100%; max-width: 720px; margin-inline: auto; }
     .notification-screen .notification-section + .notification-section { margin-top: 16px; }
-    .notification-screen .notification-section-heading { padding: 10px 3px; }
-    .notification-screen .notification-section-heading h2 { font-size: 12px; font-weight: 600; }
-    .notification-screen .notification-section-heading > span { color: var(--muted); font-size: 11px; }
+    .notification-screen .notification-section-heading { padding: 9px 3px 8px; }
+    .notification-screen .notification-section-heading h2 { font-size: 12px; font-weight: 650; }
+    .notification-screen .notification-section-heading > span { min-width: 20px; padding: 2px 5px; border-radius: 8px; background: rgba(var(--brand-rgb),.075); color: var(--muted); font-size: 11px; text-align: center; }
     .notification-screen .notification-list { gap: 8px; }
-    .notification-screen .notification-row { align-items: center; gap: 12px; padding: 15px 13px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 3px 10px -7px rgba(8,15,30,.14); }
+    .notification-screen .notification-row { align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); }
     .notification-screen .notification-row:hover { border-color: rgba(var(--brand-rgb),.25); background: var(--surface-muted); }
     .notification-screen .notification-row:active { background: rgba(var(--brand-rgb),.08); }
-    .notification-screen .notification-icon { width: 40px; height: 40px; border: 0; border-radius: 13px; background: rgba(var(--brand-rgb),.07); }
+    .notification-screen .notification-icon { width: 42px; height: 42px; border-radius: 13px; background: rgba(var(--brand-rgb),.08); }
+    .notification-screen .notification-row .notification-icon--logo { padding: 5px; overflow: hidden; border: 1px solid rgba(38,54,74,.12); background: #fff; }
+    .notification-screen .notification-icon--logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
     .notification-screen .notification-item-kind { display: block; margin-bottom: 3px; color: var(--notification-accent); font-size: 10px; font-weight: 600; line-height: 1.3; }
-    .notification-screen .notification-item-title { font-size: 14px; font-weight: 600; line-height: 1.45; }
-    .notification-screen .notification-item-detail { -webkit-line-clamp: 2; margin-top: 4px; font-size: 12px; line-height: 1.55; }
-    .notification-screen .notification-item-meta { margin-top: 6px; font-size: 11px; }
-    .notification-screen .notification-row > .notification-chevron { flex-shrink: 0; color: var(--muted); opacity: .7; width: 15px; height: 15px; }
-    .notification-screen .notification-unread-dot { width: 6px; height: 6px; margin-top: 6px; }
-    .notification-screen .notification-row.is-unread { border-color: rgba(var(--brand-rgb),.23); background: linear-gradient(rgba(var(--brand-rgb),.035),rgba(var(--brand-rgb),.035)),var(--surface); }
+    .notification-screen .notification-item-title { font-size: 14px; font-weight: 630; line-height: 1.4; }
+    .notification-screen .notification-item-detail { -webkit-line-clamp: 2; margin-top: 3px; font-size: 12px; line-height: 1.5; }
+    .notification-screen .notification-item-meta { margin-top: 5px; font-size: 11px; }
+    .notification-screen .notification-row > .notification-chevron { align-self: center; flex-shrink: 0; color: var(--muted); opacity: .7; width: 15px; height: 15px; }
+    .notification-screen .notification-unread-dot { width: 7px; height: 7px; margin-top: 6px; box-shadow: 0 0 0 3px rgba(var(--brand-rgb),.09); }
+    .notification-screen .notification-row.is-unread { border-color: rgba(var(--brand-rgb),.18); background: linear-gradient(105deg,rgba(var(--brand-rgb),.065),rgba(var(--brand-rgb),.025)),var(--surface); }
     .notification-screen .notification-row.is-unread .notification-icon { background: rgba(var(--brand-rgb),.12); }
+    .notification-screen .notification-row.is-unread .notification-icon--logo { background: #fff; }
+    .notification-screen .notification-source-link { align-items: center; padding-block: 9px; text-decoration: none; }
+    .notification-screen .notification-source-link .notification-icon { width: 34px; height: 34px; border-radius: 10px; }
+    .notification-screen .notification-row:focus-visible { outline: 2px solid var(--notification-accent); outline-offset: 2px; }
     .notification-screen .notification-footer { padding: 8px 14px max(8px,env(safe-area-inset-bottom,0px)); border-top: 1px solid var(--line); background: var(--surface); }
     .notification-screen .notification-footer button { max-width: 720px; margin-inline: auto; min-height: 44px; padding: 10px 8px; border-radius: 10px; font-size: 12px; }
+    @media (max-width: 360px) {
+      .notification-screen .notification-tabs button { gap: 4px; padding-inline: 5px; font-size: 11px; }
+      .notification-screen .notification-tab-count { min-width: 14px; padding-inline: 3px; }
+    }
     .notification-preferences { max-width: 560px; margin: 0 auto; padding: 14px 0; }
     .notification-preferences > .notification-demo-actions:first-child { gap: 12px; padding-bottom: 18px; }
     .notification-group-hub { color: var(--ink); }
@@ -1711,7 +1721,7 @@
   <script src="./assets/official-room-bookings.js?v=20261106-2"></script>
   <script src="./assets/master-curricula.js?v=20261127-1"></script>
   <script src="./assets/editorial-content.js?v=20261108-story-layout2"></script>
-  <script src="./assets/up-stories.js?v=20261206-up-and-job-alerts"></script>
+  <script src="./assets/up-stories.js?v=20261206-story-labels"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
@@ -1734,7 +1744,6 @@
   <script src="./assets/media-feed.js?v=20261202-1"></script>
   <script src="./assets/local-messages.js?v=2"></script>
   <script src="./assets/group-messages-ui.js?v=3"></script>
-  <script src="./assets/semester-materials.js?v=20261006-4"></script>
   <script src="./assets/course-materials-index.js?v=20261124-4"></script>
   <script src="./assets/course-material-reader.js?v=20261203-11"></script>
   <script src="./assets/course-materials.js?v=20261204-1"></script>
@@ -16453,6 +16462,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
         resourceKey: `${cObj.id}:${tObj.id}`,
         courseId: cObj.id,
         courseTitle: cObj.title || item.category,
+        storySubject: item.category,
         topicId: tObj.id,
         topicTitle: tObj.title || item.category
       };
@@ -30058,31 +30068,14 @@ Nënshkrimi: _____________________`;
         },
           [...currentExternalStories, ...courseVideoFeed.filter(item => !item.externalStory).slice(0, 8)].map(vid => {
             const vIdx = courseVideoFeed.indexOf(vid);
-            const shortTitle = vid.topicTitle || vid.title || 'Leksion';
-            /* Titull i shkurtër: vetëm fjala kyçe e videos */
-            const cleanTitle = (() => {
-              const text = `${vid.title || ''} ${vid.topicTitle || ''}`.toLowerCase();
-              const rules = [
-                [/trur|sinaps|neuro/, 'Truri'], [/kujtes|kujtim/, 'Kujtesa'], [/ankth|panik/, 'Ankthi'],
-                [/zhvillim/, 'Zhvillimi'], [/konformiz|sociale|grup/, 'Sociale'], [/personalitet/, 'Personaliteti'],
-                [/motivim/, 'Motivimi'], [/emocion/, 'Emocionet'], [/perceptim|shqis/, 'Perceptimi'],
-                [/statistik/, 'Statistika'], [/metod|hulumtim/, 'Metodat'], [/të nxën|mësim/, 'Të nxënit'],
-                [/klinik/, 'Klinike'], [/kognitiv/, 'Kognicioni'], [/hyrje/, 'Hyrje']
-              ];
-              const hit = rules.find(([re]) => re.test(text));
-              if (hit) return hit[1];
-              const stop = ['hyrje', 'në', 'dhe', 'e', 'i', 'të', 'si', 'për', 'psikologji', 'psikologjia', 'leksion', 'kapitulli', 'video'];
-              const base = String(shortTitle).split(':').pop();
-              const word = base.split(/[\s,.;–-]+/).find(w => w && !stop.includes(w.toLowerCase()) && !/^\d+$/.test(w)) || shortTitle;
-              const label = word.charAt(0).toUpperCase() + word.slice(1);
-              return label.length > 11 ? label.slice(0, 10) + '…' : label;
-            })();
+            const publisher = !vid.externalStory && vid.kind === 'article' ? 'Fakulteti Online' : '';
+            const label = vid.externalStory ? vid.label : publisher ? vid.title : vid.storySubject || vid.courseTitle || vid.category || vid.title;
+            const description = [...new Set([publisher, label, vid.title, vid.duration].filter(Boolean))].join(' · ');
             const isViewed = vid.externalStory ? upStoryStates.get(vid.id)?.seen : viewedStoryIds.includes(String(vid.id));
-            const durationText = vid.duration || '';
             const innerShade = vIdx % 3 === 2 ? 'bg-zinc-600' : vIdx % 2 === 1 ? 'bg-zinc-700' : 'bg-zinc-800';
             const vidSource = getTopicVideoSource(vid.url);
-            const circleThumb = vid.externalStory ? vid.thumbnail : vidSource?.videoId
-              ? `https://i.ytimg.com/vi/${vidSource.videoId}/mqdefault.jpg` : (vidSource?.thumbnail || vid.thumbnail || '');
+            const circleThumb = vid.sourceLogo || (vid.externalStory ? vid.thumbnail : vidSource?.videoId
+              ? `https://i.ytimg.com/vi/${vidSource.videoId}/mqdefault.jpg` : vidSource?.thumbnail || vid.thumbnail || '');
 
             return /*#__PURE__*/React.createElement("button", {
               key: `story_${vid.id || vIdx}`,
@@ -30095,10 +30088,11 @@ Nënshkrimi: _____________________`;
                 setCourseVideoFeedOpen(true);
               },
               className: "flex flex-col items-center gap-1.5 shrink-0 snap-start group focus:outline-none cursor-pointer",
-              style: { width: '68px' },
+              style: { width: vid.externalStory ? '68px' : '84px' },
               "data-story-seen": isViewed ? 'true' : 'false',
               "aria-description": isViewed ? appearanceText('Postim i shikuar', 'Viewed post') : appearanceText('Postim ende i pahapur', 'Unopened post'),
-              "aria-label": vid.externalStory ? `${vid.label} · ${shortTitle}` : (durationText ? `${shortTitle} - ${durationText}` : shortTitle)
+              "aria-label": description,
+              title: description
             },
               /* Rrethi i jashtëm (unaza e hollë) */
               /*#__PURE__*/React.createElement("span", {
@@ -30112,11 +30106,14 @@ Nënshkrimi: _____________________`;
                   circleThumb && /*#__PURE__*/React.createElement("img", {
                     src: circleThumb, alt: "", loading: "lazy", decoding: "async", draggable: false,
                     onError: e => { e.currentTarget.style.display = 'none'; },
-                    style: vid.source === 'kosovajob' ? { objectFit:'contain', backgroundColor:'#f4f7fb', padding:'4px', zIndex:1 } : vid.externalStory ? { objectPosition:vid.focus, zIndex:vid.facultyId ? 1 : undefined } : undefined,
-                    className: "absolute inset-0 w-full h-full object-cover"
+                    'data-source': vid.sourceLogo ? vid.source : undefined,
+                    className: `absolute inset-0 w-full h-full ${vid.sourceLogo ? 'up-story-source-logo' : 'object-cover'}`
                   }),
-                  (vid.source === 'kosovajob' || vid.facultyId) && React.createElement('span', { className:'up-story-thumb-fallback', 'aria-hidden':true }, vid.sourceMark || 'UP'))),
-              vid.externalStory && React.createElement('span', { className:'up-story-thumb-label' }, vid.label)
+                  vid.sourceLogo && React.createElement('span', { className:'up-story-thumb-fallback', 'aria-hidden':true }, vid.sourceMark || 'UP'))),
+              publisher ? React.createElement('span', { className:'up-story-thumb-caption' },
+                React.createElement('span', { className:'up-story-thumb-publisher' }, publisher),
+                React.createElement('span', { className:'up-story-thumb-label' }, label))
+                : React.createElement('span', { className:'up-story-thumb-label' }, label)
             );
           })
         )
@@ -33186,14 +33183,14 @@ Nënshkrimi: _____________________`;
       const state = upStoryStates.get(story.id);
       const reminder = state.phase === 'reminder';
       return {
-        id: reminder ? `${story.id}_last24h` : story.id, group:story.facultyId ? 'faculty' : 'university', icon:UNIT_UI_ICONS.calendar,
+        id: reminder ? `${story.id}_last24h` : story.id, group:story.facultyId ? 'faculty' : 'university', icon:UNIT_UI_ICONS.calendar, sourceLogo:story.sourceLogo,
         title: story.title, sub: story.deadlineLabel ? `${reminder ? '24 orët e fundit' : story.deadlineCaption || 'Afati'} · ${story.deadlineLabel}` : story.summary,
         upStorySeen: state.seen || (!reminder && viewedStoryIds.includes(story.id)),
         action: () => { setNotificationCenterOpen(false); setNotificationPreviewOpen(false); openExternalStory(story); }
       };
     });
     const jobNotices = kosovaJobArrivals.map(story => ({
-      id:`reminder:kosovajob:${story.id}`, group:'jobs', icon:UNIT_UI_ICONS.calendar,
+      id:`reminder:kosovajob:${story.id}`, group:'jobs', icon:UNIT_UI_ICONS.calendar, sourceLogo:story.sourceLogo,
       title:story.title, sub:`${story.category} · ${story.company} · ${story.city}`,
       upStorySeen:upStoryStates.get(story.id)?.seen,
       action:() => openExternalStory(story)
@@ -33282,6 +33279,8 @@ Nënshkrimi: _____________________`;
     if (!notificationCenterOpen && !notificationPreviewOpen) return null;
     const ce = React.createElement;
     const closeNotifications = () => { setNotificationSettingsOpen(false); setNotificationCenterOpen(false); setNotificationPreviewOpen(false); };
+    const noticeIcon = (icon, sourceLogo) => ce('span', { className:`notification-icon${sourceLogo ? ' notification-icon--logo' : ''}`, 'aria-hidden':true },
+      sourceLogo ? ce('img', { src:sourceLogo, alt:'', decoding:'async' }) : unitUiIcon(icon));
     const unreadDot = item => ce('span', {
       className: 'notification-unread-dot', 'aria-label': item.unread ? 'I palexuar' : undefined,
       style: { visibility: item.unread ? 'visible' : 'hidden' }
@@ -33298,7 +33297,7 @@ Nënshkrimi: _____________________`;
         key: item.id, type: 'button', className: `notification-row${item.unread ? ' is-unread' : ''}`,
         onClick: () => { closeNotifications(); markNotificationsRead([item.id]); item.action(); }
       },
-        ce('span', { className: 'notification-icon', 'aria-hidden': true }, unitUiIcon(item.icon)),
+        noticeIcon(item.icon, item.sourceLogo),
         ce('span', { className: 'notification-copy' },
           isVideo && ce('span', { className: 'notification-item-kind' }, 'Video'),
           ce('span', { className: 'notification-item-heading' }, ce('span', { className: 'notification-item-title' }, title), unreadDot(item)),
@@ -33335,8 +33334,8 @@ Nënshkrimi: _____________________`;
           !notificationSettingsOpen && notificationTab !== 'group' && facultyNewsSources.length > 0 && ce('section', { className:'notification-section' },
             ce('div', { className:'notification-section-heading' }, ce('h2', null, 'Burimet zyrtare')),
             ce('div', { className:'notification-list' }, facultyNewsSources.map(source => ce('a', {
-              key:source.url, className:'notification-row', href:source.url, target:'_blank', rel:'noopener noreferrer'
-            }, ce('span', { className:'notification-icon', 'aria-hidden':true }, unitUiIcon(UNIT_UI_ICONS.calendar)),
+              key:source.url, className:'notification-row notification-source-link', href:source.url, target:'_blank', rel:'noopener noreferrer'
+            }, noticeIcon(UNIT_UI_ICONS.calendar, source.sourceLogo),
             ce('span', { className:'notification-copy' }, ce('span', { className:'notification-item-title' }, source.label)), unitUiIcon(UNIT_UI_ICONS.chev, 'notification-chevron')))))),
         !notificationSettingsOpen && ce('footer', { className: 'notification-footer' }, ce('button', {
           type: 'button', onClick: () => setNotificationSettingsOpen(true)
@@ -33591,7 +33590,6 @@ Nënshkrimi: _____________________`;
       { id: 'O', label: 'Obligative', items: stats.filter(s => s.item.status !== 'Z') },
       { id: 'Z', label: 'Zgjedhore', items: stats.filter(s => s.item.status === 'Z') }
     ].filter(g => g.items.length);
-    const Materials = window.UnitSemesterMaterials && window.UnitSemesterMaterials.SemesterMaterials;
     return ce("div", { className: "courses-page w-full max-w-2xl mx-auto px-1 sm:px-0 space-y-5" },
       (currentSemesters.length > 1 || pastSemesters.length > 0) && ce("div", { className: "relative flex items-center gap-2" },
         ce("div", { className: `flex-1 min-w-0 grid p-[3px] rounded-xl bg-black/[0.05] dark:bg-white/[0.06] ${currentSemesters.length === 1 ? 'grid-cols-1' : currentSemesters.length === 3 ? 'grid-cols-3' : currentSemesters.length > 3 ? 'grid-flow-col auto-cols-[minmax(7rem,1fr)] overflow-x-auto no-scrollbar' : 'grid-cols-2'}`, role: "tablist", "aria-label": "Semestri" },
@@ -33631,9 +33629,7 @@ Nënshkrimi: _____________________`;
         ce("div", { className: "flex items-center justify-between min-h-[18px]" },
           ce("h2", { className: "text-[11.5px] leading-4 font-semibold text-tertiary" }, g.label),
           gi === 0 ? renderCoursesManageButton() : null),
-        ce("div", { className: "grid grid-cols-2 gap-2.5" }, g.items.map(row), gi === groups.length - 1 && actualRole === 'student' && canAddCourse ? addTile() : null))),
-      ce("section", { className: "space-y-2.5" },
-        Materials && nativeCreateElement(Materials, { key: `materials:${selected.yearId}:${selected.id}`, semester: selected, courses, language: uiLanguage })));
+        ce("div", { className: "grid grid-cols-2 gap-2.5" }, g.items.map(row), gi === groups.length - 1 && actualRole === 'student' && canAddCourse ? addTile() : null))));
   };
   /* ══ PROVIMET · pamja minimale (skeda e parë) ══ */
   const openExamAdd = () => { const d = new Date(`${today}T12:00:00`); d.setDate(d.getDate() + 7); setDeadlineDraft({ title: '', courseId: '', date: dateKey(d), examTime: '', examRoom: '', pick: '', type: 'exam', isExamModalOpen: true }); };

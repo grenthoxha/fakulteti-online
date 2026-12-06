@@ -177,10 +177,12 @@ const carousel = source.indexOf('[...currentExternalStories, ...courseVideoFeed.
 const previewStart = source.indexOf('vid => {', carousel);
 const previewEnd = source.indexOf('\n          })', previewStart);
 assert.ok(carousel >= 0 && previewEnd > previewStart);
-const clip = { id:'lecture', title:'Psikologji', url:'https://youtube.com/watch?v=test' };
+const clip = { id:'lecture', title:'Si krijohen kujtimet', courseTitle:'Psikologji e përgjithshme', topicTitle:'Zgjidhja e problemeve', url:'https://youtube.com/watch?v=test' };
+const curated = { ...clip, id:'curated', storySubject:'Psikologji Kognitive' };
+const editorial = { id:'editorial', kind:'article', title:'Para se ta dorëzosh punimin', thumbnail:'editorial.png' };
 Object.assign(context, {
   React:{createElement:(type, props, ...children) => ({type, props, children})},
-  courseVideoFeed:[master, clip], viewedStoryIds:[],
+  courseVideoFeed:[master, clip, curated, editorial, job, kosovaJob], viewedStoryIds:[],
   upStoryStates:new Map([[master.id, {seen:false}]]), getTopicVideoSource:url => url ? {videoId:'test'} : null,
   appearanceText:sq => sq
 });
@@ -189,10 +191,19 @@ const card = context.preview(master), regular = context.preview(clip);
 assert.equal(card.props.className, regular.props.className);
 assert.equal(card.children[0].props.className, regular.children[0].props.className);
 assert.equal(card.children[0].props.style.width, regular.children[0].props.style.width);
-assert.equal(card.children[0].children[0].children[0].props.src, master.thumbnail);
+const thumbSource = preview => preview.children[0].children[0].children[0].props.src;
+assert.equal(thumbSource(card), master.sourceLogo);
+assert.notEqual(master.sourceLogo, master.thumbnail);
 assert.equal(card.children[1].children[0], 'Bursa Master');
 assert.equal(card.children.length, 2);
-assert.equal(regular.children.filter(Boolean).length, 1);
+assert.equal(regular.children[1].children[0], 'Psikologji e përgjithshme');
+assert.equal(context.preview(curated).children[1].children[0], 'Psikologji Kognitive');
+assert.deepEqual(context.preview(editorial).children[1].children.map(label => label.children[0]), ['Fakulteti Online', editorial.title]);
+assert.equal(thumbSource(context.preview(editorial)), editorial.thumbnail);
+for (const story of [master, job, kosovaJob]) {
+  assert.equal(thumbSource(context.preview(story)), story.sourceLogo);
+  assert.ok(fs.statSync(path.join(root, story.sourceLogo)).size > 0);
+}
 assert.match(html, /href:video\.sourceUrl, target:'_blank', rel:'noopener noreferrer'/);
 assert.match(html, /const kosovaJobStories = canViewKosovaJobs &&/);
 let fetchCount = 0;

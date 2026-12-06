@@ -3,10 +3,11 @@
 
   const university = 'https://uni-pr.edu';
   const photoRoot = `${university}/uploads/media/`;
+  const universityLogo = './assets/story-logo-up.png';
   const superpuna = 'https://superpuna.rks-gov.net';
   const jobSources = {
-    superpuna:{ name:'Superpuna', mark:'SP' },
-    kosovajob:{ name:'KosovaJob', mark:'KJ' }
+    superpuna:{ name:'Superpuna', mark:'SP', logo:'./assets/story-logo-superpuna.png' },
+    kosovajob:{ name:'KosovaJob', mark:'KJ', logo:'./assets/story-logo-kosovajob.svg' }
   };
   const jobFields = { computing:'Shkenca Kompjuterike', psychology:'Psikologji' };
   const jobAlertKey = 'u_kosovajob_alerts_v1';
@@ -89,12 +90,13 @@
     }
   ].map(item => ({
     ...item, id: `up_notice_${item.id}`, kind:'article', externalStory:true, source:'university', url:'',
+    sourceLogo:universityLogo,
     sourceUrl: item.sourceUrl || `${university}/lajme/${item.slug}`, thumbnail: item.thumbnail || `${photoRoot}${item.photo}`
   }));
 
   function facultyNewsSources(facultyId) {
     if (!Object.hasOwn(facultySources, facultyId)) return [];
-    return facultySources[facultyId].map(([label, host]) => ({ label, url:`https://${host}.uni-pr.edu/page.aspx?id=1,37` }));
+    return facultySources[facultyId].map(([label, host]) => ({ label, sourceLogo:universityLogo, url:`https://${host}.uni-pr.edu/page.aspx?id=1,37` }));
   }
 
   function storiesForFaculty(facultyId) {
@@ -135,7 +137,7 @@
       jobs.push({ title:item.title, company:item.company, city:item.city, published, deadline:item.deadline,
         requirements:criteria(item.requirements, 4), qualifications:criteria(item.qualifications, 2),
         id:`${source}_${item.slug}`, kind:'article', externalStory:true, source, url:'', isJob:true,
-        sourceName:jobSources[source].name, sourceMark:jobSources[source].mark,
+        sourceName:jobSources[source].name, sourceMark:jobSources[source].mark, sourceLogo:jobSources[source].logo,
         label:item.title, category:isKosovaJob ? jobFields[item.field] : 'Vend pune', startsAt:isKosovaJob ? checkedAt : undefined,
         publishedAt:isKosovaJob ? Date.parse(item.publishedAt) : undefined, criteriaInAttachment:item.criteriaInAttachment === true,
         deadlineLabel:labelDate.format(deadline),

@@ -11,6 +11,7 @@ const ok = (v,m) => {assert(v,m); checks++;};
 function notificationFixture(extra={}) {
  const actions=[];
  const c=vm.createContext({React:{createElement:h},ModalPortal:'Portal',window:{FakultetiNotifications:{Settings:'Settings'},fakultetiAndroid:{demoRepeatSupported:true}},androidNativeReady:true,androidDemoRepeating:false,
+ facultyContext:{faculty:{label:'Fakulteti Filozofik'}},facultyNewsSources:[],canViewKosovaJobs:false,
  notificationPreviewOpen:true,notificationCenterOpen:false,notificationTab:'all',notificationSettingsOpen:false,notificationUnreadCount:2,groupMessageUnreadCount:0,renderClassPresidentHub:()=>h('section',{id:'class-president-hub'},'Group notices'),setNotificationSettingsOpen:value=>{c.notificationSettingsOpen=value;},
  notificationFeed:Array.from({length:6},(_,i)=>({id:String(i),group:i<3?'today':'week',title:'Title '+i,sub:'Detail '+i,time:'Sot',unread:i<2,action:()=>actions.push(['open',i])})),
  unitUiIcon:()=>null,UNIT_UI_ICONS:{},setNotificationPreviewOpen:v=>actions.push(['preview',v]),setNotificationCenterOpen:v=>actions.push(['center',v]),markNotificationsRead:v=>actions.push(['read',...v]),setNotificationTab:v=>actions.push(['tab',v]),setView:v=>actions.push(['view',v]),...extra});
@@ -40,6 +41,19 @@ f=notificationFixture({notificationPreviewOpen:false,notificationCenterOpen:true
 ok(nodes(t).some(n=>n.props.id==='class-president-hub'),'group hub is available from main notifications');
 ok(nodes(t).some(n=>n.props.role==='tab'&&n.props['aria-label']==='Nga grupi'),'full notification center has group destination');
 
+const sourceLogo = './assets/story-logo-up.png';
+f=notificationFixture({notificationTab:'unread', notificationFeed:[
+ {id:'faculty_qa',group:'faculty',title:'Njoftim zyrtar',sourceLogo,unread:true,action(){}},
+ {id:'jobs_qa',group:'jobs',title:'Shpallje e lexuar',sourceLogo:'./assets/story-logo-kosovajob.svg',unread:false,action(){}}
+],facultyNewsSources:[{label:'Fakulteti Filozofik',url:'https://filozofiku.uni-pr.edu/',sourceLogo}]});
+t=f.render();
+ok(nodes(t).find(n=>n.props.key==='faculty_qa').props.className.includes('is-unread'),'unread faculty row is visibly distinct');
+ok(nodes(t).filter(n=>n.type==='img'&&n.props.src===sourceLogo).length===2,'faculty notice and official link both use the logo');
+ok(!nodes(t).some(n=>n.props.key==='jobs_qa'),'unread filter continues to exclude already read items');
+f.c.notificationTab='all';t=f.render();
+ok(nodes(t).some(n=>n.type==='img'&&n.props.src==='./assets/story-logo-kosovajob.svg'),'KosovaJob items use their own source logo');
+ok(!html.includes('./assets/semester-materials.js')&&!html.includes('ce(Materials,'),'course list no longer mounts the semester materials card');
+
 // Presentation keeps specific video titles, dates and their original destinations.
 let videoOpened=0;
 f=notificationFixture({notificationFeed:[
@@ -60,6 +74,7 @@ function groupFeed(extra={}) {
  const actions=[], writes=[];
  const entry=(id,props={})=>({done:false,item:{id,title:'Njoftim '+id,body:'Detaje',createdAt:'2026-11-24',scopeId:'psych_1',group:'Grupi 1',...props}});
  const state=vm.createContext({adminAccessEvents:[],appNotifications:[{id:'schedule_1',title:'Ligjërata',detail:'08:00',action(){}}],sortedDeadlines:[],enrolledCourses:[],userAndCourseVideos:[],courseVideoFeed:[],isInstructorAccount:true,
+ currentExternalStories:[],kosovaJobArrivals:[],
  today:'2026-11-24',hubNoticesOn:true,isClassPresident:false,branchId:'psych',yearId:1,studentGroupId:'Grupi 1',UNIT_UI_ICONS:{calendar:'calendar'},notificationReadIds:[],groupMessageReadIds:[],unreadGroupMessageIds:new Set(['g1']),
  groupAnnouncementEntries:[entry('g1'),entry('old'),entry('other',{scopeId:'social_1'}),entry('g2',{group:'Grupi 2'}),{...entry('done'),done:true}],formatDateSq:d=>d,
  setNotificationReadIds:ids=>actions.push(['read',...ids]),setGroupMessageReadIds:ids=>actions.push(['group-read',...ids]),unitStorage:{setItem:(k,v)=>writes.push([k,v])},
@@ -81,7 +96,7 @@ ok(groupFeed({hubNoticesOn:false}).feed.every(n=>!n.groupAnnouncementId),'group 
 ok(groupFeed({hubNoticesOn:false,isClassPresident:true}).feed.some(n=>n.groupAnnouncementId),'class president retains access');
 
 const searchActions=[];
-const c=vm.createContext({React:{createElement:h,Fragment:'Fragment'},ModalPortal:'Portal',search:'Psikologji',searchFilter:'all',searchMaterialLimit:36,courseMaterialSearch:{loading:false,failed:0},recentSearches:[],UNIT_UI_ICONS:{},unitUiIcon:()=>null,
+const c=vm.createContext({React:{createElement:h,Fragment:'Fragment'},ModalPortal:'Portal',search:'Psikologji',searchFilter:'all',searchMaterialLimit:36,courseMaterialSearch:{loading:false,failed:0},recentSearches:[],canSearchBooks:false,UNIT_UI_ICONS:{},unitUiIcon:()=>null,
  buildSearchGroups:()=>[{id:'courses',label:'Lëndët',items:[{key:'c1',title:'Psikologji',sub:'Kapituj',action:()=>searchActions.push('course')}]},{id:'notes',label:'Shënime',items:[]}],
  setSearch:v=>searchActions.push(['query',v]),setSearchFilter:v=>searchActions.push(['filter',v]),rememberSearch:()=>searchActions.push('remember'),closeSearchPage:()=>searchActions.push('close')});
 vm.runInContext(section('  const renderHeaderSearchInput =','  /* ── 11')+'this.render=renderSearchPage;this.input=renderHeaderSearchInput;',c);t=c.render();
