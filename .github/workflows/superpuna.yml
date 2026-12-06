@@ -1,0 +1,39 @@
+name: Refresh Superpuna stories
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/superpuna.yml, scripts/sync-superpuna.py]
+  schedule:
+    - cron: '17 5,11,17,23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: superpuna-feed
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/sync-superpuna.py "$RUNNER_TEMP/superpuna-feed.json"
+      - name: Publish the public feed
+        run: |
+          set -euo pipefail
+          feed="$RUNNER_TEMP/superpuna-feed"
+          if git ls-remote --exit-code --heads origin refs/heads/superpuna-feed >/dev/null; then
+            git fetch --depth=1 origin refs/heads/superpuna-feed
+            git worktree add --detach "$feed" FETCH_HEAD
+          else
+            git worktree add --detach "$feed" HEAD
+            git -C "$feed" switch --orphan superpuna-feed
+          fi
+          cp "$RUNNER_TEMP/superpuna-feed.json" "$feed/superpuna-feed.json"
+          git -C "$feed" add -- superpuna-feed.json
+          git -C "$feed" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh public Superpuna listings'
+          git -C "$feed" push origin HEAD:refs/heads/superpuna-feed
