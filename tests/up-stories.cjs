@@ -7,19 +7,29 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'fakulteti-online.html'), 'utf8');
 const context = vm.createContext({ window:{} });
 vm.runInContext(fs.readFileSync(path.join(root, 'assets/up-stories.js'), 'utf8'), context);
-const { stories, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs } = context.window.FakultetiUPStories;
+const { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens,
+  parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts } = context.window.FakultetiUPStories;
 const [master, latifi, ntu, bienale] = stories;
 const hour = 3600000, day = 24 * hour;
 const open = story => status(story, Date.parse('2026-12-05T20:00:00+01:00'));
 
-assert.equal(stories.length, 5);
 assert.equal(new Set(stories.map(story => story.id)).size, stories.length);
-assert.equal(stories.filter(open).length, 5);
+assert.equal(stories.filter(story => !story.facultyId).filter(open).length, 4);
+const fiekNotice = stories.find(story => story.facultyId === 'fiek');
+const mjekesiNotice = stories.find(story => story.facultyId === 'mjekesi');
+assert.ok(storiesForFaculty('fiek').includes(master) && storiesForFaculty('fiek').includes(fiekNotice));
+assert.ok(!storiesForFaculty('filozofik').includes(fiekNotice) && !storiesForFaculty('filozofik').includes(bienale));
+assert.ok(storiesForFaculty('mjekesi').includes(mjekesiNotice) && !storiesForFaculty('fiek').includes(mjekesiNotice));
+assert.equal(storiesForFaculty('outside-up').length, 0);
+assert.equal(facultyNewsSources('filozofik')[0].url, 'https://filozofiku.uni-pr.edu/page.aspx?id=1,37');
+assert.equal(facultyNewsSources('arkitekture').length, 2);
+assert.equal(facultyNewsSources('outside-up').length, 0);
+assert.equal(status(fiekNotice, Date.parse(fiekNotice.deadline)), null);
 for (const story of stories) {
-  assert.match(story.sourceUrl, /^https:\/\/uni-pr\.edu\/lajme\/[a-z0-9-]+$/);
-  assert.match(story.thumbnail, /^https:\/\/uni-pr\.edu\/uploads\/media\/[a-z0-9.-]+$/);
+  assert.match(story.sourceUrl, /^https:\/\/(?:[a-z]+\.)?uni-pr\.edu\/(?:lajme\/|page\.aspx\?id=)/);
+  assert.match(story.thumbnail, /^https:\/\/(?:[a-z]+\.)?uni-pr\.edu\/(?:uploads\/media\/|desk\/inc\/media\/)/);
   assert.equal(story.kind, 'article');
-  assert.ok(story.photoAlt && story.focus);
+  assert.equal(typeof story.photoAlt, 'string');
   assert.equal(status(story, Date.parse('2026-11-24')), null);
 }
 for (const story of [master, latifi, ntu]) {
@@ -82,6 +92,11 @@ const kosovaJobFeed = parseJobFeed(kosovaJobSnapshot, kosovaJobCheckedAt, 'kosov
 const kosovaJob = kosovaJobFeed.stories[0];
 assert.equal(kosovaJob.sourceName, 'KosovaJob');
 assert.equal(kosovaJob.sourceUrl, kosovaJobSnapshot.jobs[0].url);
+assert.ok(kosovaJobFeed.stories.length > 3);
+assert.ok(kosovaJobFeed.stories.some(story => story.category === 'Psikologji'));
+assert.ok(kosovaJobFeed.stories.some(story => story.category === 'Shkenca Kompjuterike'));
+assert.equal(parseJobFeed({ ...kosovaJobSnapshot, scope:undefined }, kosovaJobCheckedAt, 'kosovajob'), null);
+assert.equal(parseJobFeed({ ...kosovaJobSnapshot, jobs:[{ ...kosovaJobSnapshot.jobs[0], field:'marketing' }] }, kosovaJobCheckedAt, 'kosovajob').stories.length, 0);
 assert.ok(status(kosovaJob, kosovaJobCheckedAt));
 assert.equal(status(kosovaJob, Date.parse(kosovaJob.deadline)), null);
 assert.equal(parseJobFeed({ ...kosovaJobSnapshot, jobs:[{ ...kosovaJobSnapshot.jobs[0], url:'https://kosovajob.com.example.org/job' }] }, kosovaJobCheckedAt, 'kosovajob').stories.length, 0);
@@ -101,6 +116,23 @@ context.window.FakultetiApprovals = approvedAdmin;
 assert.equal(canViewKosovaJobs(), true);
 delete context.window.FakultetiApprovals;
 
+const alertStart = kosovaJobCheckedAt;
+const existingJob = { ...kosovaJob, publishedAt:alertStart - day };
+const laterJob = { ...kosovaJobFeed.stories[1], publishedAt:alertStart + hour };
+const alertStore = { ...storage, removeItem:key => store.delete(key) };
+const initialAlertState = { since:alertStart, known:null, arrivals:{} };
+const baseline = observeJobAlerts(initialAlertState, [existingJob], alertStart);
+assert.equal(Object.keys(baseline.arrivals).length, 0);
+const alertTime = alertStart + 2 * hour;
+const withNew = observeJobAlerts(baseline, [existingJob, laterJob], alertTime);
+assert.deepEqual(Object.entries(withNew.arrivals), [[laterJob.id, alertTime]]);
+assert.equal(observeJobAlerts(withNew, [existingJob, laterJob], alertTime + hour), withNew);
+writeJobAlerts(alertStore, withNew);
+assert.deepEqual(Object.entries(readJobAlerts(alertStore).arrivals), [[laterJob.id, alertTime]]);
+writeJobAlerts(alertStore, null);
+assert.equal(readJobAlerts(alertStore), null);
+assert.equal(observeJobAlerts(null, [laterJob], alertTime), null);
+
 const from = html.indexOf('  const openExternalStory =');
 const to = html.indexOf('  const addCourseVideo =', from);
 const calls = [];
@@ -108,12 +140,15 @@ let clock = Date.parse('2026-12-05T14:00:00+01:00');
 Object.assign(context, {
   Date:class extends Date { static now() { return clock; } },
   view:'courses', upStoryFeed:context.window.FakultetiUPStories, upStoryOpened:{}, superpunaFeed:jobFeed, kosovaJobFeed,
+  universityStories:storiesForFaculty('filozofik'),
   setView: value => calls.push(value), setCourseVideoMode: value => calls.push(value),
   setCourseVideoStoryId: value => calls.push(value), setCourseVideoFeedOpen: value => calls.push(value)
 });
 vm.runInContext(html.slice(from, to) + 'this.openExternalStory=openExternalStory;', context);
 context.openExternalStory(master);
 assert.deepEqual(calls, ['home','scroll',master.id,true]);
+context.openExternalStory(fiekNotice);
+assert.equal(calls.length, 4);
 clock = Date.parse(master.deadline);
 context.openExternalStory(master);
 assert.equal(calls.length, 4);
@@ -134,7 +169,7 @@ context.window.FakultetiApprovals = approvedAdmin;
 context.openExternalStory(kosovaJob);
 assert.deepEqual(calls.slice(8), ['home','scroll',kosovaJob.id,true]);
 delete context.window.FakultetiApprovals;
-assert.match(html, /group:'university'/);
+assert.match(html, /group:story\.facultyId \? 'faculty' : 'university'/);
 assert.match(html, /\$\{story\.id\}_last24h/);
 assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
 const source = html.replace(/\r\n/g, '\n');

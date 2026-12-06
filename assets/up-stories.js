@@ -8,8 +8,21 @@
     superpuna:{ name:'Superpuna', mark:'SP' },
     kosovajob:{ name:'KosovaJob', mark:'KJ' }
   };
+  const jobFields = { computing:'Shkenca Kompjuterike', psychology:'Psikologji' };
+  const jobAlertKey = 'u_kosovajob_alerts_v1';
   const day = 86400000;
   const storageKey = 'u_up_story_opened_v1';
+  const facultySources = {
+    filozofik: [['Fakulteti Filozofik', 'filozofiku']],
+    fiek: [['FIEK', 'fiek']],
+    fshmn: [['FSHMN', 'fshmn']],
+    mjekesi: [['Fakulteti i Mjekësisë', 'mjekesia']],
+    ekonomik: [['Fakulteti i Ekonomisë', 'ekonomiku']],
+    juridik: [['Fakulteti Juridik', 'juridiku']],
+    edukim: [['Fakulteti i Edukimit', 'edukimi']],
+    filologji: [['Fakulteti i Filologjisë', 'filologjia']],
+    arkitekture: [['Fakulteti i Arkitekturës', 'fa'], ['Fakulteti i Inxhinierisë së Ndërtimit', 'fin']]
+  };
   const stories = [
     {
       id: 'master-2025-26', label: 'Bursa Master', category: 'Bursa', published: '2026-12-03',
@@ -40,7 +53,8 @@
       photoAlt: 'Posteri i NTU-së për raundin e dytë të aplikimeve ndërkombëtare për shtator 2027'
     },
     {
-      id: 'bienale-arkitekture-2026', label: 'Bienalja', category: 'Arkitekturë', published: '2026-12-04',
+      id: 'bienale-arkitekture-2026', facultyId:'arkitekture', sourceName:'Fakulteti i Arkitekturës',
+      label: 'Bienalja', category: 'Arkitekturë', published: '2026-12-04',
       title: 'Arta Jakupi përfaqëson Kosovën në Venecia',
       summary: 'Profesoresha e UP-së do ta ndërtojë Pavijonin e Kosovës në Bienalen e Arkitekturës rreth historisë së një shtëpie familjare në Prishtinë.',
       slug: 'profesoresha-e-fakultetit-te-arkitektures-e-con-up-ne-dhe-kosoven-ne-bienalen-e-venecias-me-shtepine-dhe-jeten-e-etapave-te-vuajtjes-dhe-krenarise',
@@ -54,11 +68,39 @@
       slug: 'universiteti-i-prishtines-shenon-3-dhjetorin-me-aktivitete-per-qasshmeri-dhe-gjitheperfshirje',
       photo: '8b6b45ba-2669-47a5-8e3d-89ffdb800df8.jpg', focus: '54% 54%', photoFit: 'contain',
       photoAlt: 'Fotografi grupi nga aktiviteti për gjithëpërfshirje'
+    },
+    {
+      id:'fiek-mbrojtje-master-20261218', facultyId:'fiek', sourceName:'FIEK', sourceMark:'FIEK',
+      label:'Mbrojtje Master', category:'Mbrojtje publike', published:'2026-12-03',
+      title:'Mbrojtje publike e punimit Master në FIEK',
+      summary:'Mbrojtja mbahet në sallën 440. Tema trajton zbulimin e rrjedhjeve të të dhënave sensitive në log-et e gjeneruara me LLM.',
+      deadline:'2026-12-18T13:30:00+01:00', deadlineLabel:'18 dhjetor 2026, ora 13:30', deadlineCaption:'Fillon',
+      sourceUrl:'https://fiek.uni-pr.edu/page.aspx?id=1,37,1395',
+      thumbnail:'https://fiek.uni-pr.edu/desk/inc/media/474B6760-90D4-4214-BE11-29674C83C245.jpg', photoFit:'contain', photoAlt:''
+    },
+    {
+      id:'mjekesi-biblioteka-20261220', facultyId:'mjekesi', sourceName:'Fakulteti i Mjekësisë',
+      label:'Biblioteka', category:'Njoftim për studentë', published:'2026-12-02',
+      title:'Biblioteka e Mjekësisë mbyllet përkohësisht më 20 dhjetor',
+      summary:'Merri librat dhe sendet personale deri më 20 dhjetor. Për afatin e janarit, hapësirat e studimit janë në Dekanatin e Ri dhe në Institutin B.',
+      deadline:'2026-12-21T00:00:00+01:00', deadlineLabel:'20 dhjetor 2026', deadlineCaption:'Mbyllja',
+      sourceUrl:'https://mjekesia.uni-pr.edu/page.aspx?id=2,37,1316',
+      thumbnail:'https://mjekesia.uni-pr.edu/desk/inc/media/9CAFF914-83BC-40B5-B89A-78A37633E401.jpg', photoFit:'contain', photoAlt:''
     }
   ].map(item => ({
     ...item, id: `up_notice_${item.id}`, kind:'article', externalStory:true, source:'university', url:'',
-    sourceUrl: `${university}/lajme/${item.slug}`, thumbnail: `${photoRoot}${item.photo}`
+    sourceUrl: item.sourceUrl || `${university}/lajme/${item.slug}`, thumbnail: item.thumbnail || `${photoRoot}${item.photo}`
   }));
+
+  function facultyNewsSources(facultyId) {
+    if (!Object.hasOwn(facultySources, facultyId)) return [];
+    return facultySources[facultyId].map(([label, host]) => ({ label, url:`https://${host}.uni-pr.edu/page.aspx?id=1,37` }));
+  }
+
+  function storiesForFaculty(facultyId) {
+    if (!Object.hasOwn(facultySources, facultyId)) return [];
+    return stories.filter(story => !story.facultyId || story.facultyId === facultyId);
+  }
 
   function canViewKosovaJobs() {
     const approvals = global.FakultetiApprovals;
@@ -71,28 +113,32 @@
   function parseJobFeed(data, now, source = 'superpuna') {
     const checkedAt = Date.parse(data?.checkedAt);
     if (!Object.hasOwn(jobSources, source) || !Number.isFinite(checkedAt) || checkedAt > now + 300000 || now >= checkedAt + 2 * day || !Array.isArray(data.jobs)) return null;
+    const isKosovaJob = source === 'kosovajob';
+    if (isKosovaJob && data.scope !== 'computing-psychology') return null;
     if (data.jobs.some(item => !Array.isArray(item?.requirements) || !Array.isArray(item?.qualifications))) return null;
     const labelDate = new Intl.DateTimeFormat('sq', { timeZone:'Europe/Belgrade', dateStyle:'long', timeStyle:'short', hourCycle:'h23' });
     const listingDate = new Intl.DateTimeFormat('sv', { timeZone:'Europe/Belgrade', year:'numeric', month:'2-digit', day:'2-digit' });
     const criteria = (items, limit) => [...new Set(items.filter(value => typeof value === 'string' && value.trim() && value.length <= 180).map(value => value.trim()))].slice(0, limit);
     const jobs = [];
     const seen = new Set();
-    for (const item of data.jobs.slice(0, 3)) {
+    for (const item of isKosovaJob ? data.jobs : data.jobs.slice(0, 3)) {
       const deadline = Date.parse(item?.deadline);
-      const isKosovaJob = source === 'kosovajob';
       const published = isKosovaJob ? listingDate.format(checkedAt) : item.published;
       if (!Number.isFinite(deadline) || typeof item.slug !== 'string' || !/^[a-z0-9-]{1,100}$/.test(item.slug) || seen.has(item.slug) ||
           !/^\d{4}-\d{2}-\d{2}$/.test(published || '') ||
           ![item.title,item.company,item.city].every(value => typeof value === 'string' && value.trim() && value.length <= 160)) continue;
       const sourceUrl = isKosovaJob ? item.url : `${superpuna}/job-seeker/job-post/${item.slug}`;
-      if (isKosovaJob && (typeof sourceUrl !== 'string' || !/^https:\/\/(?:www\.)?kosovajob\.com\/(?:[a-z0-9-]+\/)?[a-z0-9-]+\/?$/.test(sourceUrl))) continue;
+      if (isKosovaJob && (!Object.hasOwn(jobFields, item.field) || !/^\d+$/.test(item.slug) || typeof sourceUrl !== 'string' ||
+          (!/^https:\/\/(?:www\.)?kosovajob\.com\/(?:[a-z0-9-]+\/)?[a-z0-9-]+\/?$/.test(sourceUrl) && sourceUrl !== `https://kosovajob.com/jobs?id=${item.slug}`))) continue;
       const logo = typeof item.thumbnail === 'string' && /^https:\/\/cdn\.kosovajob\.com\/admin\/companyLogos\/[\w.-]+\.(?:png|jpe?g|webp)$/.test(item.thumbnail) ? item.thumbnail : '';
       seen.add(item.slug);
       jobs.push({ title:item.title, company:item.company, city:item.city, published, deadline:item.deadline,
         requirements:criteria(item.requirements, 4), qualifications:criteria(item.qualifications, 2),
         id:`${source}_${item.slug}`, kind:'article', externalStory:true, source, url:'', isJob:true,
         sourceName:jobSources[source].name, sourceMark:jobSources[source].mark,
-        label:item.title, category:'Vend pune', startsAt:isKosovaJob ? checkedAt : undefined, deadlineLabel:labelDate.format(deadline),
+        label:item.title, category:isKosovaJob ? jobFields[item.field] : 'Vend pune', startsAt:isKosovaJob ? checkedAt : undefined,
+        publishedAt:isKosovaJob ? Date.parse(item.publishedAt) : undefined, criteriaInAttachment:item.criteriaInAttachment === true,
+        deadlineLabel:labelDate.format(deadline),
         sourceUrl, thumbnail:isKosovaJob ? logo || 'https://kosovajob.com/images/Kosova-Job-Thumbnail.png' : `${superpuna}/images/superpuna.jpg`,
         focus:'center', photoFit:'contain', photoAlt:isKosovaJob && logo ? item.company : jobSources[source].name });
     }
@@ -114,6 +160,33 @@
       } catch {} finally { clearTimeout(timeout); }
     }
     return null;
+  }
+
+  function readJobAlerts(storage) {
+    try {
+      const state = JSON.parse(storage.getItem(jobAlertKey));
+      return Number.isFinite(state?.since) && (state.known === null || Array.isArray(state.known)) && state.arrivals ? state : null;
+    } catch { return null; }
+  }
+
+  function writeJobAlerts(storage, state) {
+    try {
+      if (state) storage.setItem(jobAlertKey, JSON.stringify(state));
+      else storage.removeItem(jobAlertKey);
+    } catch {}
+  }
+
+  function observeJobAlerts(state, jobs, now) {
+    if (!state || !jobs) return state;
+    const known = new Set(state.known || []);
+    const additions = jobs.filter(job => Date.parse(job.deadline) > now && !known.has(job.id));
+    if (!additions.length && state.known) return state;
+    const arrivals = { ...state.arrivals };
+    for (const job of additions) {
+      known.add(job.id);
+      if (Number.isFinite(job.publishedAt) ? job.publishedAt >= state.since : state.known !== null) arrivals[job.id] = now;
+    }
+    return { ...state, known:[...known].slice(-500), arrivals:Object.fromEntries(Object.entries(arrivals).slice(-500)) };
   }
 
   function windowFor(story, record = {}) {
@@ -153,5 +226,5 @@
   function writeOpens(storage, records) {
     try { storage.setItem(storageKey, JSON.stringify(records)); } catch {}
   }
-  global.FakultetiUPStories = { stories, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs };
+  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts };
 })(window);

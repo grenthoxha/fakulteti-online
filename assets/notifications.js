@@ -53,6 +53,7 @@
     if(root.FakultetiLocalAccounts.current?.()===null)return false;
     if(expectedAccountId&&root.FakultetiLocalAccounts.current()?.id!==expectedAccountId)return false;
     if(job.target==='freerooms'&&root.FakultetiApprovals?.isAdmin?.()!==true)return false;
+    if(job.id.startsWith('reminder:kosovajob:')&&!root.FakultetiUPStories?.canViewKosovaJobs?.())return false;
     if(registration){await registration.showNotification(job.title,options);return true;}
     const notification=new root.Notification(job.title,options);notification.onclick=()=>{root.focus?.();root.dispatchEvent(new CustomEvent('fakulteti:notification-open',{detail:job.id}));notification.close();};return true;
   }
@@ -78,17 +79,19 @@
           const flutter=root.fakultetiFlutter?.syncReminders ? root.fakultetiFlutter : null;
           const pending=root.__fakultetiPendingReminder;
           if(approved&&pending?.scope===current.scope&&typeof pending.id==='string'&&pending.id.startsWith('reminder:')){delete root.__fakultetiPendingReminder;root.dispatchEvent(new CustomEvent('fakulteti:notification-open',{detail:pending.id}));root.fakultetiFlutter?.ackReminder?.();}
-          if(!android&&!flutter&&(!approved||!prefs.enabled||root.Notification?.permission!=='granted'))return;
+          const jobAlerts=approved&&root.FakultetiUPStories?.canViewKosovaJobs?.() ? (current.jobAlerts||[]).filter(job=>job.at>=Date.now()-480000) : [];
+          if(!android&&!flutter&&(!approved||(!prefs.enabled&&!jobAlerts.length)||root.Notification?.permission!=='granted'))return;
           let jobs=approved?plan({...current,settings:prefs}):[];
           if(approved&&root.fakultetiFlutter&&current.pomoSettings?.notify&&Number(current.pomo?.endsAt)>Date.now()){
             jobs=[{id:'reminder:pomodoro:'+current.pomo.endsAt,title:current.pomo.phase==='focus'?'Fokusi përfundoi':'Pushimi përfundoi',detail:'Hape Pomodoro-n për fazën e radhës.',at:Number(current.pomo.endsAt),target:'home'},...jobs].slice(0,60);
           }
-          const payload={schema:1,scope:current.scope,enabled:approved&&(prefs.enabled||jobs.some(j=>j.id.startsWith('reminder:pomodoro:'))),expires:Date.now()+365*DAY,jobs};
+          if(jobAlerts.length)jobs=[...jobAlerts,...jobs].sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)).slice(0,60);
+          const payload={schema:1,scope:current.scope,enabled:approved&&(prefs.enabled||jobAlerts.length>0||jobs.some(j=>j.id.startsWith('reminder:pomodoro:'))),expires:Date.now()+365*DAY,jobs};
           if(android){android.send('reminders-state:'+JSON.stringify(payload));return;}
           if(flutter){flutter.syncReminders(payload);return;}
           let sent;try{sent=JSON.parse(storage.getItem('u_delivered_reminders_v1')||'[]');if(!Array.isArray(sent))sent=[];}catch{sent=[];}
           for(const job of jobs.filter(j=>j.at<=Date.now()&&j.at>Date.now()-60000&&!sent.includes(j.id))){
-            if(await show(job,current.scope)){sent.push(job.id);storage.setItem('u_delivered_reminders_v1',JSON.stringify(sent.slice(-400)));}
+            if(await show(job,current.scope,account.id)){sent.push(job.id);storage.setItem('u_delivered_reminders_v1',JSON.stringify(sent.slice(-400)));}
           }
         }catch(error){root.dispatchEvent(new CustomEvent('fakulteti:reminder-error',{detail:'Kujtesa nuk u planifikua. Rihape app-in dhe kontrollo lejen e njoftimeve.'}));}
         finally{running.current=false;}
@@ -104,7 +107,7 @@
       root.addEventListener('fakulteti:flutter-open',update);
       const off=options.store?.subscribe(update),timer=setInterval(update,20000);update();
       return()=>{clearInterval(timer);off?.();root.removeEventListener('fakulteti:cloud-signout',signout);root.removeEventListener('fakulteti:flutter-open',update);root.navigator.serviceWorker?.removeEventListener('message',open);root.removeEventListener('fakulteti:reminder-settings',update);root.removeEventListener('fakulteti:android-ready',update);root.removeEventListener('fakulteti:flutter-ready',update);root.removeEventListener('pageshow',visible);root.document.removeEventListener('visibilitychange',visible);};
-    },[options.scope,JSON.stringify([options.deadlines,options.routines,options.routineDone,options.revision,options.allow,options.pomo,options.pomoSettings])]);
+    },[options.scope,JSON.stringify([options.deadlines,options.routines,options.routineDone,options.revision,options.allow,options.pomo,options.pomoSettings,options.jobAlerts])]);
   }
   function Settings(){
     const h=root.React.createElement,{useState,useEffect}=root.React,[prefs,setPrefs]=useState(settings),[notice,setNotice]=useState('');

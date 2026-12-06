@@ -40,8 +40,16 @@ const page={React:{useRef:v=>({current:v}),useEffect:f=>effects.push(f)},addEven
  FakultetiLocalAccounts:{current:()=>account,storage:{getItem:k=>local.get(k)||null,setItem:(k,v)=>local.set(k,v)}},fakultetiAndroid:{scheduledRemindersSupported:true,send:v=>writes.push(v)}};
 const hook=vm.createContext({window:page,Intl,Date,URLSearchParams,Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},setInterval:f=>{tick=f;return 1;},clearInterval(){},setTimeout,clearTimeout});
 vm.runInContext(fs.readFileSync('assets/android-widgets.js','utf8'),hook);vm.runInContext(fs.readFileSync('assets/notifications.js','utf8'),hook);
-page.FakultetiNotifications.useBridge({...base,scope:'notifications-a',getSessions:()=>{sessionLookups++;return [];}});const cleanups=effects.map(f=>f());await new Promise(r=>setImmediate(r));
+const kosovaJob = { id:'reminder:kosovajob:kosovajob_72367', title:'KosovaJob · Psikolog', detail:'Psikologji · Pejë', at:Date.now(), target:'home' };
+page.FakultetiNotifications.useBridge({...base,scope:'notifications-a',jobAlerts:[kosovaJob],getSessions:()=>{sessionLookups++;return [];}});const cleanups=effects.map(f=>f());await new Promise(r=>setImmediate(r));
 assert.equal(JSON.parse(writes.at(-1).slice(16)).enabled,true);
+assert.ok(!JSON.parse(writes.at(-1).slice(16)).jobs.some(job=>job.id===kosovaJob.id));
+page.FakultetiUPStories={canViewKosovaJobs:()=>true};
+local.set('u_notification_settings_v1',JSON.stringify({...base.settings,enabled:false}));
+await tick();
+assert.deepEqual(JSON.parse(writes.at(-1).slice(16)).jobs,[kosovaJob]);
+assert.equal(JSON.parse(writes.at(-1).slice(16)).enabled,true);
+local.set('u_notification_settings_v1',JSON.stringify(base.settings));
 account={id:'b',importedLegacy:false};await tick();assert.equal(JSON.parse(writes.at(-1).slice(16)).enabled,false);assert.equal(JSON.parse(writes.at(-1).slice(16)).jobs.length,0);
 account=null;await tick();assert.equal(JSON.parse(writes.at(-1).slice(16)).enabled,false);
 account={id:'a',importedLegacy:false};delete page.fakultetiAndroid;sessionLookups=0;page.Notification={permission:'default'};

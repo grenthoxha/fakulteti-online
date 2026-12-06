@@ -1711,7 +1711,7 @@
   <script src="./assets/official-room-bookings.js?v=20261106-2"></script>
   <script src="./assets/master-curricula.js?v=20261127-1"></script>
   <script src="./assets/editorial-content.js?v=20261108-story-layout2"></script>
-  <script src="./assets/up-stories.js?v=20261206-kosovajob"></script>
+  <script src="./assets/up-stories.js?v=20261206-up-and-job-alerts"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
@@ -1727,7 +1727,7 @@
   <script src="./assets/pomodoro-core.js?v=1"></script>
   <script src="./assets/pomodoro-planning.js?v=20261127-1"></script>
   <script src="./assets/android-widgets.js?v=2"></script>
-  <script src="./assets/notifications.js?v=20261203-1"></script>
+  <script src="./assets/notifications.js?v=20261206-job-alerts"></script>
   <link rel="stylesheet" href="./assets/video-learning.css?v=20261202-4">
   <link rel="stylesheet" href="./assets/media-feed.css?v=20261202-1">
   <script src="./assets/video-learning.js?v=20261202-4"></script>
@@ -16491,15 +16491,36 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const [upStoryWake, setUPStoryWake] = useState(0);
   const [superpunaFeed, setSuperpunaFeed] = useState(null);
   const [kosovaJobFeed, setKosovaJobFeed] = useState(null);
+  const [kosovaJobAlerts, setKosovaJobAlerts] = useState(() => upStoryFeed?.readJobAlerts?.(unitStorage) || null);
   const upStoryNow = Date.now();
   const canViewExternalStories = !window.FakultetiApprovals || window.FakultetiApprovals.can('articles');
   const canViewKosovaJobs = canViewExternalStories && upStoryFeed?.canViewKosovaJobs?.();
-  const universityStories = upStoryFeed?.stories || [];
+  const universityStories = upStoryFeed?.storiesForFaculty?.(facultyContext.faculty?.id) || [];
+  const facultyNewsSources = canViewExternalStories ? upStoryFeed?.facultyNewsSources?.(facultyContext.faculty?.id) || [] : [];
   const superpunaStories = upStoryNow < (superpunaFeed?.expires || 0) ? superpunaFeed.stories : [];
   const kosovaJobStories = canViewKosovaJobs && upStoryNow < (kosovaJobFeed?.expires || 0) ? kosovaJobFeed.stories : [];
-  const availableExternalStories = canViewExternalStories ? [...universityStories.slice(0, 1), ...kosovaJobStories, ...superpunaStories, ...universityStories.slice(1)] : [];
+  const availableExternalStories = canViewExternalStories ? [...universityStories.slice(0, 1), ...superpunaStories, ...universityStories.slice(1), ...kosovaJobStories] : [];
   const upStoryStates = new Map(availableExternalStories.map(item => [item.id, upStoryFeed.status(item, upStoryNow, upStoryOpened[item.id])]));
   const currentExternalStories = availableExternalStories.filter(item => upStoryStates.get(item.id));
+  const kosovaJobArrivals = canViewKosovaJobs && kosovaJobAlerts ? currentExternalStories.filter(story =>
+    story.source === 'kosovajob' && Number.isFinite(kosovaJobAlerts.arrivals[story.id])) : [];
+  useEffect(() => {
+    if (!canViewKosovaJobs || !kosovaJobAlerts || !kosovaJobFeed || Date.now() >= kosovaJobFeed.expires) return;
+    const next = upStoryFeed.observeJobAlerts(kosovaJobAlerts, kosovaJobFeed.stories, Date.now());
+    if (next !== kosovaJobAlerts) {
+      upStoryFeed.writeJobAlerts(unitStorage, next);
+      setKosovaJobAlerts(next);
+    }
+  }, [canViewKosovaJobs, kosovaJobAlerts, kosovaJobFeed, upStoryFeed]);
+  const toggleKosovaJobAlerts = () => {
+    if (!upStoryFeed.canViewKosovaJobs?.()) return;
+    const next = kosovaJobAlerts ? null : { since:Date.now(), known:kosovaJobFeed?.stories.map(story => story.id) ?? null, arrivals:{} };
+    upStoryFeed.writeJobAlerts(unitStorage, next);
+    setKosovaJobAlerts(next);
+    if (next && !window.fakultetiAndroid?.scheduledRemindersSupported && window.Notification?.permission === 'default') {
+      window.Notification.requestPermission().catch(() => {});
+    }
+  };
   const nextUPStoryChange = Math.min(superpunaStories.length ? superpunaFeed.expires : Infinity,
     kosovaJobStories.length ? kosovaJobFeed.expires : Infinity,
     ...availableExternalStories.map(item => upStoryFeed.nextChange(item, upStoryNow, upStoryOpened[item.id])));
@@ -20488,6 +20509,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   };
   const openExternalStory = story => {
     if (window.FakultetiApprovals && !window.FakultetiApprovals.can('articles')) return;
+    if (story.source === 'university' && !universityStories.some(item => item.id === story.id)) return;
     if (story.source === 'superpuna' && Date.now() >= (superpunaFeed?.expires || 0)) return;
     if (story.source === 'kosovajob' && (!upStoryFeed.canViewKosovaJobs?.() || Date.now() >= (kosovaJobFeed?.expires || 0))) return;
     if (!upStoryFeed.status(story, Date.now(), upStoryOpened[story.id])) return;
@@ -30090,10 +30112,10 @@ Nënshkrimi: _____________________`;
                   circleThumb && /*#__PURE__*/React.createElement("img", {
                     src: circleThumb, alt: "", loading: "lazy", decoding: "async", draggable: false,
                     onError: e => { e.currentTarget.style.display = 'none'; },
-                    style: vid.source === 'kosovajob' ? { objectFit:'contain', backgroundColor:'#f4f7fb', padding:'4px', zIndex:1 } : vid.externalStory ? { objectPosition: vid.focus } : undefined,
+                    style: vid.source === 'kosovajob' ? { objectFit:'contain', backgroundColor:'#f4f7fb', padding:'4px', zIndex:1 } : vid.externalStory ? { objectPosition:vid.focus, zIndex:vid.facultyId ? 1 : undefined } : undefined,
                     className: "absolute inset-0 w-full h-full object-cover"
                   }),
-                  vid.source === 'kosovajob' && React.createElement('span', { className:'up-story-thumb-fallback', 'aria-hidden':true }, 'KJ'))),
+                  (vid.source === 'kosovajob' || vid.facultyId) && React.createElement('span', { className:'up-story-thumb-fallback', 'aria-hidden':true }, vid.sourceMark || 'UP'))),
               vid.externalStory && React.createElement('span', { className:'up-story-thumb-label' }, vid.label)
             );
           })
@@ -33160,16 +33182,22 @@ Nënshkrimi: _____________________`;
     }));
     const kindIcon = { schedule: UNIT_UI_ICONS.calendar, self: UNIT_UI_ICONS.chapter, goals: UNIT_UI_ICONS.target, deadlines: UNIT_UI_ICONS.clock, routines: UNIT_UI_ICONS.check };
     const items = appNotifications.map(n => ({ id: n.id, group: 'today', icon: kindIcon[String(n.id).split('_')[0]] || UNIT_UI_ICONS.clock, title: n.title, sub: n.detail, time: 'Sot', action: n.action }));
-    const universityNotices = currentExternalStories.filter(story => story.source === 'university' && story.deadline).map(story => {
+    const universityNotices = currentExternalStories.filter(story => story.source === 'university' && (story.deadline || story.facultyId)).map(story => {
       const state = upStoryStates.get(story.id);
       const reminder = state.phase === 'reminder';
       return {
-        id: reminder ? `${story.id}_last24h` : story.id, group:'university', icon:UNIT_UI_ICONS.calendar,
-        title: story.title, sub: `${reminder ? '24 orët e fundit' : 'Afati'} · ${story.deadlineLabel}`,
+        id: reminder ? `${story.id}_last24h` : story.id, group:story.facultyId ? 'faculty' : 'university', icon:UNIT_UI_ICONS.calendar,
+        title: story.title, sub: story.deadlineLabel ? `${reminder ? '24 orët e fundit' : story.deadlineCaption || 'Afati'} · ${story.deadlineLabel}` : story.summary,
         upStorySeen: state.seen || (!reminder && viewedStoryIds.includes(story.id)),
         action: () => { setNotificationCenterOpen(false); setNotificationPreviewOpen(false); openExternalStory(story); }
       };
     });
+    const jobNotices = kosovaJobArrivals.map(story => ({
+      id:`reminder:kosovajob:${story.id}`, group:'jobs', icon:UNIT_UI_ICONS.calendar,
+      title:story.title, sub:`${story.category} · ${story.company} · ${story.city}`,
+      upStorySeen:upStoryStates.get(story.id)?.seen,
+      action:() => openExternalStory(story)
+    }));
     const week = [];
     sortedDeadlines.filter(d => { const left = daysUntil(d.date); return left >= 0 && left <= 7; }).slice(0, 4).forEach(d => {
       const left = daysUntil(d.date);
@@ -33200,7 +33228,7 @@ Nënshkrimi: _____________________`;
         time: item.createdAt === today ? 'Sot' : formatDateSq(item.createdAt, { day: 'numeric', month: 'short' }),
         action: () => { setNotificationPreviewOpen(false); setGroupMessagesOpen(false); setNotificationTab('group'); setNotificationCenterOpen(true); setHubOpenId(item.id); }
       })) : [];
-    return adminItems.concat(universityNotices, fromGroup, items, week).map(item => ({ ...item,
+    return adminItems.concat(universityNotices, jobNotices, fromGroup, items, week).map(item => ({ ...item,
       unread: item.groupAnnouncementId ? unreadGroupMessageIds.has(item.groupAnnouncementId)
         : !notificationReadIds.includes(item.id) && !item.upStorySeen
     })).sort((a, b) => Number(b.unread) - Number(a.unread));
@@ -33284,11 +33312,15 @@ Nënshkrimi: _____________________`;
       ce('p', null, 'Të rejat për lëndët, orarin dhe afatet do të shfaqen këtu.'));
     const preferences = ce('section', { className: 'notification-preferences', 'aria-label': 'Cilësimet e njoftimeve' },
           ce(window.FakultetiNotifications.Settings),
+            canViewKosovaJobs && ce('div', { className:'notification-demo-actions', style:{flexWrap:'wrap'} },
+              ce('button', {type:'button', onClick:toggleKosovaJobAlerts, 'aria-pressed':Boolean(kosovaJobAlerts)},
+                kosovaJobAlerts ? 'Ndali njoftimet e KosovaJob' : 'Aktivizo njoftimet e KosovaJob'),
+              ce('small', {style:{flexBasis:'100%',lineHeight:1.4}}, 'Për shpalljet e reja nga Shkencat Kompjuterike dhe Psikologjia. Për njoftime në telefon, lejo njoftimet te cilësimet e pajisjes.')),
             androidNativeReady && ce('div', { className: 'notification-demo-actions' },
               ce('button', { type: 'button', onClick: () => window.fakultetiAndroid?.send('demo-notification') }, 'Dërgo njoftim provë'),
               window.fakultetiAndroid?.demoRepeatSupported && ce('button', { type: 'button', onClick: () => window.fakultetiAndroid?.send('demo-repeat-toggle') }, androidDemoRepeating ? 'Ndale provën' : 'Provo çdo 5 min')));
     const shown = notificationFeed.filter(item => notificationTab === 'all' || item.unread);
-    const groups = [{ id: 'university', label: 'Nga Universiteti i Prishtinës' }, { id: 'today', label: 'Sot' }, { id: 'week', label: 'Këtë javë' }].map(group => ({ ...group, items: shown.filter(item => item.group === group.id) })).filter(group => group.items.length);
+    const groups = [{ id:'faculty', label:facultyContext.faculty?.label || 'Nga fakulteti' }, { id: 'university', label: 'Nga Universiteti i Prishtinës' }, { id:'jobs', label:'KosovaJob' }, { id: 'today', label: 'Sot' }, { id: 'week', label: 'Këtë javë' }].map(group => ({ ...group, items: shown.filter(item => item.group === group.id) })).filter(group => group.items.length);
     return ce('div', { className: 'notification-layer notification-screen' },
       ce('section', { id: 'notification-center', className: 'notification-panel', role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'notification-center-title' },
         ce('header', { className: 'notification-header' },
@@ -33299,7 +33331,13 @@ Nënshkrimi: _____________________`;
           !notificationSettingsOpen && ce('div', { className: 'notification-tabs', role: 'tablist', 'aria-label': 'Filtro njoftimet' }, [['all', 'Të gjitha', notificationFeed.length], ['unread', 'Të palexuara', notificationUnreadCount], ['group', 'Nga grupi', groupMessageUnreadCount]].map(([id,label,count]) => ce('button', { key: id, type: 'button', role: 'tab', 'aria-selected': notificationTab === id, 'aria-label': label, onClick: () => setNotificationTab(id), className: notificationTab === id ? 'is-active' : '' }, label, ce('span', { className: 'notification-tab-count', 'aria-hidden': true }, count))))),
         ce('div', { className: 'notification-content' }, notificationSettingsOpen ? preferences : notificationTab === 'group' ? ce('div', { className: 'notification-group-hub' }, renderClassPresidentHub()) : groups.length ? groups.map(group => ce('section', { key: group.id, className: 'notification-section' },
           ce('div', { className: 'notification-section-heading' }, ce('h2', null, group.label), ce('span', { 'aria-label': `${group.items.length} njoftime` }, group.items.length)),
-          ce('div', { className: 'notification-list' }, group.items.map(row)))) : empty(notificationTab === 'unread')),
+          ce('div', { className: 'notification-list' }, group.items.map(row)))) : empty(notificationTab === 'unread'),
+          !notificationSettingsOpen && notificationTab !== 'group' && facultyNewsSources.length > 0 && ce('section', { className:'notification-section' },
+            ce('div', { className:'notification-section-heading' }, ce('h2', null, 'Burimet zyrtare')),
+            ce('div', { className:'notification-list' }, facultyNewsSources.map(source => ce('a', {
+              key:source.url, className:'notification-row', href:source.url, target:'_blank', rel:'noopener noreferrer'
+            }, ce('span', { className:'notification-icon', 'aria-hidden':true }, unitUiIcon(UNIT_UI_ICONS.calendar)),
+            ce('span', { className:'notification-copy' }, ce('span', { className:'notification-item-title' }, source.label)), unitUiIcon(UNIT_UI_ICONS.chev, 'notification-chevron')))))),
         !notificationSettingsOpen && ce('footer', { className: 'notification-footer' }, ce('button', {
           type: 'button', onClick: () => setNotificationSettingsOpen(true)
         }, unitUiIcon(UNIT_UI_ICONS.settings, 'w-4 h-4'), 'Cilësimet e njoftimeve', unitUiIcon(UNIT_UI_ICONS.chev, 'w-4 h-4 notification-chevron')))));
@@ -34656,6 +34694,11 @@ Nënshkrimi: _____________________`;
   const scheduleMinToMinutes = hm => { const [h, m] = String(hm || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
   window.FakultetiNotifications.useBridge({
     scope: window.FakultetiLocalAccounts.databaseName('notifications'),
+    jobAlerts:kosovaJobArrivals.filter(story => !upStoryStates.get(story.id)?.seen).map(story => ({
+      id:`reminder:kosovajob:${story.id}`, title:`KosovaJob · ${story.title}`.slice(0, 180),
+      detail:`${story.category} · ${story.company} · ${story.city}`.slice(0, 500),
+      at:kosovaJobAlerts.arrivals[story.id], target:'home'
+    })),
     allow: {exams:window.FakultetiApprovals?.can('exams'),home:window.FakultetiApprovals?.can('home'),schedule:window.FakultetiApprovals?.can('schedule')},
     deadlines: sortedDeadlines, routines: dailyRoutines, routineDone: dailyRoutineDone, pomo, pomoSettings,
     revision: JSON.stringify([branchId,yearId,scopedSchedule,scheduleNotifications]), store: FilozofikuDailyStore,
@@ -35214,14 +35257,14 @@ Nënshkrimi: _____________________`;
                       h('h2', null, video.title),
                       isJob ? h('p', null, `${video.company} · ${video.city}`) : h('p', null, video.summary),
                       video.deadline && h('p', { className:'up-story-deadline' },
-                        upStoryStates.get(video.id)?.phase === 'reminder' ? '24 orët e fundit · ' : 'Afati · ',
+                        upStoryStates.get(video.id)?.phase === 'reminder' ? '24 orët e fundit · ' : `${video.deadlineCaption || 'Afati'} · `,
                         h('time', { dateTime:video.deadline }, video.deadlineLabel)),
                       isJob && h('div', { className:'superpuna-story-criteria' },
                         video.requirements.length > 0 && h('div', null, h('h3', null, 'Kërkesat kryesore'),
                           h('ul', null, video.requirements.map(item => h('li', { key:item }, item)))),
                         video.qualifications.length > 0 && h('div', null, h('h3', null, 'Përparësi'),
                           h('ul', null, video.qualifications.map(item => h('li', { key:item }, item)))),
-                        !video.requirements.length && !video.qualifications.length && h('p', null, 'Shpallja nuk i specifikon kualifikimet.')),
+                        !video.requirements.length && !video.qualifications.length && h('p', null, video.criteriaInAttachment ? 'Kualifikimet gjenden në dokumentin e shpalljes.' : 'Shpallja nuk i specifikon kualifikimet.')),
                       video.deadlineSource && h('a', { href:video.deadlineSource, target:'_blank', rel:'noopener noreferrer' }, 'Verifiko afatin te NTU ↗')))
                   : h('picture', { className: `story-photo-picture${video.fullBleedPortrait ? ' story-photo-picture--editorial' : ''}` },
                     !video.fullBleedPortrait && video.portraitThumbnail && h('source', { media: '(max-aspect-ratio: 3/4)', srcSet: video.portraitThumbnail }),
