@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-06T11:32:46+00:00",
+  "checkedAt": "2026-12-06T12:25:13+00:00",
   "jobs": [
     {
       "slug": "administrate-851",
@@ -8,6 +8,8 @@
       "city": "Gjilan",
       "published": "2026-12-05",
       "deadline": "2027-01-04T20:10:02+01:00",
+      "sector": "administration",
+      "image": "",
       "requirements": [
         "Njohuri bazë për makina",
         "Aftësi komunikimi",
@@ -26,6 +28,8 @@
       "city": "Prishtinë",
       "published": "2026-12-05",
       "deadline": "2027-01-04T17:44:40+01:00",
+      "sector": "juridical",
+      "image": "",
       "requirements": [
         "Përdorimi i programeve kompjuterike për administrimin e dokumentacionit",
         "Ruajtja e konfidencialitetit dhe saktësisë në përmbushjen e…"
@@ -41,6 +45,8 @@
       "city": "Gjilan",
       "published": "2026-12-05",
       "deadline": "2027-01-04T17:19:11+01:00",
+      "sector": "information_technology",
+      "image": "",
       "requirements": [
         "Njohuri në krijimin e përmbajtjeve për rrjetet sociale…",
         "Aftësi në dizajn grafik dhe përgatitjen…"
