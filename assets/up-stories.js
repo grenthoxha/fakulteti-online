@@ -4,6 +4,7 @@
   const university = 'https://uni-pr.edu';
   const photoRoot = `${university}/uploads/media/`;
   const day = 86400000;
+  const storageKey = 'u_up_story_opened_v1';
   const stories = [
     {
       id: 'master-2025-26', label: 'Bursa Master', category: 'Bursa', published: '2026-12-03',
@@ -54,13 +55,41 @@
     sourceUrl: `${university}/lajme/${item.slug}`, thumbnail: `${photoRoot}${item.photo}`
   }));
 
-  function isCurrent(story, now) {
-    const published = Date.parse(`${story.published}T00:00:00+01:00`);
-    return now >= published && now < Math.max(published + 21 * day, Date.parse(story.deadline || '') || 0);
+  function windowFor(story, record = {}) {
+    const starts = Date.parse(`${story.published}T00:00:00+01:00`);
+    const deadline = Date.parse(story.deadline);
+    const opened = Number.isFinite(record.first) ? record.first : null;
+    const ends = Number.isFinite(deadline) ? deadline : opened === null ? starts + 21 * day : opened + day;
+    return { starts, ends, opened, reminder: Number.isFinite(deadline) ? deadline - day : Infinity };
   }
-  function isAcceptingApplications(story, now) {
-    return Boolean(story.deadline) && isCurrent(story, now) && now < Date.parse(story.deadline);
+  function status(story, now, record = {}) {
+    const { starts, ends, opened, reminder } = windowFor(story, record);
+    if (now < starts || now >= ends) return null;
+    if (now >= reminder) return { phase:'reminder', seen:Number.isFinite(record.final), until:ends };
+    const until = Math.min(ends, reminder, opened === null ? Infinity : opened + day);
+    return now < until ? { phase:'initial', seen:opened !== null, until } : null;
   }
-
-  global.FakultetiUPStories = { stories, isCurrent, isAcceptingApplications };
+  function nextChange(story, now, record) {
+    const { starts, ends, opened, reminder } = windowFor(story, record);
+    if (now >= ends) return Infinity;
+    return Math.min(...[starts, ends, reminder, opened === null ? Infinity : opened + day].filter(time => time > now));
+  }
+  function rememberOpen(story, now, records) {
+    const record = records[story.id] || {};
+    const current = status(story, now, record);
+    if (!current || current.seen) return records;
+    const next = { first:record.first ?? now };
+    if (current.phase === 'reminder') next.final = now;
+    return { ...records, [story.id]:next };
+  }
+  function readOpens(storage) {
+    try {
+      const data = JSON.parse(storage.getItem(storageKey));
+      return Object.fromEntries(stories.flatMap(({id}) => Number.isFinite(data?.[id]?.first) ? [[id, data[id]]] : []));
+    } catch { return {}; }
+  }
+  function writeOpens(storage, records) {
+    try { storage.setItem(storageKey, JSON.stringify(records)); } catch {}
+  }
+  global.FakultetiUPStories = { stories, status, nextChange, rememberOpen, readOpens, writeOpens };
 })(window);

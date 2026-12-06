@@ -7,43 +7,74 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'fakulteti-online.html'), 'utf8');
 const context = vm.createContext({ window:{} });
 vm.runInContext(fs.readFileSync(path.join(root, 'assets/up-stories.js'), 'utf8'), context);
-const { stories, isCurrent, isAcceptingApplications } = context.window.FakultetiUPStories;
+const { stories, status, nextChange, rememberOpen, readOpens, writeOpens } = context.window.FakultetiUPStories;
 const [master, latifi, ntu, bienale] = stories;
-const open = story => isAcceptingApplications(story, Date.parse('2026-12-05T20:00:00+01:00'));
+const hour = 3600000, day = 24 * hour;
+const open = story => status(story, Date.parse('2026-12-05T20:00:00+01:00'));
 
 assert.equal(stories.length, 5);
 assert.equal(new Set(stories.map(story => story.id)).size, stories.length);
-assert.equal(stories.filter(open).length, 3);
+assert.equal(stories.filter(open).length, 5);
 for (const story of stories) {
   assert.match(story.sourceUrl, /^https:\/\/uni-pr\.edu\/lajme\/[a-z0-9-]+$/);
   assert.match(story.thumbnail, /^https:\/\/uni-pr\.edu\/uploads\/media\/[a-z0-9.-]+$/);
   assert.equal(story.kind, 'article');
   assert.ok(story.photoAlt && story.focus);
-  assert.equal(isCurrent(story, Date.parse('2026-11-24')), false);
+  assert.equal(status(story, Date.parse('2026-11-24')), null);
 }
-assert.equal(isAcceptingApplications(master, Date.parse('2026-12-07T15:59:59+01:00')), true);
-assert.equal(isAcceptingApplications(master, Date.parse('2026-12-07T16:00:00+01:00')), false);
-assert.equal(isAcceptingApplications(latifi, Date.parse('2026-12-10T23:59:59+01:00')), true);
-assert.equal(isAcceptingApplications(latifi, Date.parse('2026-12-11T00:00:00+01:00')), false);
-assert.equal(isAcceptingApplications(ntu, Date.parse('2027-01-28T08:59:59+01:00')), true);
-assert.equal(isAcceptingApplications(ntu, Date.parse('2027-01-28T09:00:00+01:00')), false);
-assert.equal(isCurrent(bienale, Date.parse('2026-12-26')), false);
+for (const story of [master, latifi, ntu]) {
+  const cutoff = Date.parse(story.deadline), reminder = cutoff - day, first = cutoff - 3 * day;
+  const initial = rememberOpen(story, first, {});
+  assert.equal(rememberOpen(story, first + hour, initial), initial);
+  assert.equal(status(story, first + day - 1, initial[story.id]).seen, true);
+  assert.equal(status(story, first + day, initial[story.id]), null);
+  assert.equal(nextChange(story, first + day, initial[story.id]), reminder);
+  assert.equal(status(story, reminder - 1, initial[story.id]), null);
+  assert.equal(status(story, reminder, initial[story.id]).phase, 'reminder');
+  assert.equal(status(story, reminder, initial[story.id]).seen, false);
+  const final = rememberOpen(story, reminder, initial);
+  assert.equal(final[story.id].first, first);
+  assert.equal(status(story, cutoff - 1, final[story.id]).seen, true);
+  assert.equal(rememberOpen(story, cutoff - 1, final), final);
+  assert.equal(status(story, cutoff, final[story.id]), null);
+  assert.equal(nextChange(story, cutoff, final[story.id]), Infinity);
+  const openedLastDay = rememberOpen(story, reminder + hour, {});
+  assert.equal(openedLastDay[story.id].final, reminder + hour);
+  assert.equal(status(story, cutoff, openedLastDay[story.id]), null);
+}
+const publication = Date.parse('2026-12-04T12:00:00+01:00');
+const newsRecord = rememberOpen(bienale, publication, {});
+assert.equal(status(bienale, publication + day - 1, newsRecord[bienale.id]).seen, true);
+assert.equal(status(bienale, publication + day, newsRecord[bienale.id]), null);
+assert.equal(status(bienale, Date.parse('2026-12-26')), null);
+const store = new Map();
+const storage = { getItem:key=>store.get(key), setItem:(key,value)=>store.set(key,value) };
+writeOpens(storage, newsRecord);
+assert.equal(readOpens(storage)[bienale.id].first, publication);
+assert.equal(readOpens({getItem:()=>'{invalid'})[bienale.id], undefined);
 
 const from = html.indexOf('  const openUPStory =');
 const to = html.indexOf('  const addCourseVideo =', from);
 const calls = [];
+let clock = Date.parse('2026-12-05T14:00:00+01:00');
 Object.assign(context, {
-  view:'courses', courseVideoFeed:[bienale, master],
+  Date:class extends Date { static now() { return clock; } },
+  view:'courses', upStoryFeed:context.window.FakultetiUPStories, upStoryOpened:{},
   setView: value => calls.push(value), setCourseVideoMode: value => calls.push(value),
-  setCourseVideoFeedIndex: value => calls.push(value), setCourseVideoFeedOpen: value => calls.push(value)
+  setCourseVideoStoryId: value => calls.push(value), setCourseVideoFeedOpen: value => calls.push(value)
 });
 vm.runInContext(html.slice(from, to) + 'this.openUPStory=openUPStory;', context);
 context.openUPStory(master);
-assert.deepEqual(calls, ['home','scroll',1,true]);
+assert.deepEqual(calls, ['home','scroll',master.id,true]);
+clock = Date.parse(master.deadline);
+context.openUPStory(master);
+assert.equal(calls.length, 4);
 context.window.FakultetiApprovals = { can:() => false };
 context.openUPStory(bienale);
-assert.deepEqual(calls, ['home','scroll',1,true]);
-assert.match(html, /group: 'university'/);
-assert.match(html, /!viewedStoryIds\.includes\(item\.id\)/);
+assert.equal(calls.length, 4);
+assert.match(html, /group:'university'/);
+assert.match(html, /\$\{story\.id\}_last24h/);
+assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
+assert.match(html, /up-story-preview-photo/);
 assert.match(html, /href:video\.sourceUrl, target:'_blank', rel:'noopener noreferrer'/);
-console.log('PASS official UP stories, source photos, deadlines, permissions and story notification destinations.');
+console.log('PASS UP story publication, first opening, single reminder, deadline removal, persistence and preview routing.');

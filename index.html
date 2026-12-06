@@ -1575,7 +1575,7 @@
   <link rel="stylesheet" href="./assets/focused-appearance.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/writing-materials.css?v=20261006-1">
   <link rel="stylesheet" href="./assets/requested-refinements.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261205-up-stories">
+  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-up-stories">
   <link rel="stylesheet" href="./assets/group-messages.css?v=2">
   <style id="header-quick-panels">
     /* Header quick panels share the app palette and leave the current page visible. */
@@ -1711,7 +1711,7 @@
   <script src="./assets/official-room-bookings.js?v=20261106-2"></script>
   <script src="./assets/master-curricula.js?v=20261127-1"></script>
   <script src="./assets/editorial-content.js?v=20261108-story-layout2"></script>
-  <script src="./assets/up-stories.js?v=20261205-1"></script>
+  <script src="./assets/up-stories.js?v=20261206-1"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
@@ -14221,11 +14221,10 @@ function AcademyApp({
   });
   const [selectedExplainVideoId, setSelectedExplainVideoId] = useState('');
   const [courseVideoFeedOpen, setCourseVideoFeedOpen] = useState(false);
-  const [courseVideoFeedIndex, setCourseVideoFeedIndex] = useState(0);
+  const [courseVideoStoryId, setCourseVideoStoryId] = useState(null);
   const [courseVideoMode, setCourseVideoMode] = useState('study');
   const [courseVideoQueueIds, setCourseVideoQueueIds] = useState(null);
   const [storyFit, setStoryFit] = useState('auto');
-  React.useLayoutEffect(() => { if (courseVideoFeedOpen) setStoryFit('auto'); }, [courseVideoFeedOpen, courseVideoFeedIndex]);
   useEffect(() => { if (courseVideoFeedOpen && view !== 'home' && view !== 'videos') setCourseVideoFeedOpen(false); }, [view, courseVideoFeedOpen]);
   const [viewedStoryIds, setViewedStoryIds] = useState(() => {
     try {
@@ -14839,24 +14838,6 @@ function AcademyApp({
   }, [dailyRoutineEditorOpen, dateTimeModalOpen, newProjectModalOpen, courseVideoFeedOpen]);
   useEffect(() => dailyRoutineEditorOpen ? bindTaskComposerViewport(document, window) : undefined, [dailyRoutineEditorOpen]);
   useEffect(() => () => { courseVideoFeedAnimationRef.current?.cancel(); }, [courseVideoFeedOpen]);
-  useEffect(() => {
-    if (!courseVideoFeedOpen) return;
-    const handleVideoFeedKeys = event => {
-      if (event.key === 'Escape' && !document.fullscreenElement) {
-        setCourseVideoFeedOpen(false);
-      } else if (courseVideoFeed[courseVideoFeedIndex]?.kind !== 'article' || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName)) {
-        return;
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        scrollToVideoFeedSlide(courseVideoFeedIndex + 1, event.key === 'ArrowDown' ? 'vertical' : 'horizontal');
-      } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-        event.preventDefault();
-        scrollToVideoFeedSlide(courseVideoFeedIndex - 1, event.key === 'ArrowUp' ? 'vertical' : 'horizontal');
-      }
-    };
-    window.addEventListener('keydown', handleVideoFeedKeys);
-    return () => window.removeEventListener('keydown', handleVideoFeedKeys);
-  }, [courseVideoFeedOpen, courseVideoFeedIndex]);
   useEffect(() => {
     unitStorage.setItem('u_enrolled_courses', JSON.stringify(enrolledCoursesByScope));
   }, [enrolledCoursesByScope]);
@@ -16506,11 +16487,25 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   const publishedArticles = window.getPublishedEditorialArticles(window.FAKULTETI_EDITORIAL?.articles);
   const upStoryFeed = window.FakultetiUPStories;
+  const [upStoryOpened, setUPStoryOpened] = useState(() => upStoryFeed?.readOpens(unitStorage) || {});
+  const [upStoryWake, setUPStoryWake] = useState(0);
   const upStoryNow = Date.now();
   const availableUPStories = (!window.FakultetiApprovals || window.FakultetiApprovals.can('articles')) ? upStoryFeed?.stories || [] : [];
-  const currentUPStories = availableUPStories.filter(item => upStoryFeed.isCurrent(item, upStoryNow));
-  const savedUPStoriesAtOpen = useRef(likedVideoIds);
-  if (!courseVideoFeedOpen) savedUPStoriesAtOpen.current = likedVideoIds;
+  const upStoryStates = new Map(availableUPStories.map(item => [item.id, upStoryFeed.status(item, upStoryNow, upStoryOpened[item.id])]));
+  const currentUPStories = availableUPStories.filter(item => upStoryStates.get(item.id));
+  const nextUPStoryChange = Math.min(...availableUPStories.map(item => upStoryFeed.nextChange(item, upStoryNow, upStoryOpened[item.id])));
+  useEffect(() => {
+    const refresh = () => setUPStoryWake(value => value + 1);
+    const timer = Number.isFinite(nextUPStoryChange) ? setTimeout(refresh, Math.min(86400000, Math.max(0, nextUPStoryChange - Date.now()))) : null;
+    const resume = () => { if (!document.hidden) refresh(); };
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pageshow', resume);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('pageshow', resume);
+    };
+  }, [nextUPStoryChange, upStoryWake]);
   const courseVideoFeed = [
     ...currentUPStories,
     ...publishedArticles.filter(item => item.image).map(item => ({
@@ -16519,19 +16514,64 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       author: item.author, duration: `${item.minutes} min lexim`, url: ''
     })),
     ...userAndCourseVideos,
-    ...curatedPsychologyVideos.filter(item => !userAndCourseVideos.some(u => u.url === item.url)),
-    ...availableUPStories.filter(item => !upStoryFeed.isCurrent(item, upStoryNow) && savedUPStoriesAtOpen.current.includes(item.id))
+    ...curatedPsychologyVideos.filter(item => !userAndCourseVideos.some(u => u.url === item.url))
   ];
+  const courseVideoFeedIndex = courseVideoStoryId == null ? 0 : courseVideoFeed.findIndex(item => item.id === courseVideoStoryId);
+  const courseVideoStory = courseVideoFeed[courseVideoFeedIndex];
+  const setCourseVideoFeedIndex = index => { if (courseVideoFeed[index]) setCourseVideoStoryId(courseVideoFeed[index].id); };
+  React.useLayoutEffect(() => { if (courseVideoFeedOpen) setStoryFit('auto'); }, [courseVideoFeedOpen, courseVideoStoryId]);
+  const upStoryQueue = currentUPStories.map(item => item.id).join('|');
+  const previousUPStoryQueue = useRef(upStoryQueue);
+  React.useLayoutEffect(() => {
+    const changed = previousUPStoryQueue.current !== upStoryQueue;
+    previousUPStoryQueue.current = upStoryQueue;
+    if (!courseVideoFeedOpen) return;
+    if (!courseVideoStory) { setCourseVideoFeedOpen(false); return; }
+    if (!changed) return;
+    courseVideoFeedAnimationRef.current?.cancel();
+    const feed = document.getElementById('course-video-scroll-feed');
+    if (!feed) return;
+    const horizontal = courseVideoStory.kind === 'article';
+    feed.dataset.axis = horizontal ? 'horizontal' : 'vertical';
+    feed.scrollLeft = horizontal ? courseVideoFeedIndex * feed.clientWidth : 0;
+    feed.scrollTop = horizontal ? 0 : courseVideoFeedIndex * feed.clientHeight;
+  }, [upStoryQueue, courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStory?.kind]);
+  useEffect(() => {
+    if (!courseVideoFeedOpen) return;
+    const handleVideoFeedKeys = event => {
+      if (event.key === 'Escape' && !document.fullscreenElement) {
+        setCourseVideoFeedOpen(false);
+      } else if (courseVideoStory?.kind !== 'article' || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName)) {
+        return;
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        scrollToVideoFeedSlide(courseVideoFeedIndex + 1, event.key === 'ArrowDown' ? 'vertical' : 'horizontal');
+      } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        scrollToVideoFeedSlide(courseVideoFeedIndex - 1, event.key === 'ArrowUp' ? 'vertical' : 'horizontal');
+      }
+    };
+    window.addEventListener('keydown', handleVideoFeedKeys);
+    return () => window.removeEventListener('keydown', handleVideoFeedKeys);
+  }, [courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStoryId, upStoryQueue]);
   const learningVideoItems = courseVideoFeed.filter(video => video.kind !== 'article').map(video => {
     const linkedCourse = allCourses.find(item => item.id === video.courseId);
     const topic = linkedCourse && getCourseSyllabus(linkedCourse).topics.find(item => item.id === video.topicId);
     return { ...video, week: topic?.week || video.week || null };
   });
   window.FakultetiVideoLearning.useNavigation(courseVideoFeedOpen && courseVideoFeed[courseVideoFeedIndex]?.kind !== 'article', () => setCourseVideoFeedOpen(false));
-  const activeViewedStoryId = courseVideoFeedOpen ? courseVideoFeed[courseVideoFeedIndex]?.id : null;
+  const activeViewedStoryId = courseVideoFeedOpen ? courseVideoStory?.id : null;
   useEffect(() => {
     if (activeViewedStoryId == null) return;
     const id = String(activeViewedStoryId);
+    if (courseVideoStory.upNotice) {
+      const opened = upStoryFeed.rememberOpen(courseVideoStory, Date.now(), upStoryOpened);
+      if (opened !== upStoryOpened) {
+        upStoryFeed.writeOpens(unitStorage, opened);
+        setUPStoryOpened(opened);
+      }
+      return;
+    }
     setViewedStoryIds(previous => {
       if (previous.includes(id)) return previous;
       const next = [...previous, id];
@@ -20419,12 +20459,28 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   };
   const openUPStory = story => {
     if (window.FakultetiApprovals && !window.FakultetiApprovals.can('articles')) return;
-    const index = courseVideoFeed.findIndex(item => item.id === story.id);
-    if (index < 0) return;
+    if (!upStoryFeed.status(story, Date.now(), upStoryOpened[story.id])) return;
     if (view !== 'home' && view !== 'videos') setView('home');
     setCourseVideoMode('scroll');
-    setCourseVideoFeedIndex(index);
+    setCourseVideoStoryId(story.id);
     setCourseVideoFeedOpen(true);
+  };
+  const renderUPStoryPreview = story => {
+    const h = React.createElement;
+    const state = upStoryStates.get(story.id);
+    const reminder = state.phase === 'reminder';
+    const minutes = Math.max(1, Math.ceil((state.until - upStoryNow) / 60000));
+    const remaining = minutes > 60 ? `${Math.ceil(minutes / 60)} orë` : `${minutes} min`;
+    const detail = reminder ? '24 orët e fundit' : state.seen ? `Edhe ${remaining}`
+      : story.deadline ? `Deri më ${story.deadlineLabel.split(' ').slice(0, 2).join(' ').replace(/,$/, '')}` : '24 orë pas hapjes';
+    return h('button', { key:story.id, type:'button', className:'up-story-preview snap-start', 'data-phase':state.phase,
+      'data-story-seen':String(state.seen), 'aria-label':`${story.title} · ${detail}`, onClick:() => openUPStory(story) },
+      h('span', { className:'up-story-preview-photo', 'aria-hidden':true },
+        h('span', { className:'up-story-thumb-fallback' }, 'UP'),
+        h('img', { src:story.thumbnail, alt:'', loading:'lazy', decoding:'async', draggable:false,
+          style:{objectPosition:story.focus}, onError:event=>{event.currentTarget.hidden=true;} }),
+        h('span', { className:'up-story-preview-source' }, 'UP')),
+      h('span', { className:'up-story-thumb-label' }, story.label), h('span', { className:'up-story-preview-time' }, detail));
   };
   const addCourseVideo = e => {
     e.preventDefault();
@@ -20457,7 +20513,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     setCourseVideoComposerOpen(false);
     setCourseVideoMode(video.format === 'clip' ? 'scroll' : 'study');
     setCourseVideoQueueIds(null);
-    setCourseVideoFeedIndex(publishedArticles.filter(item => item.image).length);
+    setCourseVideoStoryId(video.id);
     setCourseVideoFeedOpen(true);
   };
   const getTopicExplanation = (selectedCourse, topic) => {
@@ -29965,6 +30021,7 @@ Nënshkrimi: _____________________`;
           }
         },
           [...currentUPStories, ...courseVideoFeed.filter(item => !item.upNotice).slice(0, 8)].map(vid => {
+            if (vid.upNotice) return renderUPStoryPreview(vid);
             const vIdx = courseVideoFeed.indexOf(vid);
             const shortTitle = vid.topicTitle || vid.title || 'Leksion';
             /* Titull i shkurtër: vetëm fjala kyçe e videos */
@@ -29995,7 +30052,6 @@ Nënshkrimi: _____________________`;
               key: `story_${vid.id || vIdx}`,
               type: "button",
               onClick: () => {
-                if (vid.upNotice) { openUPStory(vid); return; }
                 setCourseVideoMode('scroll');
                 if (vid.kind !== 'article') { openCourseVideoFeed(vIdx, window.FakultetiVideoLearning.isClip(vid) ? 'scroll' : 'study'); return; }
                 setCourseVideoFeedIndex(vIdx);
@@ -30005,7 +30061,7 @@ Nënshkrimi: _____________________`;
               style: { width: '68px' },
               "data-story-seen": isViewed ? 'true' : 'false',
               "aria-description": isViewed ? appearanceText('Postim i shikuar', 'Viewed post') : appearanceText('Postim ende i pahapur', 'Unopened post'),
-              "aria-label": vid.upNotice ? `Universiteti i Prishtinës · ${shortTitle}` : (durationText ? `${shortTitle} - ${durationText}` : shortTitle)
+              "aria-label": durationText ? `${shortTitle} - ${durationText}` : shortTitle
             },
               /* Rrethi i jashtëm (unaza e hollë) */
               /*#__PURE__*/React.createElement("span", {
@@ -30016,14 +30072,11 @@ Nënshkrimi: _____________________`;
                 /*#__PURE__*/React.createElement("span", {
                   className: `relative flex-1 rounded-full overflow-hidden flex items-center justify-center ${innerShade}`
                 },
-                  vid.upNotice && React.createElement('span', { className: 'up-story-thumb-fallback', 'aria-hidden': true }, 'UP'),
                   circleThumb && /*#__PURE__*/React.createElement("img", {
                     src: circleThumb, alt: "", loading: "lazy", decoding: "async", draggable: false,
                     onError: e => { e.currentTarget.style.display = 'none'; },
-                    style: vid.upNotice ? { objectPosition: vid.focus } : undefined,
                     className: "absolute inset-0 w-full h-full object-cover"
-                  })),
-              vid.upNotice && React.createElement('span', { className: 'up-story-thumb-label' }, vid.label)
+                  }))
               )
             );
           })
@@ -33090,11 +33143,16 @@ Nënshkrimi: _____________________`;
     }));
     const kindIcon = { schedule: UNIT_UI_ICONS.calendar, self: UNIT_UI_ICONS.chapter, goals: UNIT_UI_ICONS.target, deadlines: UNIT_UI_ICONS.clock, routines: UNIT_UI_ICONS.check };
     const items = appNotifications.map(n => ({ id: n.id, group: 'today', icon: kindIcon[String(n.id).split('_')[0]] || UNIT_UI_ICONS.clock, title: n.title, sub: n.detail, time: 'Sot', action: n.action }));
-    const universityNotices = currentUPStories.filter(story => upStoryFeed.isAcceptingApplications(story, upStoryNow)).map(story => ({
-      id: story.id, group: 'university', icon: UNIT_UI_ICONS.calendar,
-      title: story.title, sub: `Afati · ${story.deadlineLabel}`,
-      action: () => { setNotificationCenterOpen(false); setNotificationPreviewOpen(false); openUPStory(story); }
-    }));
+    const universityNotices = currentUPStories.filter(story => story.deadline).map(story => {
+      const state = upStoryStates.get(story.id);
+      const reminder = state.phase === 'reminder';
+      return {
+        id: reminder ? `${story.id}_last24h` : story.id, group:'university', icon:UNIT_UI_ICONS.calendar,
+        title: story.title, sub: `${reminder ? '24 orët e fundit' : 'Afati'} · ${story.deadlineLabel}`,
+        upStorySeen: state.seen || (!reminder && viewedStoryIds.includes(story.id)),
+        action: () => { setNotificationCenterOpen(false); setNotificationPreviewOpen(false); openUPStory(story); }
+      };
+    });
     const week = [];
     sortedDeadlines.filter(d => { const left = daysUntil(d.date); return left >= 0 && left <= 7; }).slice(0, 4).forEach(d => {
       const left = daysUntil(d.date);
@@ -33127,7 +33185,7 @@ Nënshkrimi: _____________________`;
       })) : [];
     return adminItems.concat(universityNotices, fromGroup, items, week).map(item => ({ ...item,
       unread: item.groupAnnouncementId ? unreadGroupMessageIds.has(item.groupAnnouncementId)
-        : !notificationReadIds.includes(item.id) && (item.group !== 'university' || !viewedStoryIds.includes(item.id))
+        : !notificationReadIds.includes(item.id) && !item.upStorySeen
     })).sort((a, b) => Number(b.unread) - Number(a.unread));
   })();
   const notificationUnreadCount = notificationFeed.filter(item => item.unread).length;
@@ -34992,7 +35050,7 @@ Nënshkrimi: _____________________`;
   };
   const renderCleanVideoModal = () => {
     if (!courseVideoFeedOpen) return null;
-    const curVideo = courseVideoFeed[courseVideoFeedIndex] || courseVideoFeed[0];
+    const curVideo = courseVideoStory;
     if (!curVideo) return null;
     const total = courseVideoFeed.length;
     const isPhoto = curVideo.kind === 'article';
@@ -35136,7 +35194,7 @@ Nënshkrimi: _____________________`;
                       h('p', { className:'up-story-category' }, video.category),
                       h('h2', null, video.title), h('p', null, video.summary),
                       video.deadline && h('p', { className:'up-story-deadline' },
-                        upStoryFeed.isAcceptingApplications(video, upStoryNow) ? 'Afati · ' : 'Afati ka kaluar · ',
+                        upStoryStates.get(video.id)?.phase === 'reminder' ? '24 orët e fundit · ' : 'Afati · ',
                         h('time', { dateTime:video.deadline }, video.deadlineLabel)),
                       video.deadlineSource && h('a', { href:video.deadlineSource, target:'_blank', rel:'noopener noreferrer' }, 'Verifiko afatin te NTU ↗')))
                   : h('picture', { className: `story-photo-picture${video.fullBleedPortrait ? ' story-photo-picture--editorial' : ''}` },
