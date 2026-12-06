@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-12-06T06:24:01+00:00",
+  "jobs": [
+    {
+      "slug": "administrate-851",
+      "title": "Administrate",
+      "company": "Festim Lenjani Rent SH.P.K",
+      "city": "Gjilan",
+      "published": "2026-12-05",
+      "deadline": "2027-01-04T20:10:02+01:00"
+    },
+    {
+      "slug": "asistente-ne-zyre-noteriale-n",
+      "title": "Asistente ne Zyre Noteriale n",
+      "company": "NOTER VALDETE ADEMI",
+      "city": "Prishtinë",
+      "published": "2026-12-05",
+      "deadline": "2027-01-04T17:44:40+01:00"
+    },
+    {
+      "slug": "content-creator-38",
+      "title": "Content Creator",
+      "company": "Art Lled SH.P.K.",
+      "city": "Gjilan",
+      "published": "2026-12-05",
+      "deadline": "2027-01-04T17:19:11+01:00"
+    }
+  ]
+}
