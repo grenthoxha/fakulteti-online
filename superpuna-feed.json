@@ -1,24 +1,37 @@
 {
-  "checkedAt": "2026-12-06T12:25:13+00:00",
+  "checkedAt": "2026-12-06T19:21:29+00:00",
   "jobs": [
     {
-      "slug": "administrate-851",
-      "title": "Administrate",
-      "company": "Festim Lenjani Rent SH.P.K",
+      "slug": "asistent-87",
+      "title": "Asistent",
+      "company": "Aj solutions shpk",
       "city": "Gjilan",
-      "published": "2026-12-05",
-      "deadline": "2027-01-04T20:10:02+01:00",
+      "published": "2026-12-06",
+      "deadline": "2027-01-05T17:01:15+01:00",
+      "sector": "management",
+      "image": "",
+      "requirements": [
+        "Njohuri shumë të mira të gjuhës angleze, në të folur…",
+        "* Përvoja paraprake në administratë, menaxhim…"
+      ],
+      "qualifications": []
+    },
+    {
+      "slug": "zyrtare-per-administrate-5",
+      "title": "Zyrtare per Administrate",
+      "company": "MldFashion SH.P.K.",
+      "city": "Prishtinë",
+      "published": "2026-12-06",
+      "deadline": "2027-01-05T13:58:00+01:00",
       "sector": "administration",
       "image": "",
       "requirements": [
-        "Njohuri bazë për makina",
-        "Aftësi komunikimi",
-        "Aftësi organizative",
-        "Gjuhë të huaja"
+        "Aplikuesi/ja duhet…",
+        "Te kete te perfunduar studimet bachelor (e preferuar)",
+        "Te kete njohuri te gjuhes angleze"
       ],
       "qualifications": [
-        "Patentë shoferi valide (kategoria B)",
-        "Përvojë në vozitje"
+        "Te kete te perfunduar studimet bachelor (e preferuar)"
       ]
     },
     {
@@ -36,23 +49,6 @@
       ],
       "qualifications": [
         "Njohuri të mira në legjislacionin përkatës dhe proceset…"
-      ]
-    },
-    {
-      "slug": "content-creator-38",
-      "title": "Content Creator",
-      "company": "Art Lled SH.P.K.",
-      "city": "Gjilan",
-      "published": "2026-12-05",
-      "deadline": "2027-01-04T17:19:11+01:00",
-      "sector": "information_technology",
-      "image": "",
-      "requirements": [
-        "Njohuri në krijimin e përmbajtjeve për rrjetet sociale…",
-        "Aftësi në dizajn grafik dhe përgatitjen…"
-      ],
-      "qualifications": [
-        "Njohuri në dizajn grafik, editim foto/video dhe menaxhim…"
       ]
     }
   ]
