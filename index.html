@@ -11738,6 +11738,22 @@ function AcademyApp({
   const [notificationReadIds, setNotificationReadIds] = useState(() => {
     try { const stored = JSON.parse(unitStorage.getItem('u_notifications_read') || '[]'); return Array.isArray(stored) ? stored : []; } catch { return []; }
   });
+  const notificationOpenedKey = 'u_notifications_opened_at';
+  const readNotificationOpenedAt = () => {
+    try {
+      const stored = JSON.parse(unitStorage.getItem(notificationOpenedKey) || '{}');
+      return new Map(Object.entries(stored).filter(([, openedAt]) => Number.isFinite(openedAt) && openedAt > 0));
+    } catch { return new Map(); }
+  };
+  const [notificationOpenedAt, setNotificationOpenedAt] = useState(readNotificationOpenedAt);
+  const [, refreshNotificationFeed] = useState(0);
+  useEffect(() => {
+    const sync = event => {
+      if (event.key?.endsWith(notificationOpenedKey)) setNotificationOpenedAt(readNotificationOpenedAt());
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
   const [studentCardOpen, setStudentCardOpen] = useState(false);
   const [archiveSearch, setArchiveSearch] = useState('');
   const [archiveSelection, setArchiveSelection] = useState({ yearId: '', courseId: '' });
@@ -33220,6 +33236,8 @@ Nënshkrimi: _____________________`;
   };
 
   /* ── 11 · NJOFTIMET ── */
+  const notificationNow = Date.now();
+  const notificationExpiresAt = id => (notificationOpenedAt.get(id) ?? Infinity) + 6 * 60 * 60 * 1000;
   const notificationFeed = (() => {
     const adminItems = adminAccessEvents.map(event => ({
       id: 'admin_access_' + event.id, group: new Date(event.createdAt).toDateString() === new Date().toDateString() ? 'today' : 'week',
@@ -33275,10 +33293,12 @@ Nënshkrimi: _____________________`;
         time: item.createdAt === today ? 'Sot' : formatDateSq(item.createdAt, { day: 'numeric', month: 'short' }),
         action: () => { setNotificationPreviewOpen(false); setGroupMessagesOpen(false); setNotificationTab('group'); setNotificationCenterOpen(true); setHubOpenId(item.id); }
       })) : [];
-    return adminItems.concat(universityNotices, jobNotices, fromGroup, items, week).map(item => ({ ...item,
-      unread: item.groupAnnouncementId ? unreadGroupMessageIds.has(item.groupAnnouncementId)
-        : !notificationReadIds.includes(item.id) && !item.upStorySeen
-    })).sort((a, b) => Number(b.unread) - Number(a.unread));
+    return adminItems.concat(universityNotices, jobNotices, fromGroup, items, week)
+      .filter(item => notificationExpiresAt(item.id) > notificationNow)
+      .map(item => ({ ...item, unread: !notificationOpenedAt.has(item.id) && (item.groupAnnouncementId
+        ? unreadGroupMessageIds.has(item.groupAnnouncementId)
+        : !notificationReadIds.includes(item.id) && !item.upStorySeen) }))
+      .sort((a, b) => Number(b.unread) - Number(a.unread));
   })();
   const notificationUnreadCount = notificationFeed.filter(item => item.unread).length;
   const markNotificationsRead = ids => {
@@ -33292,7 +33312,34 @@ Nënshkrimi: _____________________`;
       try { unitStorage.setItem('u_group_messages_read_v1', JSON.stringify(groupRead)); } catch {}
     }
   };
+  const openNotification = item => {
+    if (!notificationOpenedAt.has(item.id)) {
+      const next = readNotificationOpenedAt();
+      for (const [id, openedAt] of notificationOpenedAt) {
+        next.set(id, Math.min(openedAt, next.get(id) ?? Infinity));
+      }
+      if (!next.has(item.id)) next.set(item.id, Date.now());
+      try { unitStorage.setItem(notificationOpenedKey, JSON.stringify(Object.fromEntries(next))); } catch {}
+      setNotificationOpenedAt(next);
+    }
+    markNotificationsRead([item.id]);
+    item.action();
+  };
   // Native notifications use the same unread items and destinations as this list.
+  const nextNotificationExpiry = notificationFeed.reduce((next, item) => Math.min(next, notificationExpiresAt(item.id)), Infinity);
+  useEffect(() => {
+    if (!Number.isFinite(nextNotificationExpiry)) return;
+    const refresh = () => refreshNotificationFeed(value => value + 1);
+    const resume = () => { if (!document.hidden && Date.now() >= nextNotificationExpiry) refresh(); };
+    const timer = setTimeout(refresh, Math.max(0, nextNotificationExpiry - Date.now()));
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pageshow', resume);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('pageshow', resume);
+    };
+  }, [nextNotificationExpiry]);
   const androidNotificationScope = JSON.stringify([window.FakultetiLocalAccounts.databaseName('notifications'), studentName, branchId, yearId]);
   const androidNotificationSnapshot = JSON.stringify({
     scope: androidNotificationScope,
@@ -33303,14 +33350,14 @@ Nënshkrimi: _____________________`;
     }))
   });
   const androidNotificationActions = useRef(null);
-  androidNotificationActions.current = { notificationFeed, markNotificationsRead };
+  androidNotificationActions.current = { notificationFeed, openNotification };
   useEffect(() => {
     const open = event => {
       const current = androidNotificationActions.current;
       const item = current.notificationFeed.find(item => item.id === event.detail);
       setNotificationPreviewOpen(false);
       setCourseVideoFeedOpen(false);setSearchOpen(false);setGroupMessagesOpen(false);
-      if (item) { current.markNotificationsRead([item.id]); item.action(); }
+      if (item) current.openNotification(item);
       else if(String(event.detail).startsWith('reminder:')) {setNotificationCenterOpen(false);const kind=String(event.detail).split(':')[1];setView(kind==='roomwatch'?'freerooms':kind==='schedule'?'week':(kind==='routine'||kind==='pomodoro')?'home':'student');if(kind==='exam'||kind==='deadline')setStudentTab('exams');if(kind==='pomodoro')setPomoOpen(true);}
       else { setNotificationSettingsOpen(false); setNotificationTab('unread'); setNotificationCenterOpen(true); }
     };
@@ -33346,7 +33393,7 @@ Nënshkrimi: _____________________`;
       const logo = item.sourceLogo || (item.groupAnnouncementId ? '' : './assets/fakulteti-online-logo-48.png');
       return ce('button', {
         key: item.id, type: 'button', className: `notification-row${item.unread ? ' is-unread' : ''}`,
-        onClick: () => { closeNotifications(); markNotificationsRead([item.id]); item.action(); }
+        onClick: () => { closeNotifications(); openNotification(item); }
       },
         noticeIcon(item.icon, logo),
         ce('span', { className: 'notification-copy' },

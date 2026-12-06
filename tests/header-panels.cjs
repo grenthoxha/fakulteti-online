@@ -15,6 +15,7 @@ function notificationFixture(extra={}) {
  notificationPreviewOpen:true,notificationCenterOpen:false,notificationTab:'all',notificationSettingsOpen:false,notificationUnreadCount:2,groupMessageUnreadCount:0,renderClassPresidentHub:()=>h('section',{id:'class-president-hub'},'Group notices'),setNotificationSettingsOpen:value=>{c.notificationSettingsOpen=value;},
  notificationFeed:Array.from({length:6},(_,i)=>({id:String(i),group:i<3?'today':'week',title:'Title '+i,sub:'Detail '+i,time:'Sot',unread:i<2,action:()=>actions.push(['open',i])})),
  unitUiIcon:()=>null,UNIT_UI_ICONS:{},setNotificationPreviewOpen:v=>actions.push(['preview',v]),setNotificationCenterOpen:v=>actions.push(['center',v]),markNotificationsRead:v=>actions.push(['read',...v]),setNotificationTab:v=>actions.push(['tab',v]),setView:v=>actions.push(['view',v]),...extra});
+ c.openNotification=item=>{c.markNotificationsRead([item.id]);item.action();};
  vm.runInContext(section('  const renderNotificationCenter =','  /* ── 12')+'this.render=renderNotificationCenter;',c);
  return {c,actions,render:()=>c.render()};
 }
@@ -82,9 +83,11 @@ function groupFeed(extra={}) {
  currentExternalStories:[],kosovaJobArrivals:[],
  today:'2026-11-24',hubNoticesOn:true,isClassPresident:false,branchId:'psych',yearId:1,studentGroupId:'Grupi 1',UNIT_UI_ICONS:{calendar:'calendar'},notificationReadIds:[],groupMessageReadIds:[],unreadGroupMessageIds:new Set(['g1']),
  groupAnnouncementEntries:[entry('g1'),entry('old'),entry('other',{scopeId:'social_1'}),entry('g2',{group:'Grupi 2'}),{...entry('done'),done:true}],formatDateSq:d=>d,
+ notificationOpenedAt:new Map(),notificationOpenedKey:'u_notifications_opened_at',
+ readNotificationOpenedAt:()=>new Map(),setNotificationOpenedAt:value=>{state.notificationOpenedAt=value;},
  setNotificationReadIds:ids=>actions.push(['read',...ids]),setGroupMessageReadIds:ids=>actions.push(['group-read',...ids]),unitStorage:{setItem:(k,v)=>writes.push([k,v])},
  setNotificationPreviewOpen:v=>actions.push(['preview',v]),setGroupMessagesOpen:v=>actions.push(['messages',v]),setNotificationTab:v=>actions.push(['tab',v]),setNotificationCenterOpen:v=>actions.push(['center',v]),setHubOpenId:v=>actions.push(['hub',v]),...extra});
- vm.runInContext(section('  const notificationFeed =','  // Native notifications use')+'this.feed=notificationFeed;this.mark=markNotificationsRead;this.count=notificationUnreadCount;',state);
+ vm.runInContext(section('  const notificationNow =','  // Native notifications use')+'this.feed=notificationFeed;this.mark=markNotificationsRead;this.open=openNotification;this.count=notificationUnreadCount;',state);
  return {state,actions,writes,feed:state.feed};
 }
 let gf=groupFeed();
@@ -99,6 +102,31 @@ gf.actions.length=0;groupItem.action();
 ok(JSON.stringify(gf.actions)==='[["preview",false],["messages",false],["tab","group"],["center",true],["hub","g1"]]','group notification opens original entry in main notification hub');
 ok(groupFeed({hubNoticesOn:false}).feed.every(n=>!n.groupAnnouncementId),'group notification opt-out is preserved');
 ok(groupFeed({hubNoticesOn:false,isClassPresident:true}).feed.some(n=>n.groupAnnouncementId),'class president retains access');
+
+const openedAt = Date.parse('2026-12-06T09:00:00Z'), sixHours = 6 * 60 * 60 * 1000;
+let now = openedAt;
+const clock = class extends Date { static now() { return now; } };
+gf = groupFeed({Date:clock});
+const schedule = gf.feed.find(item=>item.id==='schedule_1');
+gf.state.mark([schedule.id]);
+ok(!gf.writes.some(([key])=>key===gf.state.notificationOpenedKey),'marking as read does not start the opening timer');
+gf.state.open(schedule);
+let openedRecord = gf.writes.find(([key])=>key===gf.state.notificationOpenedKey);
+ok(JSON.parse(openedRecord[1])[schedule.id]===openedAt,'first open stores the timestamp');
+now += sixHours - 1;
+const restored = new Map(Object.entries(JSON.parse(openedRecord[1])));
+gf = groupFeed({Date:clock,notificationOpenedAt:restored});
+ok(gf.feed.some(item=>item.id===schedule.id&&!item.unread),'reloading before expiry restores the opened notification as read');
+gf.state.open(gf.feed.find(item=>item.id===schedule.id));
+ok(!gf.writes.some(([key])=>key===gf.state.notificationOpenedKey),'reopening does not postpone expiry');
+let scheduled, refreshed = false;
+Object.assign(gf.state,{useEffect:fn=>fn(),setTimeout:(fn,delay)=>{scheduled={fn,delay};},refreshNotificationFeed:()=>{refreshed=true;},document:{addEventListener(){}},window:{addEventListener(){}}});
+vm.runInContext(section('  const nextNotificationExpiry =','  const androidNotificationScope ='),gf.state);
+ok(scheduled.delay===1,'expiry updates the visible list without reopening it');
+now++;
+scheduled.fn();
+ok(refreshed&&!groupFeed({Date:clock,notificationOpenedAt:restored}).feed.some(item=>item.id===schedule.id),'the row disappears at six hours');
+ok(groupFeed({Date:clock}).feed.some(item=>item.id===schedule.id&&item.unread),'unopened notifications do not expire from the opening timer');
 
 const searchActions=[];
 const c=vm.createContext({React:{createElement:h,Fragment:'Fragment'},ModalPortal:'Portal',search:'Psikologji',searchFilter:'all',searchMaterialLimit:36,courseMaterialSearch:{loading:false,failed:0},recentSearches:[],canSearchBooks:false,UNIT_UI_ICONS:{},unitUiIcon:()=>null,
