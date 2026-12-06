@@ -21,6 +21,9 @@ function notificationFixture(extra={}) {
 let f=notificationFixture(), t=f.render();
 ok(find(t,'notification-screen'),'notifications fill the screen below app header');
 ok(nodes(t).filter(n=>n.props.className?.includes('notification-row')).length===6,'bell opens all notifications directly');
+ok(nodes(find(t,'notification-row')).some(n=>n.type==='img'&&n.props.src==='./assets/fakulteti-online-logo-48.png'),'in-app notices use the Fakulteti Online logo');
+ok(text(find(t,'notification-heading-copy'))==='Njoftimet','header omits the duplicate unread summary');
+ok(nodes(t).find(n=>n.props['aria-label']==='Të palexuara')?.props['aria-description']==='2 njoftime','unread count remains accessible in its tab');
 ok(!nodes(t).some(n=>n.type==='Settings'),'reminder controls stay out of main notification list');
 ok(!text(t).includes('Provo çdo 5 min'),'native demo stays out of main notification list');
 nodes(t).find(n=>n.type==='button'&&text(n)==='Cilësimet e njoftimeve').props.onClick();t=f.render();
@@ -44,11 +47,13 @@ ok(nodes(t).some(n=>n.props.role==='tab'&&n.props['aria-label']==='Nga grupi'),'
 const sourceLogo = './assets/story-logo-up.png';
 f=notificationFixture({notificationTab:'unread', notificationFeed:[
  {id:'faculty_qa',group:'faculty',title:'Njoftim zyrtar',sourceLogo,unread:true,action(){}},
- {id:'jobs_qa',group:'jobs',title:'Shpallje e lexuar',sourceLogo:'./assets/story-logo-kosovajob.svg',unread:false,action(){}}
+ {id:'jobs_qa',group:'jobs',title:'Shpallje e lexuar',sourceLogo:'./assets/story-logo-kosovajob.svg',unread:false,action(){}},
+ {id:'group_qa',group:'today',title:'Njoftim nga grupi',groupAnnouncementId:'group',unread:true,action(){}}
 ],facultyNewsSources:[{label:'Fakulteti Filozofik',url:'https://filozofiku.uni-pr.edu/',sourceLogo}]});
 t=f.render();
 ok(nodes(t).find(n=>n.props.key==='faculty_qa').props.className.includes('is-unread'),'unread faculty row is visibly distinct');
 ok(nodes(t).filter(n=>n.type==='img'&&n.props.src===sourceLogo).length===2,'faculty notice and official link both use the logo');
+ok(!nodes(nodes(t).find(n=>n.props.key==='group_qa')).some(n=>n.type==='img'),'group announcements keep their own visual identity');
 ok(!nodes(t).some(n=>n.props.key==='jobs_qa'),'unread filter continues to exclude already read items');
 f.c.notificationTab='all';t=f.render();
 ok(nodes(t).some(n=>n.type==='img'&&n.props.src==='./assets/story-logo-kosovajob.svg'),'KosovaJob items use their own source logo');

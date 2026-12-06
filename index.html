@@ -564,7 +564,6 @@
     .notification-heading-row { display: flex; align-items: center; gap: .75rem; }
     .notification-heading-copy { flex: 1; min-width: 0; }
     .notification-heading-copy h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.3; }
-    .notification-heading-copy p { margin-top: .2rem; font-size: .75rem; color: var(--muted); line-height: 1.4; }
     .notification-control { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; flex-shrink: 0; background: var(--surface-muted); color: var(--muted); cursor: pointer; transition: background .16s, color .16s; }
     .notification-control:hover { color: var(--notification-accent); background: rgba(var(--brand-rgb),.1); }
     .notification-control:disabled { opacity: .4; cursor: default; }
@@ -1588,16 +1587,15 @@
     .app-notification-bell[aria-expanded="true"] { background: rgba(var(--brand-rgb),.09); color: rgb(var(--brand-rgb)); }
     .notification-screen { top: var(--messages-screen-top,var(--app-header-height,64px)); bottom: auto; height: var(--messages-screen-height,calc(100dvh - var(--app-header-height,64px))); background: var(--surface); }
     .notification-screen .notification-panel { inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; animation: messages-enter .2s ease-out both; }
-    .notification-screen .notification-header { padding: 14px; }
     .notification-screen .notification-content { padding-bottom: 1rem; }
     @media (prefers-reduced-motion: reduce) { .notification-screen .notification-panel { animation: none; } }
     .notification-screen .notification-panel { background: var(--page); }
-    .notification-screen .notification-header { padding: 14px 16px 12px; background: linear-gradient(160deg,rgba(var(--brand-rgb),.065),transparent 70%),var(--surface); }
+    .notification-screen .notification-header { padding: 10px 16px 9px; background: linear-gradient(160deg,rgba(var(--brand-rgb),.065),transparent 70%),var(--surface); }
     .notification-screen .notification-heading-row { gap: 10px; }
-    .notification-screen .notification-heading-copy h1 { font-size: 21px; font-weight: 720; letter-spacing: -.025em; }
-    .notification-screen .notification-control { width: 42px; height: 42px; border: 0; background: rgba(var(--brand-rgb),.07); }
-    .notification-screen .notification-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px; margin-top: 12px; gap: 4px; border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--brand-rgb),.035); }
-    .notification-screen .notification-tabs button { flex: 1 0 auto; min-height: 40px; padding: 7px 9px; font-size: 12px; border-radius: 10px; }
+    .notification-screen .notification-heading-copy h1 { font-size: 20px; font-weight: 720; letter-spacing: -.025em; }
+    .notification-screen .notification-control { width: 38px; height: 38px; border: 0; background: rgba(var(--brand-rgb),.07); }
+    .notification-screen .notification-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px; margin-top: 8px; gap: 4px; border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--brand-rgb),.035); }
+    .notification-screen .notification-tabs button { flex: 1 0 auto; min-height: 36px; padding: 6px 9px; font-size: 12px; border-radius: 10px; }
     .notification-screen .notification-tabs button.is-active { color: var(--notification-accent); background: var(--surface); box-shadow: 0 2px 6px rgba(8,15,30,.07); }
     .notification-screen .notification-tab-count { background: rgba(var(--brand-rgb),.065); }
     .notification-screen .notification-content { padding: 10px 16px 20px; }
@@ -33345,11 +33343,12 @@ Nënshkrimi: _____________________`;
       const detail = videoTitle ? (splitAt < 0 ? '' : item.sub.slice(splitAt + 3)) : item.sub;
       const groupTime = item.group === 'today' ? 'Sot' : 'Këtë javë';
       const time = item.time && item.time !== groupTime ? item.time : '';
+      const logo = item.sourceLogo || (item.groupAnnouncementId ? '' : './assets/fakulteti-online-logo-48.png');
       return ce('button', {
         key: item.id, type: 'button', className: `notification-row${item.unread ? ' is-unread' : ''}`,
         onClick: () => { closeNotifications(); markNotificationsRead([item.id]); item.action(); }
       },
-        noticeIcon(item.icon, item.sourceLogo),
+        noticeIcon(item.icon, logo),
         ce('span', { className: 'notification-copy' },
           isVideo && ce('span', { className: 'notification-item-kind' }, 'Video'),
           ce('span', { className: 'notification-item-heading' }, ce('span', { className: 'notification-item-title' }, title), unreadDot(item)),
@@ -33377,9 +33376,9 @@ Nënshkrimi: _____________________`;
         ce('header', { className: 'notification-header' },
           ce('div', { className: 'notification-heading-row' },
             ce('button', { type: 'button', onClick: notificationSettingsOpen ? () => setNotificationSettingsOpen(false) : closeNotifications, 'aria-label': notificationSettingsOpen ? 'Kthehu te njoftimet' : 'Mbyll njoftimet', className: 'notification-control' }, unitUiIcon(UNIT_UI_ICONS.back)),
-            ce('div', { className: 'notification-heading-copy' }, ce('h1', { id: 'notification-center-title' }, notificationSettingsOpen ? 'Cilësimet e njoftimeve' : 'Njoftimet'), !notificationSettingsOpen && notificationUnreadCount > 0 && ce('p', null, notificationUnreadCount === 1 ? '1 i palexuar' : `${notificationUnreadCount} të palexuara`)),
+            ce('div', { className: 'notification-heading-copy' }, ce('h1', { id: 'notification-center-title' }, notificationSettingsOpen ? 'Cilësimet e njoftimeve' : 'Njoftimet')),
             !notificationSettingsOpen && ce('button', { type: 'button', disabled: !notificationUnreadCount, onClick: () => markNotificationsRead(notificationFeed.map(item => item.id)), 'aria-label': 'Shëno të gjitha si të lexuara', title: 'Shëno të gjitha si të lexuara', className: 'notification-control' }, unitUiIcon('M4 12l4 4L18 6M12 16l8-8'))),
-          !notificationSettingsOpen && ce('div', { className: 'notification-tabs', role: 'tablist', 'aria-label': 'Filtro njoftimet' }, [['all', 'Të gjitha', notificationFeed.length], ['unread', 'Të palexuara', notificationUnreadCount], ['group', 'Nga grupi', groupMessageUnreadCount]].map(([id,label,count]) => ce('button', { key: id, type: 'button', role: 'tab', 'aria-selected': notificationTab === id, 'aria-label': label, onClick: () => setNotificationTab(id), className: notificationTab === id ? 'is-active' : '' }, label, ce('span', { className: 'notification-tab-count', 'aria-hidden': true }, count))))),
+          !notificationSettingsOpen && ce('div', { className: 'notification-tabs', role: 'tablist', 'aria-label': 'Filtro njoftimet' }, [['all', 'Të gjitha', notificationFeed.length], ['unread', 'Të palexuara', notificationUnreadCount], ['group', 'Nga grupi', groupMessageUnreadCount]].map(([id,label,count]) => ce('button', { key: id, type: 'button', role: 'tab', 'aria-selected': notificationTab === id, 'aria-label': label, 'aria-description': count === 1 ? '1 njoftim' : `${count} njoftime`, onClick: () => setNotificationTab(id), className: notificationTab === id ? 'is-active' : '' }, label, ce('span', { className: 'notification-tab-count', 'aria-hidden': true }, count))))),
         ce('div', { className: 'notification-content' }, notificationSettingsOpen ? preferences : notificationTab === 'group' ? ce('div', { className: 'notification-group-hub' }, renderClassPresidentHub()) : groups.length ? groups.map(group => ce('section', { key: group.id, className: 'notification-section' },
           ce('div', { className: 'notification-section-heading' }, ce('h2', null, group.label), ce('span', { 'aria-label': `${group.items.length} njoftime` }, group.items.length)),
           ce('div', { className: 'notification-list' }, group.items.map(row)))) : empty(notificationTab === 'unread'),
