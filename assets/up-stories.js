@@ -10,6 +10,7 @@
     kosovajob:{ name:'KosovaJob', mark:'KJ', logo:'./assets/story-logo-kosovajob.svg' }
   };
   const jobFields = { computing:'Shkenca Kompjuterike', psychology:'Psikologji' };
+  const companyLogoUrl = /^https:\/\/cdn\.kosovajob\.com\/admin\/companyLogos\/[\w.-]+\.(?:png|jpe?g|webp)$/i;
   const jobPhotos = {
     superpuna:/^https:\/\/superpuna\.rks-gov\.net\/(?:storage|uploads)\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)$/i,
     kosovajob:/^https:\/\/(?:cdn\.|www\.)?kosovajob\.com\/admin\/uploads\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)$/i
@@ -44,15 +45,19 @@
   function StoryArtwork({ story, circle = false, active = false }) {
     const h = global.React.createElement;
     const theme = artworkTheme(story);
+    const showCompanyLogo = story.source === 'kosovajob' && (circle || !story.thumbnail);
+    const image = showCompanyLogo ? story.companyLogo : story.thumbnail;
+    const position = circle ? story.focus || (story.isJob ? '50% 26%' : 'center') : story.photoFit === 'contain' ? 'center' : story.focus;
     return h(global.React.Fragment, null,
       h('span', { className:'up-story-artwork', 'data-theme':theme, 'aria-hidden':true },
         h('span', { className:'up-story-artwork-symbol' },
           h('svg', { viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:1.65, strokeLinecap:'round', strokeLinejoin:'round' },
             h('path', { d:artworkIcons[theme] })))),
-      story.thumbnail && h('img', {
-        key:story.thumbnail, className:'up-story-artwork-photo', src:story.thumbnail, alt:circle ? '' : story.photoAlt,
+      image && h('img', {
+        key:image, className:`up-story-artwork-photo${showCompanyLogo ? ' up-story-company-logo' : ''}`,
+        src:image, alt:circle ? '' : showCompanyLogo ? story.company : story.photoAlt,
         loading:active ? 'eager' : 'lazy', decoding:'async', draggable:false, referrerPolicy:'no-referrer',
-        style:{ objectPosition:circle ? story.focus || (story.isJob ? '50% 26%' : 'center') : story.photoFit === 'contain' ? 'center' : story.focus },
+        style:{ objectPosition:showCompanyLogo ? 'center' : position },
         onLoad:event => { event.currentTarget.dataset.loaded = 'true'; },
         onError:event => { delete event.currentTarget.dataset.loaded; }
       }));
@@ -180,6 +185,8 @@
       if (isKosovaJob && (!Object.hasOwn(jobFields, item.field) || !/^\d+$/.test(item.slug) || typeof sourceUrl !== 'string' ||
           (!/^https:\/\/(?:www\.)?kosovajob\.com\/(?:[a-z0-9-]+\/)?[a-z0-9-]+\/?$/.test(sourceUrl) && sourceUrl !== `https://kosovajob.com/jobs?id=${item.slug}`))) continue;
       const thumbnail = typeof item.image === 'string' && jobPhotos[source].test(item.image) ? item.image : '';
+      const companyLogo = isKosovaJob && typeof item.thumbnail === 'string' && companyLogoUrl.test(item.thumbnail)
+        ? item.thumbnail : '';
       seen.add(item.slug);
       jobs.push({ title:item.title, company:item.company, city:item.city, published, deadline:item.deadline,
         requirements:criteria(item.requirements, 4), qualifications:criteria(item.qualifications, 2),
@@ -189,7 +196,7 @@
         startsAt:isKosovaJob ? checkedAt : undefined,
         publishedAt:isKosovaJob ? Date.parse(item.publishedAt) : undefined, criteriaInAttachment:item.criteriaInAttachment === true,
         deadlineLabel:labelDate.format(deadline),
-        sourceUrl, thumbnail, photoFit:'contain', photoAlt:thumbnail ? `Pamje nga shpallja e ${item.company}` : '' });
+        sourceUrl, thumbnail, companyLogo, photoFit:'contain', photoAlt:thumbnail ? `Pamje nga shpallja e ${item.company}` : '' });
     }
     return { stories:jobs, expires:checkedAt + 2 * day };
   }

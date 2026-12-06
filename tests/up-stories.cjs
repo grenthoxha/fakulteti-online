@@ -211,6 +211,18 @@ const artwork = preview => {
 const sourceBadge = preview => preview.children[0].children[1].props.src;
 assert.equal(artwork(card).children[1].props.src, master.thumbnail);
 assert.equal(sourceBadge(card), master.sourceLogo);
+const kjStory = kosovaJobFeed.stories.find(story => story.title === 'Zyrtar/e i/e TI-së');
+const kjSource = kosovaJobSnapshot.jobs.find(job => job.title === kjStory.title);
+const StoryArtwork = context.window.FakultetiUPStories.StoryArtwork;
+const kjCover = artwork(context.preview(kjStory)).children[1];
+assert.equal(kjCover.props.src, kjSource.thumbnail);
+assert.match(kjCover.props.className, /up-story-company-logo/);
+assert.equal(StoryArtwork({ story:kjStory }).children[1].props.src, kjSource.image);
+assert.equal(StoryArtwork({ story:{ ...kjStory, thumbnail:'' } }).children[1].props.src, kjSource.thumbnail);
+const [invalidCompanyLogo] = parseJobFeed({ ...kosovaJobSnapshot, jobs:[{
+  ...kjSource, thumbnail:'https://cdn.kosovajob.com.example.org/admin/companyLogos/logo.png'
+}] }, kosovaJobCheckedAt, 'kosovajob').stories;
+assert.equal(StoryArtwork({ story:invalidCompanyLogo, circle:true }).children[1], '');
 assert.notEqual(master.sourceLogo, master.thumbnail);
 assert.equal(card.children[1].children[0], 'Bursa Master');
 assert.equal(card.children.length, 2);
