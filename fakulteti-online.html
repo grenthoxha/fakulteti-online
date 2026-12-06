@@ -1575,7 +1575,7 @@
   <link rel="stylesheet" href="./assets/focused-appearance.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/writing-materials.css?v=20261006-1">
   <link rel="stylesheet" href="./assets/requested-refinements.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-up-stories-3">
+  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-superpuna">
   <link rel="stylesheet" href="./assets/group-messages.css?v=2">
   <style id="header-quick-panels">
     /* Header quick panels share the app palette and leave the current page visible. */
@@ -1711,7 +1711,7 @@
   <script src="./assets/official-room-bookings.js?v=20261106-2"></script>
   <script src="./assets/master-curricula.js?v=20261127-1"></script>
   <script src="./assets/editorial-content.js?v=20261108-story-layout2"></script>
-  <script src="./assets/up-stories.js?v=20261206-1"></script>
+  <script src="./assets/up-stories.js?v=20261206-2"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
@@ -15061,7 +15061,7 @@ function AcademyApp({
     const noteCourses = enrolledCourses.filter(course => typeof profileNotes[course.id] === 'string' && profileNotes[course.id].trim());
     const savedItems = [];
     if (canView('videos')) courseVideoFeed.forEach((item, index) => {
-      if (likedVideoIds.includes(item.id)) savedItems.push({ key: `story_${item.id}`, title: item.title, sub: item.upNotice ? 'Universiteti i Prishtinës' : item.kind === 'article' ? t('Fotografi · Artikull', 'Photo · Article') : t('Video e ruajtur', 'Saved video'), action: () => item.upNotice ? openUPStory(item) : openCourseVideoFeed(index) });
+      if (likedVideoIds.includes(item.id)) savedItems.push({ key: `story_${item.id}`, title: item.title, sub: item.source === 'superpuna' ? 'Superpuna' : item.externalStory ? 'Universiteti i Prishtinës' : item.kind === 'article' ? t('Fotografi · Artikull', 'Photo · Article') : t('Video e ruajtur', 'Saved video'), action: () => item.externalStory ? openExternalStory(item) : openCourseVideoFeed(index) });
     });
     if (canView('courses')) {
       const bookmarks = unitReadJson(UNIT_BOOK_BM);
@@ -16489,11 +16489,31 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const upStoryFeed = window.FakultetiUPStories;
   const [upStoryOpened, setUPStoryOpened] = useState(() => upStoryFeed?.readOpens(unitStorage) || {});
   const [upStoryWake, setUPStoryWake] = useState(0);
+  const [superpunaFeed, setSuperpunaFeed] = useState(null);
   const upStoryNow = Date.now();
-  const availableUPStories = (!window.FakultetiApprovals || window.FakultetiApprovals.can('articles')) ? upStoryFeed?.stories || [] : [];
-  const upStoryStates = new Map(availableUPStories.map(item => [item.id, upStoryFeed.status(item, upStoryNow, upStoryOpened[item.id])]));
-  const currentUPStories = availableUPStories.filter(item => upStoryStates.get(item.id));
-  const nextUPStoryChange = Math.min(...availableUPStories.map(item => upStoryFeed.nextChange(item, upStoryNow, upStoryOpened[item.id])));
+  const canViewExternalStories = !window.FakultetiApprovals || window.FakultetiApprovals.can('articles');
+  const universityStories = upStoryFeed?.stories || [];
+  const superpunaStories = upStoryNow < (superpunaFeed?.expires || 0) ? superpunaFeed.stories : [];
+  const availableExternalStories = canViewExternalStories ? [...universityStories.slice(0, 1), ...superpunaStories, ...universityStories.slice(1)] : [];
+  const upStoryStates = new Map(availableExternalStories.map(item => [item.id, upStoryFeed.status(item, upStoryNow, upStoryOpened[item.id])]));
+  const currentExternalStories = availableExternalStories.filter(item => upStoryStates.get(item.id));
+  const nextUPStoryChange = Math.min(superpunaStories.length ? superpunaFeed.expires : Infinity,
+    ...availableExternalStories.map(item => upStoryFeed.nextChange(item, upStoryNow, upStoryOpened[item.id])));
+  useEffect(() => {
+    if (!canViewExternalStories || !upStoryFeed) return;
+    let nextCheck = 0, active = true;
+    const refresh = () => {
+      if (document.hidden || Date.now() < nextCheck) return;
+      nextCheck = Date.now() + 30 * 60000;
+      upStoryFeed.loadJobs().then(feed => {
+        if (active && feed) setSuperpunaFeed(previous => previous?.expires > feed.expires ? previous : feed);
+      });
+    };
+    refresh();
+    const interval = setInterval(refresh, 30 * 60000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { active = false; clearInterval(interval); document.removeEventListener('visibilitychange', refresh); };
+  }, [canViewExternalStories, upStoryFeed]);
   useEffect(() => {
     const refresh = () => setUPStoryWake(value => value + 1);
     const timer = Number.isFinite(nextUPStoryChange) ? setTimeout(refresh, Math.min(86400000, Math.max(0, nextUPStoryChange - Date.now()))) : null;
@@ -16507,7 +16527,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     };
   }, [nextUPStoryChange, upStoryWake]);
   const courseVideoFeed = [
-    ...currentUPStories,
+    ...currentExternalStories,
     ...publishedArticles.filter(item => item.image).map(item => ({
       id: `article_${item.id}`, kind: 'article', articleId: item.id, title: item.title,
       summary: item.summary, thumbnail: item.image, portraitThumbnail: item.portraitImage, fullBleedPortrait: item.fullBleedPortrait, category: 'Artikuj', topicTitle: item.title,
@@ -16520,11 +16540,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const courseVideoStory = courseVideoFeed[courseVideoFeedIndex];
   const setCourseVideoFeedIndex = index => { if (courseVideoFeed[index]) setCourseVideoStoryId(courseVideoFeed[index].id); };
   React.useLayoutEffect(() => { if (courseVideoFeedOpen) setStoryFit('auto'); }, [courseVideoFeedOpen, courseVideoStoryId]);
-  const upStoryQueue = currentUPStories.map(item => item.id).join('|');
-  const previousUPStoryQueue = useRef(upStoryQueue);
+  const externalStoryQueue = currentExternalStories.map(item => item.id).join('|');
+  const previousExternalStoryQueue = useRef(externalStoryQueue);
   React.useLayoutEffect(() => {
-    const changed = previousUPStoryQueue.current !== upStoryQueue;
-    previousUPStoryQueue.current = upStoryQueue;
+    const changed = previousExternalStoryQueue.current !== externalStoryQueue;
+    previousExternalStoryQueue.current = externalStoryQueue;
     if (!courseVideoFeedOpen) return;
     if (!courseVideoStory) { setCourseVideoFeedOpen(false); return; }
     if (!changed) return;
@@ -16535,7 +16555,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     feed.dataset.axis = horizontal ? 'horizontal' : 'vertical';
     feed.scrollLeft = horizontal ? courseVideoFeedIndex * feed.clientWidth : 0;
     feed.scrollTop = horizontal ? 0 : courseVideoFeedIndex * feed.clientHeight;
-  }, [upStoryQueue, courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStory?.kind]);
+  }, [externalStoryQueue, courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStory?.kind]);
   useEffect(() => {
     if (!courseVideoFeedOpen) return;
     const handleVideoFeedKeys = event => {
@@ -16553,7 +16573,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     };
     window.addEventListener('keydown', handleVideoFeedKeys);
     return () => window.removeEventListener('keydown', handleVideoFeedKeys);
-  }, [courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStoryId, upStoryQueue]);
+  }, [courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStoryId, externalStoryQueue]);
   const learningVideoItems = courseVideoFeed.filter(video => video.kind !== 'article').map(video => {
     const linkedCourse = allCourses.find(item => item.id === video.courseId);
     const topic = linkedCourse && getCourseSyllabus(linkedCourse).topics.find(item => item.id === video.topicId);
@@ -16564,7 +16584,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   useEffect(() => {
     if (activeViewedStoryId == null) return;
     const id = String(activeViewedStoryId);
-    if (courseVideoStory.upNotice) {
+    if (courseVideoStory.externalStory) {
       const opened = upStoryFeed.rememberOpen(courseVideoStory, Date.now(), upStoryOpened);
       if (opened !== upStoryOpened) {
         upStoryFeed.writeOpens(unitStorage, opened);
@@ -20457,8 +20477,9 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       }
     }, 40);
   };
-  const openUPStory = story => {
+  const openExternalStory = story => {
     if (window.FakultetiApprovals && !window.FakultetiApprovals.can('articles')) return;
+    if (story.source === 'superpuna' && Date.now() >= (superpunaFeed?.expires || 0)) return;
     if (!upStoryFeed.status(story, Date.now(), upStoryOpened[story.id])) return;
     if (view !== 'home' && view !== 'videos') setView('home');
     setCourseVideoMode('scroll');
@@ -30003,7 +30024,7 @@ Nënshkrimi: _____________________`;
             }, { passive: false });
           }
         },
-          [...currentUPStories, ...courseVideoFeed.filter(item => !item.upNotice).slice(0, 8)].map(vid => {
+          [...currentExternalStories, ...courseVideoFeed.filter(item => !item.externalStory).slice(0, 8)].map(vid => {
             const vIdx = courseVideoFeed.indexOf(vid);
             const shortTitle = vid.topicTitle || vid.title || 'Leksion';
             /* Titull i shkurtër: vetëm fjala kyçe e videos */
@@ -30024,18 +30045,18 @@ Nënshkrimi: _____________________`;
               const label = word.charAt(0).toUpperCase() + word.slice(1);
               return label.length > 11 ? label.slice(0, 10) + '…' : label;
             })();
-            const isViewed = vid.upNotice ? upStoryStates.get(vid.id)?.seen : viewedStoryIds.includes(String(vid.id));
+            const isViewed = vid.externalStory ? upStoryStates.get(vid.id)?.seen : viewedStoryIds.includes(String(vid.id));
             const durationText = vid.duration || '';
             const innerShade = vIdx % 3 === 2 ? 'bg-zinc-600' : vIdx % 2 === 1 ? 'bg-zinc-700' : 'bg-zinc-800';
             const vidSource = getTopicVideoSource(vid.url);
-            const circleThumb = vid.upNotice ? vid.thumbnail : vidSource?.videoId
+            const circleThumb = vid.externalStory ? vid.thumbnail : vidSource?.videoId
               ? `https://i.ytimg.com/vi/${vidSource.videoId}/mqdefault.jpg` : (vidSource?.thumbnail || vid.thumbnail || '');
 
             return /*#__PURE__*/React.createElement("button", {
               key: `story_${vid.id || vIdx}`,
               type: "button",
               onClick: () => {
-                if (vid.upNotice) { openUPStory(vid); return; }
+                if (vid.externalStory) { openExternalStory(vid); return; }
                 setCourseVideoMode('scroll');
                 if (vid.kind !== 'article') { openCourseVideoFeed(vIdx, window.FakultetiVideoLearning.isClip(vid) ? 'scroll' : 'study'); return; }
                 setCourseVideoFeedIndex(vIdx);
@@ -30045,7 +30066,7 @@ Nënshkrimi: _____________________`;
               style: { width: '68px' },
               "data-story-seen": isViewed ? 'true' : 'false',
               "aria-description": isViewed ? appearanceText('Postim i shikuar', 'Viewed post') : appearanceText('Postim ende i pahapur', 'Unopened post'),
-              "aria-label": vid.upNotice ? `${vid.label} · ${shortTitle}` : (durationText ? `${shortTitle} - ${durationText}` : shortTitle)
+              "aria-label": vid.externalStory ? `${vid.label} · ${shortTitle}` : (durationText ? `${shortTitle} - ${durationText}` : shortTitle)
             },
               /* Rrethi i jashtëm (unaza e hollë) */
               /*#__PURE__*/React.createElement("span", {
@@ -30059,10 +30080,10 @@ Nënshkrimi: _____________________`;
                   circleThumb && /*#__PURE__*/React.createElement("img", {
                     src: circleThumb, alt: "", loading: "lazy", decoding: "async", draggable: false,
                     onError: e => { e.currentTarget.style.display = 'none'; },
-                    style: vid.upNotice ? { objectPosition: vid.focus } : undefined,
+                    style: vid.externalStory ? { objectPosition: vid.focus } : undefined,
                     className: "absolute inset-0 w-full h-full object-cover"
                   }))),
-              vid.upNotice && React.createElement('span', { className:'up-story-thumb-label' }, vid.label)
+              vid.externalStory && React.createElement('span', { className:'up-story-thumb-label' }, vid.label)
             );
           })
         )
@@ -33034,7 +33055,7 @@ Nënshkrimi: _____________________`;
       } });
     });
     courseVideoFeed.forEach((v, idx) => {
-      if (!v.upNotice && has(v.title, v.summary, v.category, v.courseTitle, v.topicTitle)) videos.push({ key: `v_${v.id || idx}`, icon: UNIT_UI_ICONS.video, title: v.title || 'Video', sub: ['Video', v.duration, v.courseTitle].filter(Boolean).join(' · '), action: () => openCourseVideoFeed(idx) });
+      if (!v.externalStory && has(v.title, v.summary, v.category, v.courseTitle, v.topicTitle)) videos.push({ key: `v_${v.id || idx}`, icon: UNIT_UI_ICONS.video, title: v.title || 'Video', sub: ['Video', v.duration, v.courseTitle].filter(Boolean).join(' · '), action: () => openCourseVideoFeed(idx) });
     });
     return [
       { id: 'courses', label: 'Lëndët', items: courses },
@@ -33128,14 +33149,14 @@ Nënshkrimi: _____________________`;
     }));
     const kindIcon = { schedule: UNIT_UI_ICONS.calendar, self: UNIT_UI_ICONS.chapter, goals: UNIT_UI_ICONS.target, deadlines: UNIT_UI_ICONS.clock, routines: UNIT_UI_ICONS.check };
     const items = appNotifications.map(n => ({ id: n.id, group: 'today', icon: kindIcon[String(n.id).split('_')[0]] || UNIT_UI_ICONS.clock, title: n.title, sub: n.detail, time: 'Sot', action: n.action }));
-    const universityNotices = currentUPStories.filter(story => story.deadline).map(story => {
+    const universityNotices = currentExternalStories.filter(story => story.source === 'university' && story.deadline).map(story => {
       const state = upStoryStates.get(story.id);
       const reminder = state.phase === 'reminder';
       return {
         id: reminder ? `${story.id}_last24h` : story.id, group:'university', icon:UNIT_UI_ICONS.calendar,
         title: story.title, sub: `${reminder ? '24 orët e fundit' : 'Afati'} · ${story.deadlineLabel}`,
         upStorySeen: state.seen || (!reminder && viewedStoryIds.includes(story.id)),
-        action: () => { setNotificationCenterOpen(false); setNotificationPreviewOpen(false); openUPStory(story); }
+        action: () => { setNotificationCenterOpen(false); setNotificationPreviewOpen(false); openExternalStory(story); }
       };
     });
     const week = [];
@@ -35094,11 +35115,11 @@ Nënshkrimi: _____________________`;
               'aria-label': appearanceText('Mbyll postimin', 'Close story')
             }, h('svg', { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', 'aria-hidden': true }, h('path', { d: 'M14 5l-7 7 7 7' }))),
             isPhoto && h('div', { className: 'story-status-identity' },
-              curVideo.upNotice ? h('span', { className: 'story-up-source-mark', 'aria-hidden': true }, 'UP')
+              curVideo.externalStory ? h('span', { className: 'story-up-source-mark', 'aria-hidden': true }, curVideo.source === 'superpuna' ? 'SP' : 'UP')
                 : h('img', { src: './assets/fakulteti-online-logo-dark.png?v=6', alt: '' }),
               h('div', null,
-                h('strong', null, curVideo.upNotice ? 'Universiteti i Prishtinës' : 'Fakulteti Online'),
-                h('span', null, curVideo.upNotice ? formatDateSq(curVideo.published, { day:'numeric', month:'long', year:'numeric' }) : curVideo.duration || appearanceText('Artikull', 'Article')))),
+                h('strong', null, curVideo.source === 'superpuna' ? 'Superpuna' : curVideo.externalStory ? 'Universiteti i Prishtinës' : 'Fakulteti Online'),
+                h('span', null, curVideo.externalStory ? formatDateSq(curVideo.published, { day:'numeric', month:'long', year:'numeric' }) : curVideo.duration || appearanceText('Artikull', 'Article')))),
             isYouTube && h('svg', {
               className: 'story-youtube-source', width: 24, height: 17, viewBox: '0 0 28 20',
               role: 'img', 'aria-label': 'YouTube'
@@ -35111,7 +35132,7 @@ Nënshkrimi: _____________________`;
                 'aria-label': appearanceText('Zgjidh postimin', 'Choose post'),
                 onChange: event => scrollToVideoFeedSlide(Number(event.target.value), 'vertical')
               }, courseVideoFeed.map((video, idx) => h('option', { key: video.id || idx, value: idx }, `${idx + 1} / ${total}`)))),
-            !curVideo.upNotice && !fixedPhotoFit && !isYouTube && h('button', {
+            !curVideo.externalStory && !fixedPhotoFit && !isYouTube && h('button', {
               type: 'button', onClick: () => setStoryFit(isPhoto ? (storyFit === 'cover' ? 'auto' : 'cover') : (fullPicture ? 'cover' : 'contain')),
               className: 'story-fit-toggle shorts-icon-button', 'aria-pressed': isPhoto ? storyFit === 'cover' : !fullPicture,
               'aria-label': fitLabel,
@@ -35152,7 +35173,7 @@ Nënshkrimi: _____________________`;
                 key: `slide_${video.id || idx}`,
                 className: "story-slide relative w-full h-full min-h-0 min-w-0 shrink-0 snap-start snap-always flex flex-col",
                 'data-story-kind': video.kind || 'video',
-                'data-up-story': video.upNotice ? 'true' : undefined,
+                'data-up-story': video.externalStory ? 'true' : undefined,
                 'data-native-controls': Boolean(src?.type === 'video' || (src?.provider && src.provider !== 'YouTube')),
                 'aria-hidden': !isActive,
                 inert: isActive ? undefined : ''
@@ -35169,15 +35190,16 @@ Nënshkrimi: _____________________`;
                 }),
                 /* Only active media plays; the fit button can reveal the whole picture. */
                 video.kind === 'article' ? h('div', { className: 'course-video-player course-video-frame relative w-full bg-black overflow-hidden' },
-                  video.upNotice ? h('div', { className:'up-story-layout' },
+                  video.externalStory ? h('div', { className:'up-story-layout' },
                     h('figure', { className:'up-story-image', 'data-fit':video.photoFit || 'cover' },
-                      h('span', { className:'up-story-thumb-fallback', 'aria-hidden':true }, 'UP'),
+                      h('span', { className:'up-story-thumb-fallback', 'aria-hidden':true }, video.source === 'superpuna' ? 'SP' : 'UP'),
                       h('img', { src:video.thumbnail, alt:video.photoAlt, loading:isActive ? 'eager' : 'lazy', decoding:'async', draggable:false,
                         style:{ objectPosition:video.photoFit === 'contain' ? 'center' : video.focus },
                         onError:event=>{event.currentTarget.hidden=true;} })),
                     h('div', { className:'up-story-copy' },
                       h('p', { className:'up-story-category' }, video.category),
-                      h('h2', null, video.title), h('p', null, video.summary),
+                      h('h2', null, video.title),
+                      video.source === 'superpuna' ? h('p', null, `${video.company} · ${video.city}`) : h('p', null, video.summary),
                       video.deadline && h('p', { className:'up-story-deadline' },
                         upStoryStates.get(video.id)?.phase === 'reminder' ? '24 orët e fundit · ' : 'Afati · ',
                         h('time', { dateTime:video.deadline }, video.deadlineLabel)),
@@ -35255,9 +35277,9 @@ Nënshkrimi: _____________________`;
                     'aria-label': isSaved ? appearanceText('Hiq nga të ruajturat', 'Remove saved post') : appearanceText('Ruaj postimin', 'Save post'),
                     className: `shorts-action${isSaved ? ' is-saved' : ''}`
                   }, h('span', { className: 'shorts-action-icon' }, h('svg', { width: 25, height: 25, viewBox: '0 0 24 24', fill: isSaved ? 'currentColor' : 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M6 3h12v18l-6-4-6 4z' }))), h('span', null, isSaved ? appearanceText('U ruajt', 'Saved') : appearanceText('Ruaj', 'Save'))),
-                  video.upNotice ? h('a', {
+                  video.externalStory ? h('a', {
                     className:'shorts-action story-status-read', href:video.sourceUrl, target:'_blank', rel:'noopener noreferrer'
-                  }, h('span', null, 'Hap njoftimin në uni-pr.edu ↗'))
+                  }, h('span', null, video.source === 'superpuna' ? 'Shiko në Superpuna ↗' : 'Hap njoftimin në uni-pr.edu ↗'))
                   : video.kind === 'article' ? h('button', {
     "data-access-hidden": typeof window !== 'undefined' && window.FakultetiApprovals && !(window.FakultetiApprovals.canView("articles")) ? 'true' : undefined,
                     type: 'button', className: 'shorts-action story-status-read', 'aria-label': appearanceText('Lexo artikullin →', 'Read article →'),

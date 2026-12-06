@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'fakulteti-online.html'), 'utf8');
 const context = vm.createContext({ window:{} });
 vm.runInContext(fs.readFileSync(path.join(root, 'assets/up-stories.js'), 'utf8'), context);
-const { stories, status, nextChange, rememberOpen, readOpens, writeOpens } = context.window.FakultetiUPStories;
+const { stories, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed } = context.window.FakultetiUPStories;
 const [master, latifi, ntu, bienale] = stories;
 const hour = 3600000, day = 24 * hour;
 const open = story => status(story, Date.parse('2026-12-05T20:00:00+01:00'));
@@ -53,30 +53,51 @@ writeOpens(storage, newsRecord);
 assert.equal(readOpens(storage)[bienale.id].first, publication);
 assert.equal(readOpens({getItem:()=>'{invalid'})[bienale.id], undefined);
 
-const from = html.indexOf('  const openUPStory =');
+const jobSnapshot = JSON.parse(fs.readFileSync(path.join(root, 'assets/superpuna-feed.json'), 'utf8'));
+const checkedAt = Date.parse(jobSnapshot.checkedAt);
+const jobFeed = parseJobFeed(jobSnapshot, checkedAt);
+assert.equal(jobFeed.stories.length, 3);
+assert.equal(parseJobFeed(jobSnapshot, checkedAt + 2 * day), null);
+const job = jobFeed.stories[0];
+assert.equal(job.sourceUrl, `https://superpuna.rks-gov.net/job-seeker/job-post/${jobSnapshot.jobs[0].slug}`);
+assert.ok(job.company && job.city && job.deadlineLabel);
+assert.ok(status(job, checkedAt));
+assert.equal(status(job, Date.parse(job.deadline)), null);
+assert.equal(parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], slug:'../../example.test' }] }, checkedAt).stories.length, 0);
+const unsafe = parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], deadlineSource:'javascript:alert(1)' }] }, checkedAt);
+assert.equal(unsafe.stories[0].deadlineSource, undefined);
+
+const from = html.indexOf('  const openExternalStory =');
 const to = html.indexOf('  const addCourseVideo =', from);
 const calls = [];
 let clock = Date.parse('2026-12-05T14:00:00+01:00');
 Object.assign(context, {
   Date:class extends Date { static now() { return clock; } },
-  view:'courses', upStoryFeed:context.window.FakultetiUPStories, upStoryOpened:{},
+  view:'courses', upStoryFeed:context.window.FakultetiUPStories, upStoryOpened:{}, superpunaFeed:jobFeed,
   setView: value => calls.push(value), setCourseVideoMode: value => calls.push(value),
   setCourseVideoStoryId: value => calls.push(value), setCourseVideoFeedOpen: value => calls.push(value)
 });
-vm.runInContext(html.slice(from, to) + 'this.openUPStory=openUPStory;', context);
-context.openUPStory(master);
+vm.runInContext(html.slice(from, to) + 'this.openExternalStory=openExternalStory;', context);
+context.openExternalStory(master);
 assert.deepEqual(calls, ['home','scroll',master.id,true]);
 clock = Date.parse(master.deadline);
-context.openUPStory(master);
+context.openExternalStory(master);
 assert.equal(calls.length, 4);
 context.window.FakultetiApprovals = { can:() => false };
-context.openUPStory(bienale);
+context.openExternalStory(bienale);
 assert.equal(calls.length, 4);
+delete context.window.FakultetiApprovals;
+clock = checkedAt;
+context.openExternalStory(job);
+assert.deepEqual(calls.slice(4), ['home','scroll',job.id,true]);
+clock = jobFeed.expires;
+context.openExternalStory(job);
+assert.equal(calls.length, 8);
 assert.match(html, /group:'university'/);
 assert.match(html, /\$\{story\.id\}_last24h/);
 assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
 const source = html.replace(/\r\n/g, '\n');
-const carousel = source.indexOf('[...currentUPStories, ...courseVideoFeed.filter(');
+const carousel = source.indexOf('[...currentExternalStories, ...courseVideoFeed.filter(');
 const previewStart = source.indexOf('vid => {', carousel);
 const previewEnd = source.indexOf('\n          })', previewStart);
 assert.ok(carousel >= 0 && previewEnd > previewStart);

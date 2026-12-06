@@ -3,6 +3,8 @@
 
   const university = 'https://uni-pr.edu';
   const photoRoot = `${university}/uploads/media/`;
+  const superpuna = 'https://superpuna.rks-gov.net';
+  const jobFeed = 'https://raw.githubusercontent.com/grenthoxha/fakulteti-online/superpuna-feed/superpuna-feed.json';
   const day = 86400000;
   const storageKey = 'u_up_story_opened_v1';
   const stories = [
@@ -51,9 +53,44 @@
       photoAlt: 'Fotografi grupi nga aktiviteti për gjithëpërfshirje'
     }
   ].map(item => ({
-    ...item, id: `up_notice_${item.id}`, kind: 'article', upNotice: true, url: '',
+    ...item, id: `up_notice_${item.id}`, kind:'article', externalStory:true, source:'university', url:'',
     sourceUrl: `${university}/lajme/${item.slug}`, thumbnail: `${photoRoot}${item.photo}`
   }));
+
+  function parseJobFeed(data, now) {
+    const checkedAt = Date.parse(data?.checkedAt);
+    if (!Number.isFinite(checkedAt) || checkedAt > now + 300000 || now >= checkedAt + 2 * day || !Array.isArray(data.jobs)) return null;
+    const labelDate = new Intl.DateTimeFormat('sq', { timeZone:'Europe/Belgrade', dateStyle:'long', timeStyle:'short', hourCycle:'h23' });
+    const jobs = [];
+    const seen = new Set();
+    for (const item of data.jobs.slice(0, 3)) {
+      const deadline = Date.parse(item?.deadline);
+      if (!Number.isFinite(deadline) || !/^[a-z0-9-]{1,100}$/.test(item.slug || '') || seen.has(item.slug) ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(item.published || '') ||
+          ![item.title,item.company,item.city].every(value => typeof value === 'string' && value.trim() && value.length <= 160)) continue;
+      seen.add(item.slug);
+      jobs.push({ title:item.title, company:item.company, city:item.city, published:item.published, deadline:item.deadline,
+        id:`superpuna_${item.slug}`, kind:'article', externalStory:true, source:'superpuna', url:'',
+        label:item.title, category:'Vend pune', deadlineLabel:labelDate.format(deadline),
+        sourceUrl:`${superpuna}/job-seeker/job-post/${item.slug}`, thumbnail:`${superpuna}/images/superpuna.jpg`,
+        focus:'center', photoFit:'contain', photoAlt:'Superpuna' });
+    }
+    return { stories:jobs, expires:checkedAt + 2 * day };
+  }
+
+  async function loadJobs() {
+    for (const url of [jobFeed, './assets/superpuna-feed.json']) {
+      const request = new AbortController();
+      const timeout = setTimeout(() => request.abort(), 5500);
+      try {
+        const response = await global.fetch(url, { signal:request.signal, cache:'no-cache', credentials:'omit' });
+        if (!response.ok) continue;
+        const result = parseJobFeed(await response.json(), Date.now());
+        if (result) return result;
+      } catch {} finally { clearTimeout(timeout); }
+    }
+    return null;
+  }
 
   function windowFor(story, record = {}) {
     const starts = Date.parse(`${story.published}T00:00:00+01:00`);
@@ -85,11 +122,12 @@
   function readOpens(storage) {
     try {
       const data = JSON.parse(storage.getItem(storageKey));
-      return Object.fromEntries(stories.flatMap(({id}) => Number.isFinite(data?.[id]?.first) ? [[id, data[id]]] : []));
+      return Object.fromEntries(Object.entries(data || {}).filter(([id, record]) => Number.isFinite(record?.first) &&
+        (stories.some(story => story.id === id) || (/^superpuna_[a-z0-9-]{1,100}$/.test(id) && Date.now() - record.first < 90 * day))));
     } catch { return {}; }
   }
   function writeOpens(storage, records) {
     try { storage.setItem(storageKey, JSON.stringify(records)); } catch {}
   }
-  global.FakultetiUPStories = { stories, status, nextChange, rememberOpen, readOpens, writeOpens };
+  global.FakultetiUPStories = { stories, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs };
 })(window);

@@ -305,7 +305,8 @@
   background:linear-gradient(135deg,#244f7c,#0b203a); color:#fff; font-size:14px; font-weight:750;
 }
 .up-story-thumb-label {
-  width:100%; text-align:center; color:var(--ink); font-size:11px; line-height:14px; font-weight:650;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  width:100%; text-align:center; overflow-wrap:anywhere; color:var(--ink); font-size:11px; line-height:14px; font-weight:650;
 }
 .course-video-stories .story-slide[data-up-story="true"]::after { display:none; }
 .course-video-stories .story-status-identity .story-up-source-mark {
