@@ -30105,6 +30105,11 @@ Nënshkrimi: _____________________`;
       iconClass: 'bg-violet-500/10 text-violet-600 dark:text-violet-300',
       labelClass: 'text-violet-600 dark:text-violet-300'
     }]).slice(0, 2);
+    const isStoryViewed = story => story.externalStory
+      ? Boolean(upStoryStates.get(story.id)?.seen)
+      : viewedStoryIds.includes(String(story.id));
+    const homeStories = [...currentExternalStories, ...courseVideoFeed.filter(item => !item.externalStory).slice(0, 8)]
+      .sort((first, second) => Number(isStoryViewed(first)) - Number(isStoryViewed(second)));
     const homeLayout = /*#__PURE__*/React.createElement("div", {
       className: "p-4 sm:p-6 lg:p-8 w-full space-y-4 anim-fade-up pb-24 lg:pb-8"
     },
@@ -30129,12 +30134,12 @@ Nënshkrimi: _____________________`;
             }, { passive: false });
           }
         },
-          [...currentExternalStories, ...courseVideoFeed.filter(item => !item.externalStory).slice(0, 8)].map(vid => {
+          homeStories.map(vid => {
             const vIdx = courseVideoFeed.indexOf(vid);
             const publisher = !vid.externalStory && vid.kind === 'article' ? 'Fakulteti Online' : '';
             const label = vid.externalStory ? vid.label : publisher ? vid.storyTitle || vid.title : vid.storySubject || vid.courseTitle || vid.category || vid.title;
             const description = [...new Set([publisher, label, vid.title, vid.duration].filter(Boolean))].join(' · ');
-            const isViewed = vid.externalStory ? upStoryStates.get(vid.id)?.seen : viewedStoryIds.includes(String(vid.id));
+            const isViewed = isStoryViewed(vid);
             const innerShade = vIdx % 3 === 2 ? 'bg-zinc-600' : vIdx % 2 === 1 ? 'bg-zinc-700' : 'bg-zinc-800';
             const vidSource = getTopicVideoSource(vid.url);
             const circleThumb = vidSource?.videoId

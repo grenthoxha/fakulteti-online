@@ -184,7 +184,7 @@ assert.match(html, /group:story\.facultyId \? 'faculty' : 'university'/);
 assert.match(html, /\$\{story\.id\}_last24h/);
 assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
 const source = html.replace(/\r\n/g, '\n');
-const carousel = source.indexOf('[...currentExternalStories, ...courseVideoFeed.filter(');
+const carousel = source.indexOf('homeStories.map(');
 const previewStart = source.indexOf('vid => {', carousel);
 const previewEnd = source.indexOf('\n          })', previewStart);
 assert.ok(carousel >= 0 && previewEnd > previewStart);
@@ -193,13 +193,19 @@ const curated = { ...clip, id:'curated', storySubject:'Psikologji Kognitive' };
 const editorial = { id:'editorial', kind:'article', title:'Para se ta dorëzosh punimin', storyTitle:'Para dorëzimit', thumbnail:'editorial.png' };
 Object.assign(context, {
   React:{createElement:(type, props, ...children) => ({type, props, children})},
-  courseVideoFeed:[master, clip, curated, editorial, job, kosovaJob], viewedStoryIds:[],
-  upStoryStates:new Map([[master.id, {seen:false}]]), getTopicVideoSource:url => url ? {videoId:'test'} : null,
+  courseVideoFeed:[master, clip, curated, editorial, job, kosovaJob], currentExternalStories:[master,job,kosovaJob], viewedStoryIds:[clip.id],
+  upStoryStates:new Map([[master.id, {seen:true}], [job.id, {seen:false}], [kosovaJob.id, {seen:false}]]), getTopicVideoSource:url => url ? {videoId:'test'} : null,
   appearanceText:sq => sq, upStoryFeed:context.window.FakultetiUPStories
 });
 context.window.React = context.React;
+vm.runInContext(source.slice(source.indexOf('    const isStoryViewed ='), source.indexOf('    const homeLayout =')) +
+  '\nthis.orderedStories=homeStories;', context);
+assert.deepEqual(Array.from(context.orderedStories, story=>story.id), [job.id,kosovaJob.id,curated.id,editorial.id,master.id,clip.id]);
+assert.equal(context.courseVideoFeed[0], master);
 vm.runInContext('this.preview=(' + source.slice(previewStart, previewEnd) + '\n});', context);
 const card = context.preview(master), regular = context.preview(clip);
+assert.equal(card.props['data-story-seen'], 'true');
+assert.equal(context.preview(job).props['data-story-seen'], 'false');
 assert.equal(card.props.className, regular.props.className);
 assert.equal(card.children[0].props.className, regular.children[0].props.className);
 assert.equal(card.children[0].props.style.width, regular.children[0].props.style.width);
