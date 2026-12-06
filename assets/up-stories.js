@@ -198,17 +198,21 @@
     if (source !== 'superpuna' && (source !== 'kosovajob' || !canViewKosovaJobs())) return null;
     const feedFile = `${source}-feed.json`;
     const remoteFeed = `https://raw.githubusercontent.com/grenthoxha/fakulteti-online/refs/heads/${source}-feed/${feedFile}`;
+    let legacyFeed = null;
     for (const url of [remoteFeed, `./assets/${feedFile}`]) {
       const request = new AbortController();
       const timeout = setTimeout(() => request.abort(), 5500);
       try {
         const response = await global.fetch(url, { signal:request.signal, cache:'no-cache', credentials:'omit' });
         if (!response.ok) continue;
-        const result = parseJobFeed(await response.json(), Date.now(), source);
-        if (result) return result;
+        const data = await response.json();
+        const result = parseJobFeed(data, Date.now(), source);
+        if (!result) continue;
+        if (data.jobs.every(job => typeof job.image === 'string')) return result;
+        if (!legacyFeed || legacyFeed.expires < result.expires) legacyFeed = result;
       } catch {} finally { clearTimeout(timeout); }
     }
-    return null;
+    return legacyFeed;
   }
 
   function readJobAlerts(storage) {

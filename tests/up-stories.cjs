@@ -236,8 +236,18 @@ assert.match(html, /href:video\.sourceUrl, target:'_blank', rel:'noopener norefe
 assert.match(html, /const kosovaJobStories = canViewKosovaJobs &&/);
 let fetchCount = 0;
 context.window.fetch = () => { fetchCount++; throw Error('Unexpected fetch'); };
-loadJobs('kosovajob').then(result => {
+loadJobs('kosovajob').then(async result => {
   assert.equal(result, null);
   assert.equal(fetchCount, 0);
+  Object.assign(context, { AbortController, setTimeout, clearTimeout });
+  clock = checkedAt;
+  context.window.fetch = async url => {
+    fetchCount++;
+    return { ok:true, json:async () => ({
+      ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], image:url.startsWith('./assets/') ? superpunaPhoto : undefined }]
+    }) };
+  };
+  assert.equal((await loadJobs()).stories[0].thumbnail, superpunaPhoto);
+  assert.equal(fetchCount, 2);
   console.log('PASS university and job story lifecycle, preview routing and verified KosovaJob administrator access.');
 }).catch(error => { console.error(error); process.exitCode = 1; });
