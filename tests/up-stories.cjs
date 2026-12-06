@@ -75,6 +75,26 @@ assert.equal(calls.length, 4);
 assert.match(html, /group:'university'/);
 assert.match(html, /\$\{story\.id\}_last24h/);
 assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
-assert.match(html, /up-story-preview-photo/);
+const source = html.replace(/\r\n/g, '\n');
+const carousel = source.indexOf('[...currentUPStories, ...courseVideoFeed.filter(');
+const previewStart = source.indexOf('vid => {', carousel);
+const previewEnd = source.indexOf('\n          })', previewStart);
+assert.ok(carousel >= 0 && previewEnd > previewStart);
+const clip = { id:'lecture', title:'Psikologji', url:'https://youtube.com/watch?v=test' };
+Object.assign(context, {
+  React:{createElement:(type, props, ...children) => ({type, props, children})},
+  courseVideoFeed:[master, clip], viewedStoryIds:[],
+  upStoryStates:new Map([[master.id, {seen:false}]]), getTopicVideoSource:url => url ? {videoId:'test'} : null,
+  appearanceText:sq => sq
+});
+vm.runInContext('this.preview=(' + source.slice(previewStart, previewEnd) + '\n});', context);
+const card = context.preview(master), regular = context.preview(clip);
+assert.equal(card.props.className, regular.props.className);
+assert.equal(card.children[0].props.className, regular.children[0].props.className);
+assert.equal(card.children[0].props.style.width, regular.children[0].props.style.width);
+assert.equal(card.children[0].children[0].children[0].props.src, master.thumbnail);
+assert.equal(card.children[1].children[0], 'Bursa Master');
+assert.equal(card.children.length, 2);
+assert.equal(regular.children.filter(Boolean).length, 1);
 assert.match(html, /href:video\.sourceUrl, target:'_blank', rel:'noopener noreferrer'/);
 console.log('PASS UP story publication, first opening, single reminder, deadline removal, persistence and preview routing.');
