@@ -45,6 +45,26 @@ export async function linkOwner(db, owner, origin = 'null') {
   const linked=await handleApprovalRequest(new Request(link,{method:'POST',headers:{Origin:origin,'Content-Type':'application/x-www-form-urlencoded',...identity},body:new URLSearchParams({csrf})}),{DB:db,APPROVAL_OWNER_EMAIL:'owner@example.test'},NOW);
   assert.equal(linked.status,200);assert.match(await linked.text(),/Administrimi u lidh/);
 }
+test('published story titles can be read publicly and changed only by the linked administrator',async()=>{
+  const db = database(), env = {DB:db,APPROVAL_OWNER_EMAIL:'owner@example.test'};
+  const admin = await device('grent@gmail.com','Grent Hoxha'), student = await device();
+  await admin.enroll(db);
+  await student.enroll(db);
+  const writePath = '/api/admin/editorial/story-title';
+  const write = async (user, value) => result(await handleApprovalRequest(await user.request(writePath,'POST',value),env,NOW));
+  const read = async () => result(await handleApprovalRequest(new Request(SERVICE + '/api/editorial/story-titles'),env,NOW));
+  const data = {articleId:'shembull-kontrolli-i-punimit',title:'Para dorëzimit'};
+  assert.deepEqual((await read()).body,{titles:[]});
+  assert.equal((await write(admin,data)).status,403);
+  await linkOwner(db,admin);
+  assert.equal((await write(student,data)).status,403);
+  assert.equal((await write(admin,{...data,title:'x'.repeat(33)})).status,400);
+  assert.equal((await write(admin,{...data,articleId:'admin_id:*'})).status,400);
+  assert.deepEqual(await write(admin,{...data,title:' Para   dorëzimit '}),{status:200,body:data});
+  const next = {...data,title:'Punimi yt'};
+  assert.deepEqual((await write(admin,next)).body,next);
+  assert.deepEqual((await read()).body,{titles:[next]});
+});
 test('new devices remain pending; knowing the administrator email grants no privileges',async()=>{
   const db=database(),applicant=await device(),imposter=await device('grent@gmail.com','Grent Hoxha');
   const enrolled=await result(await applicant.enroll(db));assert.equal(enrolled.status,201);assert.equal(enrolled.body.status,'pending');assert.deepEqual(enrolled.body.permissions,[]);

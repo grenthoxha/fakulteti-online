@@ -309,7 +309,7 @@
   width:100%; text-align:center; overflow-wrap:anywhere; color:var(--ink); font-size:11px; line-height:14px; font-weight:650;
 }
 .up-story-thumb-caption { display:grid; gap:2px; width:100%; text-align:center; }
-.up-story-thumb-caption .up-story-thumb-label { -webkit-line-clamp:3; }
+.up-story-thumb-caption .up-story-thumb-label { -webkit-line-clamp:1; }
 .up-story-thumb-publisher { color:var(--muted,var(--ink)); font-size:10px; line-height:12px; font-weight:650; white-space:nowrap; }
 .up-story-source-logo { z-index:1; padding:4px; background:#fff; object-fit:contain; }
 .up-story-source-logo[data-source="superpuna"] { padding:12px; background:#080808; }

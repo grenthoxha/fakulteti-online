@@ -102,6 +102,11 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
     if (request.method === 'OPTIONS') return finish(new Response(null, { status:204 }));
     if (!env.DB) fail('SERVICE_UNAVAILABLE', 503);
     const db = env.DB;
+    if (url.pathname === '/api/editorial/story-titles' && request.method === 'GET') {
+      const prefix = 'editorial_story_title:';
+      const { results } = await db.prepare('SELECT key, value FROM approval_settings WHERE key GLOB ?').bind(prefix + '*').all();
+      return finish(json({ titles:results.map(row => ({ articleId:row.key.slice(prefix.length), title:row.value })) }));
+    }
     if (url.pathname === '/api/admin/alerts/pending') return finish(json(await readAdminAlerts(request,db,now,cloudAccount,isLinkedAdmin)));
     if (url.pathname === '/api/admin/alerts/activity') return finish(json(await readAdminAlerts(request,db,now,cloudAccount,isLinkedAdmin,true)));
     if (url.pathname === '/api/account/alerts/status') return finish(json(await readAccountAlerts(request,db,now,cloudAccount)));
@@ -153,6 +158,15 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
       return finish(json({ url:url.origin + '/link-admin?request=' + id + '&token=' + token }));
     }
     if (!isAdmin) fail('ADMIN_REQUIRED', 403);
+    if (url.pathname === '/api/admin/editorial/story-title' && request.method === 'POST') {
+      const articleId = input?.articleId;
+      const title = typeof input?.title === 'string' ? input.title.normalize('NFC').trim().replace(/\s+/g, ' ') : '';
+      if (typeof articleId !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,79}$/.test(articleId) ||
+          !title || title.length > 32 || /[\x00-\x1f\x7f-\x9f]/.test(title)) fail('STORY_TITLE_INVALID');
+      await db.prepare('INSERT INTO approval_settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value')
+        .bind('editorial_story_title:' + articleId, title).run();
+      return finish(json({ articleId, title }));
+    }
     if (url.pathname === '/api/admin/access' && request.method === 'GET') return finish(json(await accessActivity(db,canonical.id,now,true)));
     if (url.pathname === '/api/admin/alerts' && request.method === 'POST') return finish(json(await issueAdminAlertToken(db,id,canonical.id,account,now)));
     if (url.pathname === '/api/admin/alerts' && request.method === 'DELETE') return finish(json(await revokeAdminAlertToken(db,id)));

@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./assets/local-auth.css?v=4">
   <link rel="stylesheet" href="./assets/account-approvals.css?v=20261203-3">
   <link rel="stylesheet" href="./assets/student-support.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/home-reference.css?v=20261204-1">
+  <link rel="stylesheet" href="./assets/home-reference.css?v=20261206-note-button">
   <link rel="stylesheet" href="./assets/app-refresh.css?v=20261127-1">
   <style id="profile-refinement">
     .profile-minimal.profile-refined {display:flex;flex-direction:column;gap:12px;padding-top:18px;}
@@ -1575,7 +1575,7 @@
   <link rel="stylesheet" href="./assets/focused-appearance.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/writing-materials.css?v=20261006-1">
   <link rel="stylesheet" href="./assets/requested-refinements.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-story-labels">
+  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-story-title">
   <link rel="stylesheet" href="./assets/group-messages.css?v=2">
   <style id="header-quick-panels">
     /* Header quick panels share the app palette and leave the current page visible. */
@@ -1720,14 +1720,14 @@
 
   <script src="./assets/official-room-bookings.js?v=20261106-2"></script>
   <script src="./assets/master-curricula.js?v=20261127-1"></script>
-  <script src="./assets/editorial-content.js?v=20261108-story-layout2"></script>
+  <script src="./assets/editorial-content.js?v=20261206-story-title"></script>
   <script src="./assets/up-stories.js?v=20261206-story-labels"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
   <script src="./assets/page-transitions.js?v=20261203-2"></script>
   <link rel="stylesheet" href="./assets/page-transitions.css?v=20261202-1">
-  <script src="./assets/account-approvals.js?v=20261203-5"></script>
+  <script src="./assets/account-approvals.js?v=20261206-story-title"></script>
   <script src="./assets/admin-alerts.js?v=20261203-1"></script>
   <script src="./assets/admin-access.js?v=20261202-1"></script>
   <script src="./assets/account-alerts.js?v=20261203-1"></script>
@@ -7534,7 +7534,7 @@ function HomeCourseNote({ courses, onSave }) {
   return h(React.Fragment, null,
     h('button', { type:'button', className:'home-note-trigger', title:'Shto shënim', 'aria-label':'Shto shënim', 'aria-haspopup':'dialog',
       onClick:() => setDraft({ courseId:courses.length === 1 ? courses[0].id : '', text:'' }) },
-      unitReaderIcon('M13 4H6v16h12v-7M16 4v6m-3-3h6M9 13h3m-3 3h5','w-5 h-5')),
+      unitReaderIcon('M13 4H6v16h12v-7M16 4v6m-3-3h6M9 13h3m-3 3h5','w-4 h-4')),
     draft && h(ModalPortal, null,
       h('div', { className:'home-note-overlay', 'aria-label':'Shënim i ri', onClick:close },
         h('form', { className:'home-note-form', onClick:event=>event.stopPropagation(), onSubmit:save },
@@ -16496,6 +16496,30 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       }));
   }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   const publishedArticles = window.getPublishedEditorialArticles(window.FAKULTETI_EDITORIAL?.articles);
+  const [editorialStoryTitles, setEditorialStoryTitles] = useState(() => new Map());
+  const editorialTitleVersion = useRef(0);
+  useEffect(() => {
+    const approvals = window.FakultetiApprovals;
+    if (!approvals?.storyTitles) return;
+    let request;
+    const refresh = async () => {
+      if (document.hidden) return;
+      request?.abort();
+      const controller = new AbortController();
+      const version = editorialTitleVersion.current;
+      request = controller;
+      try {
+        const titles = await approvals.storyTitles(controller.signal);
+        if (!controller.signal.aborted && version === editorialTitleVersion.current && Array.isArray(titles)) {
+          setEditorialStoryTitles(new Map(titles.map(({ articleId, title }) => [articleId, title])));
+        }
+      } catch {}
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => { request?.abort(); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
+  const editorialStoryTitle = item => editorialStoryTitles.get(item.id) || item.storyTitle || item.title;
   const upStoryFeed = window.FakultetiUPStories;
   const [upStoryOpened, setUPStoryOpened] = useState(() => upStoryFeed?.readOpens(unitStorage) || {});
   const [upStoryWake, setUPStoryWake] = useState(0);
@@ -16569,7 +16593,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const courseVideoFeed = [
     ...currentExternalStories,
     ...publishedArticles.filter(item => item.image).map(item => ({
-      id: `article_${item.id}`, kind: 'article', articleId: item.id, title: item.title,
+      id: `article_${item.id}`, kind: 'article', articleId: item.id, title: item.title, storyTitle: editorialStoryTitle(item),
       summary: item.summary, thumbnail: item.image, portraitThumbnail: item.portraitImage, fullBleedPortrait: item.fullBleedPortrait, category: 'Artikuj', topicTitle: item.title,
       author: item.author, duration: `${item.minutes} min lexim`, url: ''
     })),
@@ -30069,7 +30093,7 @@ Nënshkrimi: _____________________`;
           [...currentExternalStories, ...courseVideoFeed.filter(item => !item.externalStory).slice(0, 8)].map(vid => {
             const vIdx = courseVideoFeed.indexOf(vid);
             const publisher = !vid.externalStory && vid.kind === 'article' ? 'Fakulteti Online' : '';
-            const label = vid.externalStory ? vid.label : publisher ? vid.title : vid.storySubject || vid.courseTitle || vid.category || vid.title;
+            const label = vid.externalStory ? vid.label : publisher ? vid.storyTitle || vid.title : vid.storySubject || vid.courseTitle || vid.category || vid.title;
             const description = [...new Set([publisher, label, vid.title, vid.duration].filter(Boolean))].join(' · ');
             const isViewed = vid.externalStory ? upStoryStates.get(vid.id)?.seen : viewedStoryIds.includes(String(vid.id));
             const innerShade = vIdx % 3 === 2 ? 'bg-zinc-600' : vIdx % 2 === 1 ? 'bg-zinc-700' : 'bg-zinc-800';
@@ -35092,6 +35116,13 @@ Nënshkrimi: _____________________`;
         h('div', { className: 'p-5 sm:p-7' },
           h('p', { className: 'text-xs text-secondary mb-3' }, metadata(selected)),
           h('h2', { className: 'editorial-article-title text-primary' }, selected.title),
+          selected.image && window.FakultetiApprovals?.isAdmin() && h(window.FakultetiStoryTitleEditor, {
+            key:selected.id, article:selected, storyTitle:editorialStoryTitle(selected),
+            onSaved:({ articleId, title }) => {
+              editorialTitleVersion.current++;
+              setEditorialStoryTitles(current => new Map(current).set(articleId, title));
+            }
+          }),
           selected.summary && h('p', { className: 'editorial-article-summary text-secondary mt-4 pb-5 border-b border-default' }, selected.summary),
           h('div', { className: 'editorial-article-copy mt-6 text-primary' }, selected.body.map((paragraph, index) => h('p', { key: index }, paragraph)))))
       : publishedArticles.length ? h('div', { className: 'space-y-4' }, publishedArticles.map(item => h('article', { key: item.id, className: 'card-surface rounded-2xl border border-default overflow-hidden' },

@@ -156,7 +156,7 @@ html[data-density] main.app-main .home-dashboard > :not([hidden]) ~ .home-sectio
 .dark .home-dashboard .home-service-reference.is-privileged:hover {border-color:#6581a5;}
 .home-schedule-heading-actions { display:flex; align-items:center; gap:8px; flex:none; }
 .home-note-trigger {
-  display:grid; place-items:center; width:40px; height:40px; border-radius:12px;
+  display:grid; place-items:center; width:36px; height:36px; border-radius:11px;
   border:1px solid var(--line); background:var(--surface-muted); color:rgb(var(--brand-rgb));
 }
 .dark .home-note-trigger { color:#a7ccff; }

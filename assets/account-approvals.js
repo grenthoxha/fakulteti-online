@@ -108,6 +108,12 @@
   }
   const api = root.FakultetiApprovals = { SECTIONS, ADMIN_EMAIL, check, cached, can, canView, landing, isClassPresident, hasRoomsPrivilege, fallback: view => landing(view,false),
     get policy() { return currentPolicy; }, isAdmin: () => Boolean(currentPolicy?.isAdmin),
+    storyTitles: async signal => {
+      const response = await root.fetch(SERVICE + '/api/editorial/story-titles', { cache:'no-store', credentials:'omit', signal });
+      if (!response.ok) throw Error('SERVICE_UNAVAILABLE');
+      return (await response.json()).titles;
+    },
+    saveStoryTitle: (articleId, title) => call('/api/admin/editorial/story-title','POST',{articleId,title}),
     adminLink: () => call('/api/admin-link','POST',{}),
     audit: () => call('/api/admin/audit'),
     accessActivity: () => call('/api/admin/access'), accessSession:sessionId=>call('/api/access-session','POST',{sessionId}),

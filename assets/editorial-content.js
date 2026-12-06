@@ -12,6 +12,7 @@ window.FAKULTETI_EDITORIAL = {
   articles: [{
     id: 'shembull-kontrolli-i-punimit',
     title: 'Para se ta dorëzosh punimin: 5 kontrolle të fundit',
+    storyTitle: 'Para dorëzimit',
     summary: 'Struktura, burimet dhe qartësia: një kontroll i shkurtër para dorëzimit të punimit.',
     image: './assets/article-punimi-preview.svg',
     portraitImage: './assets/article-punimi-phone.svg?v=20261108-layout2',
@@ -44,11 +45,48 @@ window.getPublishedEditorialArticles = function (catalog) {
     const portraitImage = typeof item.portraitImage === 'string' && /^(https:\/\/|\.?\/?assets\/)/i.test(item.portraitImage.trim()) ? item.portraitImage.trim() : '';
     seen.add(item.id);
     return [{
-      id: item.id, title: item.title.trim(), summary: typeof item.summary === 'string' ? item.summary.trim() : '', body, image, portraitImage,
+      id: item.id, title: item.title.trim(), storyTitle: typeof item.storyTitle === 'string' ? item.storyTitle.trim() : '',
+      summary: typeof item.summary === 'string' ? item.summary.trim() : '', body, image, portraitImage,
       fullBleedPortrait: Boolean(portraitImage) && item.fullBleedPortrait === true,
       author: typeof item.author === 'string' ? item.author.trim() : '',
       date: /^\d{4}-\d{2}-\d{2}$/.test(item.date || '') && !Number.isNaN(Date.parse(item.date)) ? item.date : '',
       minutes: Number.isFinite(Number(item.minutes)) && Number(item.minutes) > 0 ? Math.ceil(Number(item.minutes)) : Math.max(1, Math.ceil(body.join(' ').split(/\s+/).length / 200))
     }];
   }).sort((a, b) => b.date.localeCompare(a.date));
+};
+
+window.FakultetiStoryTitleEditor = function ({ article, storyTitle, onSaved }) {
+  const { createElement: h, useState } = React;
+  const [draft, setDraft] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const save = async event => {
+    event.preventDefault();
+    const title = draft.trim().replace(/\s+/g, ' ');
+    if (busy || !title) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const saved = await window.FakultetiApprovals.saveStoryTitle(article.id, title);
+      onSaved(saved);
+      setDraft(null);
+      setNotice('Titulli i story-t u ruajt.');
+    } catch {
+      setNotice('Titulli nuk u ruajt. Provo përsëri.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return h('div', { className:'mt-4' },
+    draft === null
+      ? h('button', { type:'button', className:'approval-secondary max-w-fit', onClick:() => { setNotice(''); setDraft(storyTitle.slice(0,32)); } }, 'Ndrysho titullin e story-t')
+      : h('form', { className:'space-y-2', onSubmit:save },
+          h('label', { className:'block text-sm font-medium' }, 'Titulli i story-t',
+            h('input', { autoFocus:true, required:true, type:'text', maxLength:32, value:draft,
+              className:'mt-1 w-full rounded-xl border border-default card-surface px-3 py-2',
+              disabled:busy, onChange:event => setDraft(event.target.value) })),
+          h('div', { className:'grid grid-cols-2 gap-2' },
+            h('button', { type:'submit', className:'approval-primary', disabled:busy || !draft.trim() }, busy ? 'Duke ruajtur…' : 'Ruaj'),
+            h('button', { type:'button', className:'approval-secondary', disabled:busy, onClick:() => { setNotice(''); setDraft(null); } }, 'Anulo'))),
+    notice && h('p', { role:draft === null ? 'status' : 'alert', className:'mt-2 text-sm text-secondary' }, notice));
 };

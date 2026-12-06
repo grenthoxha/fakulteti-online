@@ -179,7 +179,7 @@ const previewEnd = source.indexOf('\n          })', previewStart);
 assert.ok(carousel >= 0 && previewEnd > previewStart);
 const clip = { id:'lecture', title:'Si krijohen kujtimet', courseTitle:'Psikologji e përgjithshme', topicTitle:'Zgjidhja e problemeve', url:'https://youtube.com/watch?v=test' };
 const curated = { ...clip, id:'curated', storySubject:'Psikologji Kognitive' };
-const editorial = { id:'editorial', kind:'article', title:'Para se ta dorëzosh punimin', thumbnail:'editorial.png' };
+const editorial = { id:'editorial', kind:'article', title:'Para se ta dorëzosh punimin', storyTitle:'Para dorëzimit', thumbnail:'editorial.png' };
 Object.assign(context, {
   React:{createElement:(type, props, ...children) => ({type, props, children})},
   courseVideoFeed:[master, clip, curated, editorial, job, kosovaJob], viewedStoryIds:[],
@@ -198,7 +198,8 @@ assert.equal(card.children[1].children[0], 'Bursa Master');
 assert.equal(card.children.length, 2);
 assert.equal(regular.children[1].children[0], 'Psikologji e përgjithshme');
 assert.equal(context.preview(curated).children[1].children[0], 'Psikologji Kognitive');
-assert.deepEqual(context.preview(editorial).children[1].children.map(label => label.children[0]), ['Fakulteti Online', editorial.title]);
+assert.deepEqual(context.preview(editorial).children[1].children.map(label => label.children[0]), ['Fakulteti Online', editorial.storyTitle]);
+assert.ok(context.preview(editorial).props.title.includes(editorial.title));
 assert.equal(thumbSource(context.preview(editorial)), editorial.thumbnail);
 for (const story of [master, job, kosovaJob]) {
   assert.equal(thumbSource(context.preview(story)), story.sourceLogo);
