@@ -10,6 +10,53 @@
     kosovajob:{ name:'KosovaJob', mark:'KJ', logo:'./assets/story-logo-kosovajob.svg' }
   };
   const jobFields = { computing:'Shkenca Kompjuterike', psychology:'Psikologji' };
+  const jobPhotos = {
+    superpuna:/^https:\/\/superpuna\.rks-gov\.net\/(?:storage|uploads)\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)$/i,
+    kosovajob:/^https:\/\/(?:cdn\.|www\.)?kosovajob\.com\/admin\/uploads\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)$/i
+  };
+  const artworkIcons = {
+    bursary:'M2 9l10-5 10 5-10 5-10-5zm4 2v5c3 3 9 3 12 0v-5m4-2v6',
+    exchange:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20Z',
+    community:'M3 20v-2a4 4 0 0 1 4-4h3a4 4 0 0 1 4 4v2m3-6a4 4 0 0 1 4 4v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm3-3a3.5 3.5 0 0 1 0 7',
+    computing:'M8 7l-5 5 5 5m8-10 5 5-5 5m-2-13-4 16',
+    security:'M12 3l8 3v5c0 4-3.2 7.5-8 10-4.8-2.5-8-6-8-10V6l8-3Zm-3 9 2 2 4-4',
+    support:'M4 14v-2a8 8 0 0 1 16 0v2m-16 0a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2Zm16 0a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2Zm-2 4c0 2-2 3-4 3h-2',
+    psychology:'M12 20 4 12a5 5 0 0 1 8-6 5 5 0 0 1 8 6l-8 8Z',
+    legal:'M12 3v17M8 20h8M4 7h16M4 7l-2 6a2 2 0 0 0 4 0L4 7Zm16 0-2 6a2 2 0 0 0 4 0l-2-6Z',
+    creative:'M4 7h16v13H4zM4 11h16M4 7l15-4 1 4M8 4l3 3m4-5 3 3m-8 8 5 3-5 2z',
+    office:'M3 7h18v13H3zM8 7V4h8v3M3 12h18m-11-1v3h4v-3'
+  };
+  const universityThemes = { Bursa:'bursary', Mundësi:'exchange', 'Mbrojtje publike':'bursary' };
+  const workThemes = { administration:'office', juridical:'legal', marketing:'creative', information_technology:'computing' };
+
+  function artworkTheme(story) {
+    if (!story.isJob) return universityThemes[story.category] || 'community';
+    const title = story.title;
+    if (story.field === 'psychology') return 'psychology';
+    if (/noter|juridik|legal/i.test(title)) return 'legal';
+    if (/content|marketing|dizajn|designer|video|grafik/i.test(title)) return 'creative';
+    if (/siguri|security|cyber/i.test(title)) return 'security';
+    if (/mbështet|mbeshtet|support|helpdesk/i.test(title)) return 'support';
+    if (story.field === 'computing' || /\bIT\b|informatik|softuer/i.test(title)) return 'computing';
+    return Object.hasOwn(workThemes, story.sector) ? workThemes[story.sector] : 'office';
+  }
+
+  function StoryArtwork({ story, circle = false, active = false }) {
+    const h = global.React.createElement;
+    const theme = artworkTheme(story);
+    return h(global.React.Fragment, null,
+      h('span', { className:'up-story-artwork', 'data-theme':theme, 'aria-hidden':true },
+        h('span', { className:'up-story-artwork-symbol' },
+          h('svg', { viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:1.65, strokeLinecap:'round', strokeLinejoin:'round' },
+            h('path', { d:artworkIcons[theme] })))),
+      story.thumbnail && h('img', {
+        key:story.thumbnail, className:'up-story-artwork-photo', src:story.thumbnail, alt:circle ? '' : story.photoAlt,
+        loading:active ? 'eager' : 'lazy', decoding:'async', draggable:false, referrerPolicy:'no-referrer',
+        style:{ objectPosition:circle ? story.focus || (story.isJob ? '50% 26%' : 'center') : story.photoFit === 'contain' ? 'center' : story.focus },
+        onLoad:event => { event.currentTarget.dataset.loaded = 'true'; },
+        onError:event => { delete event.currentTarget.dataset.loaded; }
+      }));
+  }
   const jobAlertKey = 'u_kosovajob_alerts_v1';
   const day = 86400000;
   const storageKey = 'u_up_story_opened_v1';
@@ -91,7 +138,7 @@
   ].map(item => ({
     ...item, id: `up_notice_${item.id}`, kind:'article', externalStory:true, source:'university', url:'',
     sourceLogo:universityLogo,
-    sourceUrl: item.sourceUrl || `${university}/lajme/${item.slug}`, thumbnail: item.thumbnail || `${photoRoot}${item.photo}`
+    sourceUrl: item.sourceUrl || `${university}/lajme/${item.slug}`, thumbnail: item.thumbnail || (item.photo ? `${photoRoot}${item.photo}` : '')
   }));
 
   function facultyNewsSources(facultyId) {
@@ -132,17 +179,17 @@
       const sourceUrl = isKosovaJob ? item.url : `${superpuna}/job-seeker/job-post/${item.slug}`;
       if (isKosovaJob && (!Object.hasOwn(jobFields, item.field) || !/^\d+$/.test(item.slug) || typeof sourceUrl !== 'string' ||
           (!/^https:\/\/(?:www\.)?kosovajob\.com\/(?:[a-z0-9-]+\/)?[a-z0-9-]+\/?$/.test(sourceUrl) && sourceUrl !== `https://kosovajob.com/jobs?id=${item.slug}`))) continue;
-      const logo = typeof item.thumbnail === 'string' && /^https:\/\/cdn\.kosovajob\.com\/admin\/companyLogos\/[\w.-]+\.(?:png|jpe?g|webp)$/.test(item.thumbnail) ? item.thumbnail : '';
+      const thumbnail = typeof item.image === 'string' && jobPhotos[source].test(item.image) ? item.image : '';
       seen.add(item.slug);
       jobs.push({ title:item.title, company:item.company, city:item.city, published, deadline:item.deadline,
         requirements:criteria(item.requirements, 4), qualifications:criteria(item.qualifications, 2),
         id:`${source}_${item.slug}`, kind:'article', externalStory:true, source, url:'', isJob:true,
         sourceName:jobSources[source].name, sourceMark:jobSources[source].mark, sourceLogo:jobSources[source].logo,
-        label:item.title, category:isKosovaJob ? jobFields[item.field] : 'Vend pune', startsAt:isKosovaJob ? checkedAt : undefined,
+        label:item.title, category:isKosovaJob ? jobFields[item.field] : 'Vend pune', field:item.field, sector:item.sector,
+        startsAt:isKosovaJob ? checkedAt : undefined,
         publishedAt:isKosovaJob ? Date.parse(item.publishedAt) : undefined, criteriaInAttachment:item.criteriaInAttachment === true,
         deadlineLabel:labelDate.format(deadline),
-        sourceUrl, thumbnail:isKosovaJob ? logo || 'https://kosovajob.com/images/Kosova-Job-Thumbnail.png' : `${superpuna}/images/superpuna.jpg`,
-        focus:'center', photoFit:'contain', photoAlt:isKosovaJob && logo ? item.company : jobSources[source].name });
+        sourceUrl, thumbnail, photoFit:'contain', photoAlt:thumbnail ? `Pamje nga shpallja e ${item.company}` : '' });
     }
     return { stories:jobs, expires:checkedAt + 2 * day };
   }
@@ -228,5 +275,5 @@
   function writeOpens(storage, records) {
     try { storage.setItem(storageKey, JSON.stringify(records)); } catch {}
   }
-  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts };
+  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, StoryArtwork };
 })(window);

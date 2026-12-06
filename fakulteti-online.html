@@ -1575,7 +1575,7 @@
   <link rel="stylesheet" href="./assets/focused-appearance.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/writing-materials.css?v=20261006-1">
   <link rel="stylesheet" href="./assets/requested-refinements.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-story-title">
+  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-story-art">
   <link rel="stylesheet" href="./assets/group-messages.css?v=2">
   <style id="header-quick-panels">
     /* Header quick panels share the app palette and leave the current page visible. */
@@ -1721,7 +1721,7 @@
   <script src="./assets/official-room-bookings.js?v=20261106-2"></script>
   <script src="./assets/master-curricula.js?v=20261127-1"></script>
   <script src="./assets/editorial-content.js?v=20261206-story-title"></script>
-  <script src="./assets/up-stories.js?v=20261206-story-labels"></script>
+  <script src="./assets/up-stories.js?v=20261206-story-art"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
@@ -30098,8 +30098,8 @@ Nënshkrimi: _____________________`;
             const isViewed = vid.externalStory ? upStoryStates.get(vid.id)?.seen : viewedStoryIds.includes(String(vid.id));
             const innerShade = vIdx % 3 === 2 ? 'bg-zinc-600' : vIdx % 2 === 1 ? 'bg-zinc-700' : 'bg-zinc-800';
             const vidSource = getTopicVideoSource(vid.url);
-            const circleThumb = vid.sourceLogo || (vid.externalStory ? vid.thumbnail : vidSource?.videoId
-              ? `https://i.ytimg.com/vi/${vidSource.videoId}/mqdefault.jpg` : vidSource?.thumbnail || vid.thumbnail || '');
+            const circleThumb = vidSource?.videoId
+              ? `https://i.ytimg.com/vi/${vidSource.videoId}/mqdefault.jpg` : vidSource?.thumbnail || vid.thumbnail || '';
 
             return /*#__PURE__*/React.createElement("button", {
               key: `story_${vid.id || vIdx}`,
@@ -30120,20 +30120,23 @@ Nënshkrimi: _____________________`;
             },
               /* Rrethi i jashtëm (unaza e hollë) */
               /*#__PURE__*/React.createElement("span", {
-                className: `flex rounded-full border-2 p-[3px] box-border transition-transform group-hover:scale-105 active:scale-95 ${isViewed ? 'border-slate-300 dark:border-slate-600' : 'border-brand-600 dark:border-brand-400'}`,
+                className: `relative flex rounded-full border-2 p-[3px] box-border transition-transform group-hover:scale-105 active:scale-95 ${isViewed ? 'border-slate-300 dark:border-slate-600' : 'border-brand-600 dark:border-brand-400'}`,
                 style: { width: '68px', height: '68px' }
               },
                 /* Rrethi i brendshëm me ikonën e luajtjes */
                 /*#__PURE__*/React.createElement("span", {
                   className: `relative flex-1 rounded-full overflow-hidden flex items-center justify-center ${innerShade}`
                 },
+                  vid.externalStory ? React.createElement(upStoryFeed.StoryArtwork, { story:vid, circle:true }) :
                   circleThumb && /*#__PURE__*/React.createElement("img", {
                     src: circleThumb, alt: "", loading: "lazy", decoding: "async", draggable: false,
                     onError: e => { e.currentTarget.style.display = 'none'; },
-                    'data-source': vid.sourceLogo ? vid.source : undefined,
-                    className: `absolute inset-0 w-full h-full ${vid.sourceLogo ? 'up-story-source-logo' : 'object-cover'}`
-                  }),
-                  vid.sourceLogo && React.createElement('span', { className:'up-story-thumb-fallback', 'aria-hidden':true }, vid.sourceMark || 'UP'))),
+                    className: 'absolute inset-0 w-full h-full object-cover'
+                  })),
+                vid.sourceLogo && React.createElement('img', {
+                  className:'up-story-source-badge', src:vid.sourceLogo, alt:'', loading:'lazy', decoding:'async', draggable:false,
+                  'data-source':vid.source, onError:event=>{ event.currentTarget.hidden = true; }
+                })),
               publisher ? React.createElement('span', { className:'up-story-thumb-caption' },
                 React.createElement('span', { className:'up-story-thumb-publisher' }, publisher),
                 React.createElement('span', { className:'up-story-thumb-label' }, label))
@@ -35273,11 +35276,8 @@ Nënshkrimi: _____________________`;
                 /* Only active media plays; the fit button can reveal the whole picture. */
                 video.kind === 'article' ? h('div', { className: 'course-video-player course-video-frame relative w-full bg-black overflow-hidden' },
                   video.externalStory ? h('div', { className:isJob ? 'up-story-layout superpuna-story-layout' : 'up-story-layout' },
-                    h('figure', { className:video.source === 'kosovajob' ? 'up-story-image up-story-image--job-logo' : 'up-story-image', 'data-fit':video.photoFit || 'cover' },
-                      h('span', { className:'up-story-thumb-fallback', 'aria-hidden':true }, video.sourceMark || 'UP'),
-                      h('img', { src:video.thumbnail, alt:video.photoAlt, loading:isActive ? 'eager' : 'lazy', decoding:'async', draggable:false,
-                        style:{ objectPosition:video.photoFit === 'contain' ? 'center' : video.focus },
-                        onError:event=>{event.currentTarget.hidden=true;} })),
+                    h('figure', { className:'up-story-image', 'data-fit':video.photoFit || 'cover' },
+                      h(upStoryFeed.StoryArtwork, { story:video, active:isActive })),
                     h('div', { className:isJob ? 'up-story-copy superpuna-story-copy' : 'up-story-copy',
                       'data-swipe-ignore':isJob ? 'true' : undefined, tabIndex:isJob && isActive ? 0 : undefined },
                       h('p', { className:'up-story-category' }, video.category),

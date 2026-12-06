@@ -16,6 +16,7 @@ shared = import_module('sync-superpuna')
 ORIGIN = 'https://kosovajob.com'
 DETAIL_URL = r'https://(?:www\.)?kosovajob\.com/(?:[a-z0-9-]+/)?[a-z0-9-]+/?'
 LOGO_URL = r'https://cdn\.kosovajob\.com/admin/companyLogos/[\w.-]+\.(?:png|jpe?g|webp)'
+STORY_IMAGE = re.compile(r'https://(?:cdn\.|www\.)?kosovajob\.com/admin/uploads/(?:[a-z0-9_-]+/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)', re.I)
 PSYCHOLOGY = re.compile(r'psikolog|psycholog|psikosocial|psychosocial|psikoterap|psychotherap|mental health|sh[ëe]ndet(?:i|it)? mendor', re.I)
 TECH = re.compile(r'\b(?:IT|TI|ICT|TIK)[-\s/]|informatik|shkenca kompjuterike|computer science|\bsoftware\b|\bdeveloper\b|devops|sysadmin|\bhelpdesk\b|siguris[ëe] s[ëe] informacionit|cybersecurity|\bdata (?:engineer|scientist|analyst)\b|\bAI engineer\b|machine learning|\bUX[/ ]|rrjete[t]? kab[ëe]?llore', re.I)
 NON_JOB = re.compile(r'prokurim|tender|request for (?:offer|quotation|proposal)|(?:ftes[ëe]|thirrje) p[ëe]r ofert|çmim ofert|trajnim [\d1]', re.I)
@@ -145,6 +146,7 @@ def detail(job, html, now):
         return None
     criteria_in_attachment = not any(groups.values()) and bool(re.search(r'<img\b|<a\b[^>]*\.pdf', body[1], re.I))
     return {**job, **groups, 'field':field, 'criteriaInAttachment':criteria_in_attachment,
+            'image':shared.story_image(body[1], ORIGIN, STORY_IMAGE, html),
             'company':plain(company[1]), 'deadline':deadline.isoformat()}
 
 

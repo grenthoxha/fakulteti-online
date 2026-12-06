@@ -300,10 +300,36 @@
 .tiktok-viewer[data-viewer-style="minimal"][data-photo-layout="status"] #course-video-scroll-feed .story-status-read .shorts-action-icon { background:transparent; }
 .tiktok-viewer[data-photo-layout="status"] #course-video-scroll-feed .course-video-caption { display:none; }
 
-.up-story-thumb-fallback {
-  position:absolute; inset:0; display:grid; place-items:center;
-  background:linear-gradient(135deg,#244f7c,#0b203a); color:#fff; font-size:14px; font-weight:750;
+.up-story-artwork {
+  --story-light:#527ca8; --story-dark:#142d52; --story-ink:#f2f8ff;
+  position:absolute; inset:0; display:grid; place-items:center; overflow:hidden;
+  background:radial-gradient(ellipse at 22% 10%,var(--story-light),var(--story-dark) 82%);
+  color:var(--story-ink);
 }
+.up-story-artwork::before {
+  content:""; position:absolute; width:78%; aspect-ratio:1; inset:auto -28% -46% auto;
+  border:1px solid #ffffff35; border-radius:50%;
+  box-shadow:0 0 0 8px #ffffff0c,0 0 0 16px #ffffff16,0 0 0 25px #ffffff08;
+}
+.up-story-artwork[data-theme="bursary"] { --story-light:#b27d38; --story-dark:#583318; --story-ink:#fff6df; }
+.up-story-artwork[data-theme="exchange"] { --story-light:#427ca7; --story-dark:#16376c; }
+.up-story-artwork[data-theme="community"] { --story-light:#677fa8; --story-dark:#35395f; }
+.up-story-artwork[data-theme="computing"] { --story-light:#269488; --story-dark:#124351; --story-ink:#e3fffa; }
+.up-story-artwork[data-theme="security"] { --story-light:#5b75c3; --story-dark:#243363; }
+.up-story-artwork[data-theme="support"] { --story-light:#3a8f9d; --story-dark:#174861; }
+.up-story-artwork[data-theme="psychology"] { --story-light:#b37696; --story-dark:#623451; --story-ink:#fff1f8; }
+.up-story-artwork[data-theme="legal"] { --story-light:#746ab0; --story-dark:#34325f; --story-ink:#f6efff; }
+.up-story-artwork[data-theme="creative"] { --story-light:#c06b55; --story-dark:#772e42; --story-ink:#fff0e8; }
+.up-story-artwork-symbol {
+  position:relative; display:grid; place-items:center; width:62%; max-width:108px; aspect-ratio:1;
+  background:#ffffff15; border:1px solid #ffffff38; border-radius:32%;
+  box-shadow:0 5px 12px #0d162744;
+}
+.up-story-artwork-symbol svg { width:62%; height:62%; }
+.up-story-artwork-photo {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0;
+}
+.up-story-artwork-photo[data-loaded="true"] { opacity:1; }
 .up-story-thumb-label {
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
   width:100%; text-align:center; overflow-wrap:anywhere; color:var(--ink); font-size:11px; line-height:14px; font-weight:650;
@@ -311,8 +337,14 @@
 .up-story-thumb-caption { display:grid; gap:2px; width:100%; text-align:center; }
 .up-story-thumb-caption .up-story-thumb-label { -webkit-line-clamp:1; }
 .up-story-thumb-publisher { color:var(--muted,var(--ink)); font-size:10px; line-height:12px; font-weight:650; white-space:nowrap; }
-.up-story-source-logo { z-index:1; padding:4px; background:#fff; object-fit:contain; }
-.up-story-source-logo[data-source="superpuna"] { padding:12px; background:#080808; }
+.up-story-source-badge {
+  position:absolute; z-index:1; right:-2px; bottom:-2px; width:19px; height:19px;
+  box-sizing:border-box; border:1px solid #fff; border-radius:6px; padding:1px;
+  background:#fff; object-fit:contain; box-shadow:0 1px 3px #12233b44;
+}
+.up-story-source-badge[data-source="kosovajob"] { width:25px; height:16px; }
+.up-story-source-badge[data-source="superpuna"] { background:#080808; }
+.up-story-source-badge[hidden] { display:none; }
 .course-video-stories .story-slide[data-up-story="true"]::after { display:none; }
 .course-video-stories .story-status-identity .story-up-source-mark {
   display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:50%;
@@ -328,12 +360,8 @@
   overflow:hidden; border-radius:18px; background:#0b1728;
 }
 .up-story-layout > * { width:min(100%,480px); align-self:center; }
-.up-story-image img { position:relative; display:block; width:100%; height:100%; object-fit:cover; }
 .up-story-image[data-fit="contain"] { flex-basis:auto; aspect-ratio:3/2; }
-.up-story-image[data-fit="contain"] img { object-fit:contain; }
-.up-story-image--job-logo img { background:#f4f7fb; padding:12px; }
-.up-story-image img[hidden] { display:none; }
-.up-story-image .up-story-thumb-fallback { font-size:clamp(25px,8vw,52px); }
+.up-story-image[data-fit="contain"] .up-story-artwork-photo { object-fit:contain; background:#0b1728; }
 .up-story-copy { color:#cbd9ea; font-size:clamp(13px,3.4vw,16px); line-height:1.42; }
 .up-story-copy > :is(p,h2) { margin:0; }
 .up-story-copy h2 { margin:5px 0 8px; font-size:clamp(22px,5.9vw,34px); line-height:1.08; letter-spacing:-.03em; color:#fff; font-weight:750; }

@@ -85,6 +85,9 @@ assert.equal(status(job, Date.parse(job.deadline)), null);
 assert.equal(parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], slug:'../../example.test' }] }, checkedAt).stories.length, 0);
 const unsafe = parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], deadlineSource:'javascript:alert(1)' }] }, checkedAt);
 assert.equal(unsafe.stories[0].deadlineSource, undefined);
+const superpunaPhoto = 'https://superpuna.rks-gov.net/storage/job-photos/shpallja.webp';
+const superpunaImageFeed = parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], image:superpunaPhoto }] }, checkedAt);
+assert.equal(superpunaImageFeed.stories[0].thumbnail, superpunaPhoto);
 
 const kosovaJobSnapshot = JSON.parse(fs.readFileSync(path.join(root, 'assets/kosovajob-feed.json'), 'utf8'));
 const kosovaJobCheckedAt = Date.parse(kosovaJobSnapshot.checkedAt);
@@ -100,6 +103,14 @@ assert.equal(parseJobFeed({ ...kosovaJobSnapshot, jobs:[{ ...kosovaJobSnapshot.j
 assert.ok(status(kosovaJob, kosovaJobCheckedAt));
 assert.equal(status(kosovaJob, Date.parse(kosovaJob.deadline)), null);
 assert.equal(parseJobFeed({ ...kosovaJobSnapshot, jobs:[{ ...kosovaJobSnapshot.jobs[0], url:'https://kosovajob.com.example.org/job' }] }, kosovaJobCheckedAt, 'kosovajob').stories.length, 0);
+const poster = 'https://kosovajob.com/admin/uploads/shpallja.png';
+function kosovaJobImage(image) {
+  return parseJobFeed({ ...kosovaJobSnapshot, jobs:[{ ...kosovaJobSnapshot.jobs[0], image }] }, kosovaJobCheckedAt, 'kosovajob').stories[0].thumbnail;
+}
+assert.equal(kosovaJobImage(poster), poster);
+assert.equal(kosovaJobImage('https://cdn.kosovajob.com/admin/companyLogos/platforma.png'), '');
+assert.equal(kosovaJobImage('https://kosovajob.com.example.org/admin/uploads/shpallja.png'), '');
+assert.equal(kosovaJobImage('https://kosovajob.com/admin/uploads/../new-ui/shpallja.png'), '');
 const adminEmail = 'grent@gmail.com';
 const adminPolicy = { email:adminEmail, status:'approved', offline:false };
 const approvedAdmin = { ADMIN_EMAIL:adminEmail, policy:adminPolicy, isAdmin:() => true, can:() => true };
@@ -184,15 +195,22 @@ Object.assign(context, {
   React:{createElement:(type, props, ...children) => ({type, props, children})},
   courseVideoFeed:[master, clip, curated, editorial, job, kosovaJob], viewedStoryIds:[],
   upStoryStates:new Map([[master.id, {seen:false}]]), getTopicVideoSource:url => url ? {videoId:'test'} : null,
-  appearanceText:sq => sq
+  appearanceText:sq => sq, upStoryFeed:context.window.FakultetiUPStories
 });
+context.window.React = context.React;
 vm.runInContext('this.preview=(' + source.slice(previewStart, previewEnd) + '\n});', context);
 const card = context.preview(master), regular = context.preview(clip);
 assert.equal(card.props.className, regular.props.className);
 assert.equal(card.children[0].props.className, regular.children[0].props.className);
 assert.equal(card.children[0].props.style.width, regular.children[0].props.style.width);
 const thumbSource = preview => preview.children[0].children[0].children[0].props.src;
-assert.equal(thumbSource(card), master.sourceLogo);
+const artwork = preview => {
+  const call = preview.children[0].children[0].children[0];
+  return call.type(call.props);
+};
+const sourceBadge = preview => preview.children[0].children[1].props.src;
+assert.equal(artwork(card).children[1].props.src, master.thumbnail);
+assert.equal(sourceBadge(card), master.sourceLogo);
 assert.notEqual(master.sourceLogo, master.thumbnail);
 assert.equal(card.children[1].children[0], 'Bursa Master');
 assert.equal(card.children.length, 2);
@@ -202,9 +220,18 @@ assert.deepEqual(context.preview(editorial).children[1].children.map(label => la
 assert.ok(context.preview(editorial).props.title.includes(editorial.title));
 assert.equal(thumbSource(context.preview(editorial)), editorial.thumbnail);
 for (const story of [master, job, kosovaJob]) {
-  assert.equal(thumbSource(context.preview(story)), story.sourceLogo);
+  assert.equal(sourceBadge(context.preview(story)), story.sourceLogo);
   assert.ok(fs.statSync(path.join(root, story.sourceLogo)).size > 0);
 }
+const artFallback = context.window.FakultetiUPStories.StoryArtwork({ story:{ ...job, title:'Content Creator', thumbnail:'' }, circle:true });
+assert.equal(artFallback.children[0].props['data-theme'], 'creative');
+assert.equal(artFallback.children[1], '');
+const photo = artwork(card).children[1];
+const image = { dataset:{} };
+photo.props.onLoad({ currentTarget:image });
+assert.equal(image.dataset.loaded, 'true');
+photo.props.onError({ currentTarget:image });
+assert.equal(image.dataset.loaded, undefined);
 assert.match(html, /href:video\.sourceUrl, target:'_blank', rel:'noopener noreferrer'/);
 assert.match(html, /const kosovaJobStories = canViewKosovaJobs &&/);
 let fetchCount = 0;

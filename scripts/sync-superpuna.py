@@ -5,13 +5,47 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+from urllib.error import URLError
 from urllib.request import Request, urlopen
+from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 
 LISTING = 'https://superpuna.rks-gov.net/job-seeker'
 KOSOVO = ZoneInfo('Europe/Belgrade')
 STUDENT_CATEGORIES = {'administration', 'education', 'finance', 'information_technology', 'juridical', 'management', 'marketing'}
+STORY_IMAGE = re.compile(r'https://superpuna\.rks-gov\.net/(?:storage|uploads)/(?:[a-z0-9_-]+/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)', re.I)
+
+
+class StoryImages(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.inline = []
+        self.metadata = []
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == 'img':
+            self.inline.extend((attributes.get('data-src'), attributes.get('src')))
+        elif tag == 'meta' and attributes.get('property') in ('og:image', 'og:image:secure_url'):
+            self.metadata.append(attributes.get('content'))
+
+
+def story_image(body, origin, allowed, page=''):
+    content = StoryImages()
+    content.feed(body)
+    metadata = StoryImages()
+    metadata.feed(page)
+    for value in content.inline + metadata.metadata:
+        try:
+            if not value:
+                continue
+            url = urljoin(origin + '/', value.strip())
+            if allowed.fullmatch(url):
+                return url
+        except ValueError:
+            continue
+    return ''
 
 
 class ListingPage(HTMLParser):
@@ -87,7 +121,9 @@ def choose_jobs(jobs, now):
                 continue
             score = (internship, published)
             item = {'slug':slug, 'title':title, 'company':company, 'city':city,
-                    'published':published.date().isoformat(), 'deadline':deadline.isoformat(),
+                    'published':published.date().isoformat(), 'deadline':deadline.isoformat(), 'sector':category,
+                    'image':story_image(' '.join(row.get(key) or '' for key in ('description', 'role_overview', 'responsibilities')),
+                                        'https://superpuna.rks-gov.net', STORY_IMAGE),
                     'requirements':criteria_preview(row.get('requirements'), 4, 16),
                     'qualifications':criteria_preview(row.get('preferred_qualifications'), 2, 8)}
             if category not in selected or score > selected[category][0]:
@@ -107,6 +143,21 @@ def fetch_jobs():
             yield from parse_jobs(response.read(2_000_000).decode('utf-8'))
 
 
+def fill_missing_images(jobs):
+    for job in jobs:
+        if job['image']:
+            continue
+        url = f"{LISTING}/job-post/{job['slug']}"
+        request = Request(url, headers={'User-Agent':'FakultetiOnline/1.0 (public job stories)'})
+        try:
+            with urlopen(request, timeout=6) as response:
+                if response.geturl() == url:
+                    page = response.read(2_000_000).decode('utf-8')
+                    job['image'] = story_image('', 'https://superpuna.rks-gov.net', STORY_IMAGE, page)
+        except (URLError, TimeoutError, UnicodeError):
+            continue
+
+
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument('output', type=Path)
@@ -114,7 +165,10 @@ def main():
     args = cli.parse_args()
     rows = parse_jobs(args.source.read_text(encoding='utf-8')) if args.source else fetch_jobs()
     now = datetime.now(timezone.utc)
-    result = {'checkedAt':now.replace(microsecond=0).isoformat(), 'jobs':choose_jobs(rows, now)}
+    jobs = choose_jobs(rows, now)
+    if not args.source:
+        fill_missing_images(jobs)
+    result = {'checkedAt':now.replace(microsecond=0).isoformat(), 'jobs':jobs}
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f"Verified {len(result['jobs'])} Superpuna listings")
 
