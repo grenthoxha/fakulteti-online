@@ -1,54 +1,57 @@
 {
-  "checkedAt": "2026-12-07T04:19:41+00:00",
+  "checkedAt": "2026-12-07T17:08:13+00:00",
   "jobs": [
     {
-      "slug": "junior-software-developer-37",
-      "title": "Junior Software Developer",
-      "company": "DyKrena L.L.C",
+      "slug": "praktikant-e-ne-ekipin-e-arkives-2",
+      "title": "Praktikant/e në ekipin e Arkivës",
+      "company": "IPKO Telecommunications LLC",
       "city": "Prishtinë",
-      "published": "2026-12-06",
-      "deadline": "2027-01-05T23:49:48+01:00",
+      "published": "2026-12-07",
+      "deadline": "2027-01-06T15:42:14+01:00",
       "sector": "information_technology",
       "image": "",
       "requirements": [
-        "Njohuri bazike në të paktën një gjuhë programuese",
-        "Njohuri të gjuhës angleze për leximin e dokumentacionit…"
+        "Dëshmi që jeni student/e ose keni diplomë universitare",
+        "Shkathtësi kompjuterike (Microsoft Office)",
+        "Aftësi për të punuar…"
       ],
       "qualifications": [
-        "Studime në Shkenca Kompjuterike, Inxhinieri Softuerike ose fusha…"
+        "Dëshmi që jeni student/e ose keni diplomë universitare"
       ]
     },
     {
-      "slug": "asistent-87",
-      "title": "Asistent",
-      "company": "Aj solutions shpk",
-      "city": "Gjilan",
-      "published": "2026-12-06",
-      "deadline": "2027-01-05T17:01:15+01:00",
-      "sector": "management",
+      "slug": "bashkepunetor-2",
+      "title": "Bashkepunetor",
+      "company": "NAIM RUDARI B.I.",
+      "city": "Prishtinë",
+      "published": "2026-12-07",
+      "deadline": "2027-01-06T16:28:10+01:00",
+      "sector": "juridical",
       "image": "",
       "requirements": [
-        "Njohuri shumë të mira të gjuhës angleze, në të folur…",
-        "* Përvoja paraprake në administratë, menaxhim…"
+        "Te kete njohuri te mira ne te shkruar",
+        "Te kete njohuri te mira ne komunikim",
+        "Te…"
       ],
-      "qualifications": []
+      "qualifications": [
+        "Fakulteti juridik",
+        "Njohja e gjuheve te huaja"
+      ]
     },
     {
-      "slug": "zyrtare-per-administrate-5",
-      "title": "Zyrtare per Administrate",
-      "company": "MldFashion SH.P.K.",
-      "city": "Prishtinë",
-      "published": "2026-12-06",
-      "deadline": "2027-01-05T13:58:00+01:00",
+      "slug": "shitese-2252",
+      "title": "Shitese",
+      "company": "Reshat Fetahu B.I.",
+      "city": "Ferizaj",
+      "published": "2026-12-07",
+      "deadline": "2027-01-06T15:57:08+01:00",
       "sector": "administration",
       "image": "",
       "requirements": [
-        "Aplikuesi/ja duhet…",
-        "Te kete te perfunduar studimet bachelor (e preferuar)",
-        "Te kete njohuri te gjuhes angleze"
+        "Te jete i pergjegjshem dhe te permbaj orarin e punes"
       ],
       "qualifications": [
-        "Te kete te perfunduar studimet bachelor (e preferuar)"
+        "Shkolla e mesme"
       ]
     }
   ]
