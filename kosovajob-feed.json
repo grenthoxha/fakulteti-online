@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-06T19:21:29+00:00",
+  "checkedAt": "2026-12-07T04:19:40+00:00",
   "scope": "computing-psychology",
   "jobs": [
     {
@@ -363,25 +363,6 @@
       "criteriaInAttachment": true,
       "image": "https://kosovajob.com/admin/uploads/1794316955-47078121a481.png",
       "company": "ICC Innovative Customer Care"
-    },
-    {
-      "slug": "72023",
-      "title": "Full-stack Developer / Software Engineer",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/limitless-outsourcing/full-stack-developer-software-engineer",
-      "deadline": "2026-12-06T23:55:00+01:00",
-      "publishedAt": "2026-11-26T14:00:03+00:00",
-      "field": "computing",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1750142294.png",
-      "requirements": [
-        "Mid to senior full-stack developer with strong TypeScript and React",
-        "A high level of craft on the frontend: you build…",
-        "Writes tests as part…"
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "company": "Limitless Outsourcing"
     }
   ]
 }
