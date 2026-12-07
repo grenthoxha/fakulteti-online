@@ -1,6 +1,23 @@
 {
-  "checkedAt": "2026-12-06T19:21:29+00:00",
+  "checkedAt": "2026-12-07T04:19:41+00:00",
   "jobs": [
+    {
+      "slug": "junior-software-developer-37",
+      "title": "Junior Software Developer",
+      "company": "DyKrena L.L.C",
+      "city": "Prishtinë",
+      "published": "2026-12-06",
+      "deadline": "2027-01-05T23:49:48+01:00",
+      "sector": "information_technology",
+      "image": "",
+      "requirements": [
+        "Njohuri bazike në të paktën një gjuhë programuese",
+        "Njohuri të gjuhës angleze për leximin e dokumentacionit…"
+      ],
+      "qualifications": [
+        "Studime në Shkenca Kompjuterike, Inxhinieri Softuerike ose fusha…"
+      ]
+    },
     {
       "slug": "asistent-87",
       "title": "Asistent",
@@ -32,23 +49,6 @@
       ],
       "qualifications": [
         "Te kete te perfunduar studimet bachelor (e preferuar)"
-      ]
-    },
-    {
-      "slug": "asistente-ne-zyre-noteriale-n",
-      "title": "Asistente ne Zyre Noteriale n",
-      "company": "NOTER VALDETE ADEMI",
-      "city": "Prishtinë",
-      "published": "2026-12-05",
-      "deadline": "2027-01-04T17:44:40+01:00",
-      "sector": "juridical",
-      "image": "",
-      "requirements": [
-        "Përdorimi i programeve kompjuterike për administrimin e dokumentacionit",
-        "Ruajtja e konfidencialitetit dhe saktësisë në përmbushjen e…"
-      ],
-      "qualifications": [
-        "Njohuri të mira në legjislacionin përkatës dhe proceset…"
       ]
     }
   ]
