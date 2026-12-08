@@ -1,5 +1,6 @@
 {
-  "checkedAt": "2026-12-07T17:08:13+00:00",
+  "version": 2,
+  "checkedAt": "2026-12-08T00:09:05+00:00",
   "scope": "computing-psychology",
   "jobs": [
     {
@@ -27,9 +28,8 @@
       "field": "computing",
       "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1680511519.png",
       "requirements": [
-        "Diplomuar në Teknologji Informative, Shkenca Kompjuterike, Siguri Kibernetike ose në…",
-        "Minimumi 5–7 vjet përvojë pune në Siguri të Informacionit, Teknologji…",
-        "Zotërim shumë i mirë…"
+        "Diplomuar në Teknologji Informative, Shkenca Kompjuterike, Siguri Kibernetike ose në fushë të ngjashme…",
+        "Minimumi 5–7 vjet përvojë pune në Siguri të Informacionit, Teknologji Informative, Menaxhim të Rrezikut të…"
       ],
       "qualifications": [],
       "criteriaInAttachment": false,
@@ -61,8 +61,8 @@
       "field": "computing",
       "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1578322032.png",
       "requirements": [
-        "Advanced English reading comprehension and writing skills",
-        "Academic writing skills are an advantage"
+        "A Content Writer for Information Security to develop…",
+        "Final-year students and recent graduates are welcome to apply"
       ],
       "qualifications": [],
       "criteriaInAttachment": false,
@@ -154,11 +154,14 @@
       "field": "computing",
       "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1716448053.png",
       "requirements": [
-        "Deutschkenntnisse auf mindestens Niveau C1 in Wort und Schrift, einschliesslich…",
-        "Fortgeschrittene Englischkenntnisse in Wort…"
+        "Deutschkenntnisse auf mindestens Niveau C1 in Wort und Schrift, einschliesslich formeller Geschäftskorrespondenz",
+        "Fortgeschrittene Englischkenntnisse in Wort und Schrift",
+        "du kommunizierst täglich mit internationalen und technischen Teams",
+        "Interesse an Internetprodukten, Telekommunikation und digitalen…"
       ],
       "qualifications": [
-        "Erfahrung im Kundenservice, technischen Support, Auftragsmanagement oder Incident Management von…"
+        "Erfahrung im Kundenservice, technischen Support, Auftragsmanagement oder Incident Management von Vorteil",
+        "Sicherer Umgang mit Computern und digitalen Anwendungen"
       ],
       "criteriaInAttachment": false,
       "image": "",
@@ -174,11 +177,12 @@
       "field": "computing",
       "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1739527654.jpg",
       "requirements": [
-        "Erfahrung im technischen Support, Helpdesk, Application Support oder in einer…",
-        "Strukturierte Vorgehensweise bei der…"
+        "Erfahrung im technischen Support, Helpdesk, Application Support oder in einer vergleichbaren technischen Position mit Kundenkontakt",
+        "Strukturierte Vorgehensweise bei der Fehleranalyse: Details erfassen, Umfang und Auswirkungen prüfen, Hinweise auswerten, wahrscheinliche Ursachen…"
       ],
       "qualifications": [
-        "Erfahrung im Support von Gastronomie-, Einzelhandels-, Kassensystem-…"
+        "Erfahrung im Support von Gastronomie-, Einzelhandels-, Kassensystem- (POS) oder anderen geschäftskritischen Anwendungen",
+        "Erfahrung mit Monitoring-, Ticketing-, Log-Such- oder Remote-Support-Tools"
       ],
       "criteriaInAttachment": false,
       "image": "",
@@ -224,11 +228,13 @@
       "field": "computing",
       "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1795208720-7ac47950766e.png",
       "requirements": [
-        "Minimum 2 vite përvojë profesionale në AI/ML Engineering ose Applied…",
-        "Përvojë praktike në zhvillimin…"
+        "Minimum 2 vite përvojë profesionale në AI/ML Engineering ose Applied AI Development",
+        "Përvojë praktike në zhvillimin e aplikacioneve LLM dhe RAG , përtej projekteve demonstrative apo tutorialeve",
+        "Përvojë me framework-e dhe biblioteka…"
       ],
       "qualifications": [
-        "Përvojë në vendosjen, mirëmbajtjen dhe mbështetjen e aplikacioneve AI në…"
+        "Përvojë në vendosjen, mirëmbajtjen dhe mbështetjen e aplikacioneve AI në mjedise production",
+        "Njohuri dhe përvojë me AI Agent Workflows, Tool…"
       ],
       "criteriaInAttachment": false,
       "image": "",
@@ -259,9 +265,10 @@
       "field": "computing",
       "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1669637204.png",
       "requirements": [
-        "eine abgeschlossene Ausbildung im IT-Sektor, eine vergleichbare Qualifikation oder relevante…",
+        "eine abgeschlossene Ausbildung im IT-Sektor, eine vergleichbare Qualifikation oder relevante Berufserfahrung im IT-Support oder in…",
         "ausgeprägte Kundenorientierung und Kommunikationsfähigkeit mit sehr guten Deutschkenntnissen",
-        "Leistungsbereitschaft, ganzheitliches Denken und Teamfähigkeit"
+        "Leistungsbereitschaft, ganzheitliches Denken und Teamfähigkeit",
+        "Analyse- sowie Problemlösefähigkeit und…"
       ],
       "qualifications": [],
       "criteriaInAttachment": false,
@@ -278,11 +285,13 @@
       "field": "computing",
       "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1691574902.png",
       "requirements": [
-        "Experience in manual testing: Proven professional experience in manual quality…",
-        "Proficiency with QA software:…"
+        "Experience in manual testing: Proven professional experience in manual quality assurance…",
+        "Proficiency with QA software: Hands-on experience using professional test management software (ideally Testrail)",
+        "Software skills: Practical experience…"
       ],
       "qualifications": [
-        "First leadership experience: Experience in coordinating other QA colleagues and…"
+        "First leadership experience: Experience in coordinating other QA colleagues and a readiness to take on…",
+        "Language skills: Good command of…"
       ],
       "criteriaInAttachment": false,
       "image": "",
@@ -322,7 +331,8 @@
       "requirements": [
         "Minimum 1 vit përvojë në montim ose servis kompjuterësh",
         "Përvojë me instalimin e Windows-it dhe diagnostikimin e problemeve",
-        "Njohje e mirë e komponentëve dhe…"
+        "Njohje e mirë e komponentëve dhe e përputhshmërisë së tyre",
+        "Saktësi, rregull dhe përgjegjësi…"
       ],
       "qualifications": [],
       "criteriaInAttachment": false,
@@ -341,7 +351,7 @@
       "requirements": [
         "Përvojë praktike në instalime ose mbështetje teknike",
         "Patentë shoferi, kategoria B",
-        "Së paku shkollë e mesme teknike…",
+        "Së paku shkollë e mesme teknike (Fakulteti në fushë relevante është përparësi)",
         "Njohuri bazike të anglishtes"
       ],
       "qualifications": [],
