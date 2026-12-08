@@ -1,12 +1,12 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, time, timezone
+from datetime import datetime, time, timedelta, timezone
 from html import unescape
 import json
 from pathlib import Path
 import re
 from unicodedata import normalize
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from importlib import import_module
@@ -95,10 +95,8 @@ def criteria(body):
         section = body[match.end():end]
         for li, paragraph in re.findall(r'<li\b[^>]*>(.*?)</li>|<p\b[^>]*>(.*?)</p>', section, flags=re.I | re.S):
             value = plain(li or paragraph).strip('\u2060')
-            if not li and not value.startswith(('•', '–', '-')):
-                continue
             value = value.lstrip('•–- ')
-            if not value:
+            if not value or re.match(r'(?:për të aplikuar|apliko|to apply|apply now|send your|afati i fundit)\b', value, re.I):
                 continue
             optional = re.match(r'^preferohet(?:\s+(?:të\s+)?ketë)?\s+|^preferably\s+', value, flags=re.I)
             aside = re.search(r'\(([^()]+?)\s+(?:preferred|preferohet)\)', value, flags=re.I)
@@ -113,8 +111,7 @@ def criteria(body):
                 groups[group].append(value)
         if group == 'requirements' and re.search(r'previous experience is not required|p[eë]rvoj[aë].{0,18}nuk (?:[eë]sht[eë]|k[eë]rkohet)', plain(section), re.I):
             groups[group].insert(0, 'Përvoja e mëparshme nuk kërkohet')
-    required_budget = 14 if groups['qualifications'] else 24
-    for key, limit, budget in (('requirements', 4, required_budget), ('qualifications', 2, 10)):
+    for key, limit, budget in (('requirements', 4, 32), ('qualifications', 2, 20)):
         ranked = sorted(groups[key], key=lambda item: not ELIGIBILITY.search(item))
         previews = shared.criteria_preview('\n'.join(ranked), limit, budget)
         groups[key] = [item for item in previews if not item.endswith('…') or len(item.split()) >= 3]
@@ -124,14 +121,16 @@ def criteria(body):
 def detail(job, html, now):
     company = re.search(r'<div class="listingArea listingAreaTop listingAreaTopComp"[^>]*>\s*Kompania\s*<b[^>]*>(.*?)</b>', html, flags=re.S)
     body = re.search(r'<pre\b[^>]*id="defaultSettingsID"[^>]*>(.*?)</pre>', html, flags=re.I | re.S)
-    if not company or not body or re.search(r'>\s*Kjo shpallje ka skaduar', html, flags=re.I):
+    if re.search(r'>\s*Kjo shpallje ka skaduar', html, flags=re.I):
         return None
+    if not company or not body:
+        raise ValueError('KosovaJob detail format changed')
     deadline = job['deadline']
     # Some renewals keep an earlier application deadline in the employer's text.
     for value in re.findall(r'(?:afati(?:\s+i\s+fundit)?[^\d]{0,55}|application deadline[^\d]{0,25})(\d{1,2}[./]\d{1,2}[./]\d{4})', plain(body[1]), flags=re.I):
         try:
             date = datetime.strptime(value.replace('/', '.'), '%d.%m.%Y').date()
-            deadline = min(deadline, datetime.combine(date, time(23, 59), shared.KOSOVO))
+            deadline = min(deadline, datetime.combine(date + timedelta(days=1), time(), shared.KOSOVO))
         except ValueError:
             continue
     if deadline <= now:
@@ -153,6 +152,7 @@ def detail(job, html, now):
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument('output', type=Path)
+    cli.add_argument('--previous', type=Path)
     args = cli.parse_args()
     now = datetime.now(timezone.utc).replace(microsecond=0)
     listings = candidates(public_page(ORIGIN + '/'), now)
@@ -160,12 +160,22 @@ def main():
         for key, job in candidates(public_page(f'{ORIGIN}/?jobIndustry={industry}'), now, industry).items():
             if job['field'] or key not in listings:
                 listings[key] = job
+    previous = {slug:job for slug, job in shared.active_previous(args.previous, now).items()
+                if slug.isdecimal() and isinstance(job.get('url'), str) and
+                (re.fullmatch(DETAIL_URL, job['url']) or job['url'] == f'{ORIGIN}/jobs?id={slug}')}
+    for slug, job in previous.items():
+        if slug not in listings:
+            listings[slug] = {**job, 'deadline':datetime.fromisoformat(job['deadline'])}
 
     def verify(candidate):
         try:
             return True, detail(candidate, public_page(candidate['url'], candidate['slug']), now)
+        except HTTPError as error:
+            if error.code in (404, 410):
+                return True, None
+            return False, previous.get(candidate['slug'])
         except (URLError, TimeoutError, ValueError):
-            return False, None
+            return False, previous.get(candidate['slug'])
 
     with ThreadPoolExecutor(max_workers=4) as workers:
         results = list(workers.map(verify, listings.values()))
@@ -173,7 +183,7 @@ def main():
         raise ValueError('Could not verify the KosovaJob detail pages')
     jobs = [job for _, job in results if job]
     jobs.sort(key=lambda job: (job['field'] == 'psychology', int(job['slug'])), reverse=True)
-    args.output.write_text(json.dumps({'checkedAt':now.isoformat(), 'scope':'computing-psychology', 'jobs':jobs}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    args.output.write_text(json.dumps({'version':2, 'checkedAt':now.isoformat(), 'scope':'computing-psychology', 'jobs':jobs}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'Verified {len(jobs)} matching KosovaJob listings')
 
 

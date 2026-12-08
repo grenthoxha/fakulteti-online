@@ -78,6 +78,22 @@
   };
   const stories = [
     {
+      id:'bursa-master-plotesim-2026', label:'Bursa Master', category:'Bursa', published:'2026-12-07',
+      title:'Afati shtesë për bursat Master',
+      summary:'Të diplomuarit që i plotësojnë kriteret dhe s’kanë qasje në SEMS mund t’i dorëzojnë dokumentet në Rektorat. Për kategorinë shtesë të studentëve, aplikimi bëhet në SEMS.',
+      deadline:'2026-12-08T16:00:00+01:00', deadlineLabel:'8 dhjetor 2026, ora 16:00',
+      slug:'njoftim-per-studentet-e-nivelit-master-qe-aplikojne-per-bursat-e-vitit-akademik-2025-26',
+      photo:'1fbe0786-560a-420f-8a10-58d96752da77.jpg', photoAlt:'Pamje nga njoftimi i UP-së'
+    },
+    {
+      id:'erasmus-anhalt-2026', facultyIds:['arkitekture','fiek'], label:'Erasmus+ Anhalt', category:'Mundësi', published:'2026-12-07',
+      title:'Bursa Erasmus+ në Hochschule Anhalt',
+      summary:'Mobilitet për Master në Arkitekturë dhe inxhinieri. Kërkohet të paktën një semestër i kryer dhe dëshmi e gjuhës në nivelin B2. Shiko kushtet sipas programit dhe dokumentet në thirrjen zyrtare.',
+      deadline:'2026-12-21T00:00:00+01:00', deadlineLabel:'20 dhjetor 2026',
+      slug:'hapet-thirrja-per-aplikim-per-bursa-erasmus-ne-hochschule-anhalt-university-of-applied-sciences-gjermani',
+      photo:'23d687f0-0d03-4a68-8ede-795e57374396.jpg', photoAlt:'Pamje nga thirrja për bursat Erasmus+'
+    },
+    {
       id: 'master-2025-26', label: 'Bursa Master', category: 'Bursa', published: '2026-12-03',
       title: 'Bursa të UP-së për studimet Master',
       summary: 'Bursa vjetore është 750 €. Aplikimi bëhet në SEMS. Mesatarja minimale është 9,0. Kushtet e plota i gjen te konkursi.',
@@ -127,7 +143,8 @@
       label:'Mbrojtje Master', category:'Mbrojtje publike', published:'2026-12-03',
       title:'Mbrojtje publike e punimit Master në FIEK',
       summary:'Mbrojtja mbahet në sallën 440. Tema trajton zbulimin e rrjedhjeve të të dhënave sensitive në log-et e gjeneruara me LLM.',
-      deadline:'2026-12-18T13:30:00+01:00', deadlineLabel:'18 dhjetor 2026, ora 13:30', deadlineCaption:'Fillon',
+      deadline:'2026-12-18T13:30:00+01:00', endsAt:'2026-12-19T00:00:00+01:00',
+      deadlineLabel:'18 dhjetor 2026, ora 13:30', deadlineCaption:'Fillon',
       sourceUrl:'https://fiek.uni-pr.edu/page.aspx?id=1,37,1395',
       thumbnail:'https://fiek.uni-pr.edu/desk/inc/media/474B6760-90D4-4214-BE11-29674C83C245.jpg', photoFit:'contain', photoAlt:''
     },
@@ -153,7 +170,7 @@
 
   function storiesForFaculty(facultyId) {
     if (!Object.hasOwn(facultySources, facultyId)) return [];
-    return stories.filter(story => !story.facultyId || story.facultyId === facultyId);
+    return stories.filter(story => story.facultyIds ? story.facultyIds.includes(facultyId) : !story.facultyId || story.facultyId === facultyId);
   }
 
   function canViewKosovaJobs() {
@@ -166,7 +183,7 @@
 
   function parseJobFeed(data, now, source = 'superpuna') {
     const checkedAt = Date.parse(data?.checkedAt);
-    if (!Object.hasOwn(jobSources, source) || !Number.isFinite(checkedAt) || checkedAt > now + 300000 || now >= checkedAt + 2 * day || !Array.isArray(data.jobs)) return null;
+    if (!Object.hasOwn(jobSources, source) || !Number.isFinite(checkedAt) || checkedAt > now + 300000 || !Array.isArray(data.jobs)) return null;
     const isKosovaJob = source === 'kosovajob';
     if (isKosovaJob && data.scope !== 'computing-psychology') return null;
     if (data.jobs.some(item => !Array.isArray(item?.requirements) || !Array.isArray(item?.qualifications))) return null;
@@ -175,7 +192,7 @@
     const criteria = (items, limit) => [...new Set(items.filter(value => typeof value === 'string' && value.trim() && value.length <= 180).map(value => value.trim()))].slice(0, limit);
     const jobs = [];
     const seen = new Set();
-    for (const item of isKosovaJob ? data.jobs : data.jobs.slice(0, 3)) {
+    for (const item of data.jobs) {
       const deadline = Date.parse(item?.deadline);
       const published = isKosovaJob ? listingDate.format(checkedAt) : item.published;
       if (!Number.isFinite(deadline) || typeof item.slug !== 'string' || !/^[a-z0-9-]{1,100}$/.test(item.slug) || seen.has(item.slug) ||
@@ -198,14 +215,14 @@
         deadlineLabel:labelDate.format(deadline),
         sourceUrl, thumbnail, companyLogo, photoFit:'contain', photoAlt:thumbnail ? `Pamje nga shpallja e ${item.company}` : '' });
     }
-    return { stories:jobs, expires:checkedAt + 2 * day };
+    return { stories:jobs, checkedAt };
   }
 
   async function loadJobs(source = 'superpuna') {
     if (source !== 'superpuna' && (source !== 'kosovajob' || !canViewKosovaJobs())) return null;
     const feedFile = `${source}-feed.json`;
     const remoteFeed = `https://raw.githubusercontent.com/grenthoxha/fakulteti-online/refs/heads/${source}-feed/${feedFile}`;
-    let legacyFeed = null;
+    let fallback = null;
     for (const url of [remoteFeed, `./assets/${feedFile}`]) {
       const request = new AbortController();
       const timeout = setTimeout(() => request.abort(), 5500);
@@ -215,11 +232,12 @@
         const data = await response.json();
         const result = parseJobFeed(data, Date.now(), source);
         if (!result) continue;
-        if (data.jobs.every(job => typeof job.image === 'string')) return result;
-        if (!legacyFeed || legacyFeed.expires < result.expires) legacyFeed = result;
+        const includesImages = data.jobs.every(job => typeof job.image === 'string');
+        if (!fallback || fallback.checkedAt < result.checkedAt || fallback.checkedAt === result.checkedAt && includesImages) fallback = result;
+        if (data.version === 2 && includesImages && Date.now() < result.checkedAt + 2 * day) return fallback;
       } catch {} finally { clearTimeout(timeout); }
     }
-    return legacyFeed;
+    return fallback;
   }
 
   function readJobAlerts(storage) {
@@ -253,20 +271,20 @@
     const starts = story.startsAt ?? Date.parse(`${story.published}T00:00:00+01:00`);
     const deadline = Date.parse(story.deadline);
     const opened = Number.isFinite(record.first) ? record.first : null;
-    const ends = Number.isFinite(deadline) ? deadline : opened === null ? starts + 21 * day : opened + day;
+    const endTime = Date.parse(story.endsAt);
+    const ends = Number.isFinite(endTime) ? endTime : Number.isFinite(deadline) ? deadline : Infinity;
     return { starts, ends, opened, reminder: Number.isFinite(deadline) ? deadline - day : Infinity };
   }
   function status(story, now, record = {}) {
     const { starts, ends, opened, reminder } = windowFor(story, record);
     if (now < starts || now >= ends) return null;
     if (now >= reminder) return { phase:'reminder', seen:Number.isFinite(record.final), until:ends };
-    const until = Math.min(ends, reminder, opened === null ? Infinity : opened + day);
-    return now < until ? { phase:'initial', seen:opened !== null, until } : null;
+    return { phase:'initial', seen:opened !== null, until:Math.min(ends, reminder) };
   }
-  function nextChange(story, now, record) {
-    const { starts, ends, opened, reminder } = windowFor(story, record);
+  function nextChange(story, now) {
+    const { starts, ends, reminder } = windowFor(story);
     if (now >= ends) return Infinity;
-    return Math.min(...[starts, ends, reminder, opened === null ? Infinity : opened + day].filter(time => time > now));
+    return Math.min(...[starts, ends, reminder].filter(time => time > now));
   }
   function rememberOpen(story, now, records) {
     const record = records[story.id] || {};

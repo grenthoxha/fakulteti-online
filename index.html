@@ -1574,7 +1574,7 @@
   <link rel="stylesheet" href="./assets/focused-appearance.css?v=20261104-logo">
   <link rel="stylesheet" href="./assets/writing-materials.css?v=20261006-1">
   <link rel="stylesheet" href="./assets/requested-refinements.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261206-story-dismiss">
+  <link rel="stylesheet" href="./assets/video-viewer.css?v=20261208-story-criteria">
   <link rel="stylesheet" href="./assets/group-messages.css?v=2">
   <style id="header-quick-panels">
     /* Header quick panels share the app palette and leave the current page visible. */
@@ -1594,9 +1594,9 @@
     .notification-screen .notification-heading-row { gap: 10px; }
     .notification-screen .notification-heading-copy h1 { font-size: 20px; font-weight: 720; letter-spacing: -.025em; }
     .notification-screen .notification-control { width: 38px; height: 38px; border: 0; background: rgba(var(--brand-rgb),.07); }
-    .notification-screen .notification-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px; margin-top: 8px; gap: 4px; border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--brand-rgb),.035); }
-    .notification-screen .notification-tabs button { flex: 1 0 auto; min-height: 36px; padding: 6px 9px; font-size: 12px; border-radius: 10px; }
-    .notification-screen .notification-tabs button.is-active { color: var(--notification-accent); background: var(--surface); box-shadow: 0 2px 6px rgba(8,15,30,.07); }
+    .notification-screen .notification-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0; margin-top: 8px; gap: 6px; border: 0; border-radius: 0; background: transparent; }
+    .notification-screen .notification-tabs button { flex: 1 0 auto; min-height: 36px; padding: 6px 9px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; border-radius: 18px; }
+    .notification-screen .notification-tabs button.is-active { color: var(--notification-accent); border-color: rgba(var(--brand-rgb),.23); background: rgba(var(--brand-rgb),.085); box-shadow: none; }
     .notification-screen .notification-tab-count { background: rgba(var(--brand-rgb),.065); }
     .notification-screen .notification-content { padding: 10px 16px 20px; }
     .notification-screen .notification-section { width: 100%; max-width: 720px; margin-inline: auto; }
@@ -1719,7 +1719,7 @@
   <script src="./assets/official-room-bookings.js?v=20261106-2"></script>
   <script src="./assets/master-curricula.js?v=20261127-1"></script>
   <script src="./assets/editorial-content.js?v=20261206-story-title"></script>
-  <script src="./assets/up-stories.js?v=20261206-company-logo"></script>
+  <script src="./assets/up-stories.js?v=20261208-story-deadlines"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
@@ -16570,15 +16570,15 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const canViewKosovaJobs = canViewExternalStories && upStoryFeed?.canViewKosovaJobs?.();
   const universityStories = upStoryFeed?.storiesForFaculty?.(facultyContext.faculty?.id) || [];
   const facultyNewsSources = canViewExternalStories ? upStoryFeed?.facultyNewsSources?.(facultyContext.faculty?.id) || [] : [];
-  const superpunaStories = upStoryNow < (superpunaFeed?.expires || 0) ? superpunaFeed.stories : [];
-  const kosovaJobStories = canViewKosovaJobs && upStoryNow < (kosovaJobFeed?.expires || 0) ? kosovaJobFeed.stories : [];
+  const superpunaStories = superpunaFeed?.stories || [];
+  const kosovaJobStories = canViewKosovaJobs && kosovaJobFeed ? kosovaJobFeed.stories : [];
   const availableExternalStories = canViewExternalStories ? [...universityStories.slice(0, 1), ...superpunaStories, ...universityStories.slice(1), ...kosovaJobStories] : [];
   const upStoryStates = new Map(availableExternalStories.map(item => [item.id, upStoryFeed.status(item, upStoryNow, upStoryOpened[item.id])]));
   const currentExternalStories = availableExternalStories.filter(item => upStoryStates.get(item.id));
   const kosovaJobArrivals = canViewKosovaJobs && kosovaJobAlerts ? currentExternalStories.filter(story =>
     story.source === 'kosovajob' && Number.isFinite(kosovaJobAlerts.arrivals[story.id])) : [];
   useEffect(() => {
-    if (!canViewKosovaJobs || !kosovaJobAlerts || !kosovaJobFeed || Date.now() >= kosovaJobFeed.expires) return;
+    if (!canViewKosovaJobs || !kosovaJobAlerts || !kosovaJobFeed) return;
     const next = upStoryFeed.observeJobAlerts(kosovaJobAlerts, kosovaJobFeed.stories, Date.now());
     if (next !== kosovaJobAlerts) {
       upStoryFeed.writeJobAlerts(unitStorage, next);
@@ -16594,9 +16594,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       window.Notification.requestPermission().catch(() => {});
     }
   };
-  const nextUPStoryChange = Math.min(superpunaStories.length ? superpunaFeed.expires : Infinity,
-    kosovaJobStories.length ? kosovaJobFeed.expires : Infinity,
-    ...availableExternalStories.map(item => upStoryFeed.nextChange(item, upStoryNow, upStoryOpened[item.id])));
+  const nextUPStoryChange = Math.min(...availableExternalStories.map(item => upStoryFeed.nextChange(item, upStoryNow)));
   useEffect(() => {
     if (!canViewExternalStories || !upStoryFeed) return;
     let nextCheck = 0, active = true;
@@ -16604,10 +16602,10 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       if (document.hidden || Date.now() < nextCheck) return;
       nextCheck = Date.now() + 30 * 60000;
       upStoryFeed.loadJobs().then(feed => {
-        if (active && feed) setSuperpunaFeed(previous => previous?.expires > feed.expires ? previous : feed);
+        if (active && feed) setSuperpunaFeed(previous => previous?.checkedAt > feed.checkedAt ? previous : feed);
       });
       if (canViewKosovaJobs) upStoryFeed.loadJobs('kosovajob').then(feed => {
-        if (active && feed) setKosovaJobFeed(previous => previous?.expires > feed.expires ? previous : feed);
+        if (active && feed) setKosovaJobFeed(previous => previous?.checkedAt > feed.checkedAt ? previous : feed);
       });
     };
     refresh();
@@ -20583,8 +20581,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const openExternalStory = story => {
     if (window.FakultetiApprovals && !window.FakultetiApprovals.can('articles')) return;
     if (story.source === 'university' && !universityStories.some(item => item.id === story.id)) return;
-    if (story.source === 'superpuna' && Date.now() >= (superpunaFeed?.expires || 0)) return;
-    if (story.source === 'kosovajob' && (!upStoryFeed.canViewKosovaJobs?.() || Date.now() >= (kosovaJobFeed?.expires || 0))) return;
+    if (story.source === 'superpuna' && !superpunaFeed?.stories.some(item => item.id === story.id)) return;
+    if (story.source === 'kosovajob' && (!upStoryFeed.canViewKosovaJobs?.() || !kosovaJobFeed?.stories.some(item => item.id === story.id))) return;
     if (!upStoryFeed.status(story, Date.now(), upStoryOpened[story.id])) return;
     if (view !== 'home' && view !== 'videos') setView('home');
     setCourseVideoMode('scroll');
@@ -33252,11 +33250,11 @@ Nënshkrimi: _____________________`;
     }));
     const kindIcon = { schedule: UNIT_UI_ICONS.calendar, self: UNIT_UI_ICONS.chapter, goals: UNIT_UI_ICONS.target, deadlines: UNIT_UI_ICONS.clock, routines: UNIT_UI_ICONS.check };
     const items = appNotifications.map(n => ({ id: n.id, group: 'today', icon: kindIcon[String(n.id).split('_')[0]] || UNIT_UI_ICONS.clock, title: n.title, sub: n.detail, time: 'Sot', action: n.action }));
-    const universityNotices = currentExternalStories.filter(story => story.source === 'university' && (story.deadline || story.facultyId)).map(story => {
+    const universityNotices = currentExternalStories.filter(story => story.source === 'university' && (story.deadline || story.facultyId || story.facultyIds)).map(story => {
       const state = upStoryStates.get(story.id);
       const reminder = state.phase === 'reminder';
       return {
-        id: reminder ? `${story.id}_last24h` : story.id, group:story.facultyId ? 'faculty' : 'university', icon:UNIT_UI_ICONS.calendar, sourceLogo:story.sourceLogo,
+        id: reminder ? `${story.id}_last24h` : story.id, group:story.facultyId || story.facultyIds ? 'faculty' : 'university', icon:UNIT_UI_ICONS.calendar, sourceLogo:story.sourceLogo,
         title: story.title, sub: story.deadlineLabel ? `${reminder ? '24 orët e fundit' : story.deadlineCaption || 'Afati'} · ${story.deadlineLabel}` : story.summary,
         upStorySeen: state.seen || (!reminder && viewedStoryIds.includes(story.id)),
         action: () => { setNotificationCenterOpen(false); setNotificationPreviewOpen(false); openExternalStory(story); }
@@ -33410,7 +33408,7 @@ Nënshkrimi: _____________________`;
     };
     const empty = unreadOnly => ce('div', { className: 'notification-empty' },
       ce('span', { className: 'notification-icon' }, unitUiIcon(UNIT_UI_ICONS.check, 'w-6 h-6')),
-      ce('h2', null, unreadOnly ? 'Nuk ke njoftime të palexuara' : 'Nuk ka njoftime për momentin'),
+      ce('h2', null, unreadOnly ? 'Nuk ke njoftime të palexuara' : 'Nuk ke njoftime të lexuara'),
       ce('p', null, 'Të rejat për lëndët, orarin dhe afatet do të shfaqen këtu.'));
     const preferences = ce('section', { className: 'notification-preferences', 'aria-label': 'Cilësimet e njoftimeve' },
           ce(window.FakultetiNotifications.Settings),
@@ -33421,8 +33419,13 @@ Nënshkrimi: _____________________`;
             androidNativeReady && ce('div', { className: 'notification-demo-actions' },
               ce('button', { type: 'button', onClick: () => window.fakultetiAndroid?.send('demo-notification') }, 'Dërgo njoftim provë'),
               window.fakultetiAndroid?.demoRepeatSupported && ce('button', { type: 'button', onClick: () => window.fakultetiAndroid?.send('demo-repeat-toggle') }, androidDemoRepeating ? 'Ndale provën' : 'Provo çdo 5 min')));
-    const shown = notificationFeed.filter(item => notificationTab === 'all' || item.unread);
-    const groups = [{ id:'faculty', label:facultyContext.faculty?.label || 'Nga fakulteti' }, { id: 'university', label: 'Nga Universiteti i Prishtinës' }, { id:'jobs', label:'KosovaJob' }, { id: 'today', label: 'Sot' }, { id: 'week', label: 'Këtë javë' }].map(group => ({ ...group, items: shown.filter(item => item.group === group.id) })).filter(group => group.items.length);
+    const shown = notificationFeed.filter(item => item.unread === (notificationTab === 'unread'));
+    const groups = [
+      { id:'faculty', label:facultyContext.faculty?.label || 'Nga fakulteti', items:shown.filter(item => item.group === 'faculty') },
+      { id:'university', label:'Nga Universiteti i Prishtinës', items:shown.filter(item => item.group === 'university') },
+      { id:'jobs', label:'KosovaJob', items:shown.filter(item => item.group === 'jobs') },
+      { id:'app', items:shown.filter(item => item.group === 'today').concat(shown.filter(item => item.group === 'week')) }
+    ].filter(group => group.items.length);
     return ce('div', { className: 'notification-layer notification-screen' },
       ce('section', { id: 'notification-center', className: 'notification-panel', role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'notification-center-title' },
         ce('header', { className: 'notification-header' },
@@ -33430,9 +33433,9 @@ Nënshkrimi: _____________________`;
             ce('button', { type: 'button', onClick: notificationSettingsOpen ? () => setNotificationSettingsOpen(false) : closeNotifications, 'aria-label': notificationSettingsOpen ? 'Kthehu te njoftimet' : 'Mbyll njoftimet', className: 'notification-control' }, unitUiIcon(UNIT_UI_ICONS.back)),
             ce('div', { className: 'notification-heading-copy' }, ce('h1', { id: 'notification-center-title' }, notificationSettingsOpen ? 'Cilësimet e njoftimeve' : 'Njoftimet')),
             !notificationSettingsOpen && ce('button', { type: 'button', disabled: !notificationUnreadCount, onClick: () => markNotificationsRead(notificationFeed.map(item => item.id)), 'aria-label': 'Shëno të gjitha si të lexuara', title: 'Shëno të gjitha si të lexuara', className: 'notification-control' }, unitUiIcon('M4 12l4 4L18 6M12 16l8-8'))),
-          !notificationSettingsOpen && ce('div', { className: 'notification-tabs', role: 'tablist', 'aria-label': 'Filtro njoftimet' }, [['all', 'Të gjitha', notificationFeed.length], ['unread', 'Të palexuara', notificationUnreadCount], ['group', 'Nga grupi', groupMessageUnreadCount]].map(([id,label,count]) => ce('button', { key: id, type: 'button', role: 'tab', 'aria-selected': notificationTab === id, 'aria-label': label, 'aria-description': count === 1 ? '1 njoftim' : `${count} njoftime`, onClick: () => setNotificationTab(id), className: notificationTab === id ? 'is-active' : '' }, label, ce('span', { className: 'notification-tab-count', 'aria-hidden': true }, count))))),
+          !notificationSettingsOpen && ce('div', { className: 'notification-tabs', role: 'tablist', 'aria-label': 'Filtro njoftimet' }, [['unread', 'Të palexuara', notificationUnreadCount], ['read', 'Të lexuara', notificationFeed.length - notificationUnreadCount], ['group', 'Nga grupi', groupMessageUnreadCount]].map(([id,label,count]) => ce('button', { key: id, type: 'button', role: 'tab', 'aria-selected': notificationTab === id, 'aria-label': label, 'aria-description': count === 1 ? '1 njoftim' : `${count} njoftime`, onClick: () => setNotificationTab(id), className: notificationTab === id ? 'is-active' : '' }, label, ce('span', { className: 'notification-tab-count', 'aria-hidden': true }, count))))),
         ce('div', { className: 'notification-content' }, notificationSettingsOpen ? preferences : notificationTab === 'group' ? ce('div', { className: 'notification-group-hub' }, renderClassPresidentHub()) : groups.length ? groups.map(group => ce('section', { key: group.id, className: 'notification-section' },
-          ce('div', { className: 'notification-section-heading' }, ce('h2', null, group.label), ce('span', { 'aria-label': `${group.items.length} njoftime` }, group.items.length)),
+          group.label && ce('div', { className: 'notification-section-heading' }, ce('h2', null, group.label), ce('span', { 'aria-label': `${group.items.length} njoftime` }, group.items.length)),
           ce('div', { className: 'notification-list' }, group.items.map(row)))) : empty(notificationTab === 'unread'),
           !notificationSettingsOpen && notificationTab !== 'group' && facultyNewsSources.length > 0 && ce('section', { className:'notification-section' },
             ce('div', { className:'notification-section-heading' }, ce('h2', null, 'Burimet zyrtare')),
@@ -35363,11 +35366,13 @@ Nënshkrimi: _____________________`;
                         upStoryStates.get(video.id)?.phase === 'reminder' ? '24 orët e fundit · ' : `${video.deadlineCaption || 'Afati'} · `,
                         h('time', { dateTime:video.deadline }, video.deadlineLabel)),
                       isJob && h('div', { className:'superpuna-story-criteria' },
-                        video.requirements.length > 0 && h('div', null, h('h3', null, 'Kërkesat kryesore'),
+                        video.requirements.length > 0 && h('div', null, h('h3', null, 'Kualifikimet e kërkuara'),
                           h('ul', null, video.requirements.map(item => h('li', { key:item }, item)))),
                         video.qualifications.length > 0 && h('div', null, h('h3', null, 'Përparësi'),
                           h('ul', null, video.qualifications.map(item => h('li', { key:item }, item)))),
-                        !video.requirements.length && !video.qualifications.length && h('p', null, video.criteriaInAttachment ? 'Kualifikimet gjenden në dokumentin e shpalljes.' : 'Shpallja nuk i specifikon kualifikimet.')),
+                        !video.requirements.length && !video.qualifications.length && h('p', null, video.criteriaInAttachment
+                          ? h('a', { href:video.sourceUrl, target:'_blank', rel:'noopener noreferrer' }, 'Shih kualifikimet në dokumentin e shpalljes ↗')
+                          : 'Kontrollo shpalljen origjinale për kualifikimet.')),
                       video.deadlineSource && h('a', { href:video.deadlineSource, target:'_blank', rel:'noopener noreferrer' }, 'Verifiko afatin te NTU ↗')))
                   : h('picture', { className: `story-photo-picture${video.fullBleedPortrait ? ' story-photo-picture--editorial' : ''}` },
                     !video.fullBleedPortrait && video.portraitThumbnail && h('source', { media: '(max-aspect-ratio: 3/4)', srcSet: video.portraitThumbnail }),

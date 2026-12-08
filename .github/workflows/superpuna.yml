@@ -27,7 +27,6 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -B "scripts/sync-${JOB_SOURCE}.py" "$RUNNER_TEMP/${JOB_SOURCE}-feed.json"
       - name: Publish the public feed
         run: |
           set -euo pipefail
@@ -40,6 +39,7 @@ jobs:
             git worktree add --detach "$feed" HEAD
             git -C "$feed" switch --orphan "$branch"
           fi
+          python3 -B "scripts/sync-${JOB_SOURCE}.py" "$RUNNER_TEMP/$branch.json" --previous "$feed/$branch.json"
           cp "$RUNNER_TEMP/$branch.json" "$feed/$branch.json"
           git -C "$feed" add -- "$branch.json"
           git -C "$feed" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh $JOB_SOURCE listings"

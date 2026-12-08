@@ -12,7 +12,7 @@ function notificationFixture(extra={}) {
  const actions=[];
  const c=vm.createContext({React:{createElement:h},ModalPortal:'Portal',window:{FakultetiNotifications:{Settings:'Settings'},fakultetiAndroid:{demoRepeatSupported:true}},androidNativeReady:true,androidDemoRepeating:false,
  facultyContext:{faculty:{label:'Fakulteti Filozofik'}},facultyNewsSources:[],canViewKosovaJobs:false,
- notificationPreviewOpen:true,notificationCenterOpen:false,notificationTab:'all',notificationSettingsOpen:false,notificationUnreadCount:2,groupMessageUnreadCount:0,renderClassPresidentHub:()=>h('section',{id:'class-president-hub'},'Group notices'),setNotificationSettingsOpen:value=>{c.notificationSettingsOpen=value;},
+ notificationPreviewOpen:true,notificationCenterOpen:false,notificationTab:'unread',notificationSettingsOpen:false,notificationUnreadCount:2,groupMessageUnreadCount:0,renderClassPresidentHub:()=>h('section',{id:'class-president-hub'},'Group notices'),setNotificationSettingsOpen:value=>{c.notificationSettingsOpen=value;},
  notificationFeed:Array.from({length:6},(_,i)=>({id:String(i),group:i<3?'today':'week',title:'Title '+i,sub:'Detail '+i,time:'Sot',unread:i<2,action:()=>actions.push(['open',i])})),
  unitUiIcon:()=>null,UNIT_UI_ICONS:{},setNotificationPreviewOpen:v=>actions.push(['preview',v]),setNotificationCenterOpen:v=>actions.push(['center',v]),markNotificationsRead:v=>actions.push(['read',...v]),setNotificationTab:v=>actions.push(['tab',v]),setView:v=>actions.push(['view',v]),...extra});
  c.openNotification=item=>{c.markNotificationsRead([item.id]);item.action();};
@@ -21,7 +21,7 @@ function notificationFixture(extra={}) {
 }
 let f=notificationFixture(), t=f.render();
 ok(find(t,'notification-screen'),'notifications fill the screen below app header');
-ok(nodes(t).filter(n=>n.props.className?.includes('notification-row')).length===6,'bell opens all notifications directly');
+ok(nodes(t).filter(n=>n.props.className?.includes('notification-row')).length===2,'bell opens unread notifications directly');
 ok(nodes(find(t,'notification-row')).some(n=>n.type==='img'&&n.props.src==='./assets/fakulteti-online-logo-48.png'),'in-app notices use the Fakulteti Online logo');
 ok(text(find(t,'notification-heading-copy'))==='Njoftimet','header omits the duplicate unread summary');
 ok(nodes(t).find(n=>n.props['aria-label']==='Të palexuara')?.props['aria-description']==='2 njoftime','unread count remains accessible in its tab');
@@ -31,7 +31,7 @@ nodes(t).find(n=>n.type==='button'&&text(n)==='Cilësimet e njoftimeve').props.o
 ok(nodes(t).some(n=>n.type==='Settings')&&text(t).includes('Provo çdo 5 min'),'settings open reminder controls and preserve demo functions');
 ok(!nodes(t).some(n=>n.props.className?.includes('notification-row')),'settings are a separate screen');
 nodes(t).find(n=>n.props['aria-label']==='Kthehu te njoftimet').props.onClick();t=f.render();
-ok(nodes(t).filter(n=>n.props.className?.includes('notification-row')).length===6,'back restores notification list');
+ok(nodes(t).filter(n=>n.props.className?.includes('notification-row')).length===2,'back restores notification list');
 nodes(t).find(n=>n.props['aria-label']==='Mbyll njoftimet').props.onClick();
 ok(JSON.stringify(f.actions)==='[["center",false],["preview",false]]','close exits current and legacy notification opening paths');
 f.actions.length=0;find(t,'notification-row').props.onClick();
@@ -39,8 +39,11 @@ ok(JSON.stringify(f.actions)==='[["center",false],["preview",false],["read","0"]
 f=notificationFixture({notificationPreviewOpen:false,notificationCenterOpen:true});t=f.render();
 ok(!nodes(t).some(n=>n.type==='Settings'),'full center opens with minimal list');
 ok(!text(t).includes('Provo çdo 5 min'),'full center does not expose demo controls by default');
-ok(nodes(t).filter(n=>n.props.className?.includes('notification-row')).length===6,'full center retains all items');
-f=notificationFixture({notificationFeed:[]});ok(text(f.render()).includes('Nuk ka njoftime'),'notification empty state');
+ok(nodes(t).filter(n=>n.props.className?.includes('notification-row')).length===2,'unread center shows only unread items');
+f.c.notificationTab='read';t=f.render();
+ok(nodes(t).filter(n=>n.props.className?.includes('notification-row')).length===4,'read filter shows only read items');
+ok(!find(t,'notification-section-heading'),'app notifications omit the date headings');
+f=notificationFixture({notificationFeed:[]});ok(text(f.render()).includes('Nuk ke njoftime të palexuara'),'notification empty state');
 f=notificationFixture({notificationPreviewOpen:false,notificationCenterOpen:true,notificationTab:'group'});t=f.render();
 ok(nodes(t).some(n=>n.props.id==='class-president-hub'),'group hub is available from main notifications');
 ok(nodes(t).some(n=>n.props.role==='tab'&&n.props['aria-label']==='Nga grupi'),'full notification center has group destination');
@@ -56,7 +59,7 @@ ok(nodes(t).find(n=>n.props.key==='faculty_qa').props.className.includes('is-unr
 ok(nodes(t).filter(n=>n.type==='img'&&n.props.src===sourceLogo).length===2,'faculty notice and official link both use the logo');
 ok(!nodes(nodes(t).find(n=>n.props.key==='group_qa')).some(n=>n.type==='img'),'group announcements keep their own visual identity');
 ok(!nodes(t).some(n=>n.props.key==='jobs_qa'),'unread filter continues to exclude already read items');
-f.c.notificationTab='all';t=f.render();
+f.c.notificationTab='read';t=f.render();
 ok(nodes(t).some(n=>n.type==='img'&&n.props.src==='./assets/story-logo-kosovajob.svg'),'KosovaJob items use their own source logo');
 ok(!html.includes('./assets/semester-materials.js')&&!html.includes('ce(Materials,'),'course list no longer mounts the semester materials card');
 
@@ -64,7 +67,7 @@ ok(!html.includes('./assets/semester-materials.js')&&!html.includes('ce(Material
 let videoOpened=0;
 f=notificationFixture({notificationFeed:[
  {id:'video_qa',group:'week',title:'Video e re',sub:'Si funksionon kujtesa · Psikologji',time:'Këtë javë',unread:true,action:()=>videoOpened++},
- {id:'deadline_qa',group:'today',title:'Dorëzimi i punimit',sub:'Kapitulli 2',time:'Sot, 14:00',action(){}}
+ {id:'deadline_qa',group:'today',title:'Dorëzimi i punimit',sub:'Kapitulli 2',time:'Sot, 14:00',unread:true,action(){}}
 ]});t=f.render();
 let videoRow=nodes(t).find(n=>n.props.key==='video_qa');
 ok(text(find(videoRow,'notification-item-title'))==='Si funksionon kujtesa','video exposes its specific title instead of repeated generic heading');
@@ -72,7 +75,7 @@ ok(text(find(videoRow,'notification-item-detail'))==='Psikologji','video course 
 ok(!find(videoRow,'notification-item-meta'),'duplicate group time is omitted from individual row');
 ok(text(find(nodes(t).find(n=>n.props.key==='deadline_qa'),'notification-item-meta')).includes('14:00'),'meaningful deadline time remains visible');
 videoRow.props.onClick();ok(videoOpened===1&&f.actions.some(a=>a[0]==='read'&&a[1]==='video_qa'),'restyled video retains read tracking and original destination');
-f=notificationFixture({notificationFeed:[{id:'video_fallback',group:'week',title:'Video e re',sub:'Titull pa lëndë',time:'Këtë javë',action(){}}]});
+f=notificationFixture({notificationFeed:[{id:'video_fallback',group:'week',title:'Video e re',sub:'Titull pa lëndë',time:'Këtë javë',unread:true,action(){}}]});
 ok(text(find(f.render(),'notification-item-title'))==='Titull pa lëndë','video without course retains its full title');
 
 // Group announcements retain scope, read state and their original hub destination.

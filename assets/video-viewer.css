@@ -378,10 +378,11 @@
   touch-action:pan-y; scrollbar-width:thin; overflow-wrap:anywhere;
 }
 .superpuna-story-copy:focus-visible { outline:2px solid #8abaff; outline-offset:3px; }
-.superpuna-story-criteria { display:grid; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid #ffffff30; font-size:13px; line-height:1.38; }
-.superpuna-story-criteria h3 { margin:0 0 3px; color:#f7faff; font-size:13px; font-weight:700; }
+.superpuna-story-criteria { display:grid; gap:9px; margin-top:12px; font-size:13px; line-height:1.48; }
+.superpuna-story-criteria > div { padding:10px 12px; border:1px solid #ffffff22; border-radius:12px; background:#ffffff0b; }
+.superpuna-story-criteria h3 { margin:0 0 5px; color:#f7faff; font-size:14px; font-weight:700; }
 .superpuna-story-criteria ul { margin:0; padding-inline-start:17px; list-style:disc; }
-.superpuna-story-criteria li + li { margin-top:2px; }
+.superpuna-story-criteria li + li { margin-top:4px; }
 .superpuna-story-criteria > p { margin:0; }
 .tiktok-viewer[data-viewer-style="minimal"][data-photo-layout="status"] #course-video-scroll-feed [data-up-story="true"] .shorts-action-rail {
   width:min(100%,540px); margin-inline:auto; padding-bottom:max(12px,env(safe-area-inset-bottom));
