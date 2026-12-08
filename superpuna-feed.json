@@ -1,6 +1,23 @@
 {
-  "checkedAt": "2026-12-07T17:08:13+00:00",
+  "version": 2,
+  "checkedAt": "2026-12-08T00:09:08+00:00",
   "jobs": [
+    {
+      "slug": "pozite-per-praktikant-e-ne-zyren-e-avokatit",
+      "title": "Pozite per praktikant/e ne zyren e Avokatit",
+      "company": "Av. Visar Musa Sh.P.K",
+      "city": "Ferizaj",
+      "published": "2026-12-07",
+      "deadline": "2027-01-06T18:31:13+01:00",
+      "sector": "juridical",
+      "image": "",
+      "requirements": [
+        "Mbajtje e evidencave per termine te avokatit, mirsjellja me klientet, njoftimin e avokatit me rastin…"
+      ],
+      "qualifications": [
+        "Shkolla e mesme juridike apo fukeltetin juridik"
+      ]
+    },
     {
       "slug": "praktikant-e-ne-ekipin-e-arkives-2",
       "title": "Praktikant/e në ekipin e Arkivës",
@@ -13,10 +30,28 @@
       "requirements": [
         "Dëshmi që jeni student/e ose keni diplomë universitare",
         "Shkathtësi kompjuterike (Microsoft Office)",
-        "Aftësi për të punuar…"
+        "Aftësi për të punuar në ekip dhe shkathtësi të mira ndërpersonale",
+        "Vëmendje ndaj detajeve dhe aftësi të mira organizative"
       ],
       "qualifications": [
-        "Dëshmi që jeni student/e ose keni diplomë universitare"
+        "Dëshmi që jeni student/e ose keni diplomë universitare",
+        "Aftësi për të punuar në ekip dhe shkathtësi të mira ndërpersonale"
+      ]
+    },
+    {
+      "slug": "shites-1155",
+      "title": "Shites",
+      "company": "MOBIL SHOP ARJANI PD SH.P.K.",
+      "city": "Podujevë",
+      "published": "2026-12-07",
+      "deadline": "2027-01-06T19:50:33+01:00",
+      "sector": "administration",
+      "image": "",
+      "requirements": [
+        "Shkolla e mesme"
+      ],
+      "qualifications": [
+        "Shkolla e mesme"
       ]
     },
     {
@@ -31,7 +66,7 @@
       "requirements": [
         "Te kete njohuri te mira ne te shkruar",
         "Te kete njohuri te mira ne komunikim",
-        "Te…"
+        "Te kete njohuri te mira juridike"
       ],
       "qualifications": [
         "Fakulteti juridik",
