@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "checkedAt": "2026-12-08T05:42:01+00:00",
+  "checkedAt": "2026-12-08T22:27:47+00:00",
   "scope": "computing-psychology",
   "jobs": [
     {
@@ -17,6 +17,46 @@
       "criteriaInAttachment": true,
       "image": "https://kosovajob.com/admin/uploads/1795598566-a9d4d6543029.png",
       "company": "Ministria e Arsimit, Shkencës, Teknologjisë dhe Inovacionit"
+    },
+    {
+      "slug": "72570",
+      "title": "Database Administrator",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/ipko/database-administrator",
+      "deadline": "2026-12-20T23:55:00+01:00",
+      "publishedAt": "2026-12-08T15:14:53+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1555670794.png",
+      "requirements": [
+        "Bachelor’s degree in IT, Computer Science, or equivalent practical experience",
+        "2–4 years of experience in database administration or a related role",
+        "Hands-on experience with at least one of the following: Oracle, Microsoft…"
+      ],
+      "qualifications": [
+        "Experience with multiple database platforms (Oracle, SQL Server, PostgreSQL)",
+        "Experience with database monitoring, migrations, and upgrades"
+      ],
+      "criteriaInAttachment": false,
+      "image": "",
+      "company": "Ipko"
+    },
+    {
+      "slug": "72561",
+      "title": "Senior Digital & AI Content Producer | Premium Skincare (Remote)",
+      "city": "Gjithë Kosovën",
+      "url": "https://kosovajob.com/beelynq/senior-digital-ai-content-producer-premium-skincare-remote",
+      "deadline": "2027-01-07T23:55:00+01:00",
+      "publishedAt": "2026-12-08T09:37:49+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1744137597.png",
+      "requirements": [
+        "At least 5 years of experience in art direction , in-house or at an agency,…",
+        "Hands-on experience delivering generative video and AI-assisted content, with practical experience using synthetic voice or…"
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "company": "Beelynq"
     },
     {
       "slug": "72509",
