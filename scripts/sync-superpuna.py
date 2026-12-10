@@ -6,9 +6,10 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import unicodedata
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
-from urllib.parse import urljoin
+from urllib.parse import urlencode, urljoin
 from zoneinfo import ZoneInfo
 
 
@@ -212,29 +213,72 @@ def portal_detail(path, html, now):
 def keep_portal_job(job, now):
     url = job['url']
     try:
-        return portal_detail(url.removeprefix(PORTAL), portal_page(url), now)
+        detail = portal_detail(url.removeprefix(PORTAL), portal_page(url), now)
+        if detail and job.get('slug'):
+            detail['slug'] = job['slug']
+        return detail
     except HTTPError as error:
         return None if error.code in (404,410) else job
     except (URLError, TimeoutError, ValueError):
         return job
 
 
+def job_search_url(title):
+    return PUBLIC_JOBS + '&' + urlencode({'search':title})
+
+
+def search_job_paths(title):
+    try:
+        return public_job_paths(portal_page(job_search_url(title)))
+    except (URLError, TimeoutError, ValueError):
+        return []
+
+
+def listing_key(job):
+    def normalize(value):
+        decomposed = unicodedata.normalize('NFKD', value.casefold())
+        plain = ''.join(char for char in decomposed if not unicodedata.combining(char))
+        return tuple(re.findall(r'[^\W_]+', plain))
+
+    return normalize(job['title']), normalize(job['company'])
+
+
+def same_listing(legacy, job):
+    return listing_key(legacy) == listing_key(job) and (
+        legacy.get('published') == job.get('published') or legacy['deadline'] == job['deadline']
+    )
+
+
 def refresh_portal_jobs(now, previous):
-    paths = public_job_paths(portal_page(PUBLIC_JOBS))
-    jobs = {path.rsplit('/',1)[-1].lower():{'url':PORTAL + path} for path in paths}
-    for slug, job in previous.items():
+    jobs = {PORTAL + path:{'url':PORTAL + path} for path in public_job_paths(portal_page(PUBLIC_JOBS))}
+    legacy = []
+    for job in previous.values():
         url = job.get('url')
         if isinstance(url,str) and re.fullmatch(re.escape(PORTAL) + JOB_PATH, url, flags=re.I):
-            jobs[slug] = job
+            jobs[url] = job
+        else:
+            legacy.append(job)
     with ThreadPoolExecutor(max_workers=6) as workers:
-        current = [job for job in workers.map(lambda job:keep_portal_job(job, now), jobs.values()) if job and job.get('slug')]
-    labelled = {(job['title'].casefold(), job['company'].casefold()) for job in current}
-    # The old portal redirects all of its job paths. Keep their published deadlines
-    # and criteria until the cutoff unless the same listing is available in ePunësimi.
-    for slug, job in previous.items():
-        if not re.fullmatch(JOB_PATH.rsplit('/',1)[-1], slug, flags=re.I) and (job['title'].casefold(), job['company'].casefold()) not in labelled:
-            current.append({**job, 'url':PUBLIC_JOBS})
-    return current
+        current = {job['url']:job for job in workers.map(lambda job:keep_portal_job(job, now), jobs.values())
+                   if job and job.get('slug')}
+        titles = dict.fromkeys(job['title'] for job in legacy if not any(same_listing(job, active) for active in current.values()))
+        found_urls = dict.fromkeys(PORTAL + path for paths in workers.map(search_job_paths, titles) for path in paths
+                                  if PORTAL + path not in jobs)
+        found = {job['url']:job for job in workers.map(lambda url:keep_portal_job({'url':url}, now), found_urls)
+                 if job and job.get('slug')}
+
+    candidates = {**current, **found}
+    unmatched = []
+    linked_urls = set()
+    for job in legacy:
+        matches = [active for url, active in candidates.items() if url not in linked_urls and same_listing(job, active)]
+        if len(matches) == 1:
+            [match] = matches
+            linked_urls.add(match['url'])
+            current[match['url']] = {**match, 'slug':job['slug']}
+        else:
+            unmatched.append({**job, 'url':job_search_url(job['title'])})
+    return [*current.values(), *unmatched]
 
 
 def main():

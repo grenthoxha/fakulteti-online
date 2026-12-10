@@ -199,7 +199,8 @@
       if (!Number.isFinite(deadline) || typeof item.slug !== 'string' || !/^[a-z0-9-]{1,100}$/.test(item.slug) || seen.has(item.slug) ||
           !/^\d{4}-\d{2}-\d{2}$/.test(published || '') ||
           ![item.title,item.company,item.city].every(value => typeof value === 'string' && value.trim() && value.length <= 160)) continue;
-      const sourceUrl = isKosovaJob ? item.url : typeof item.url === 'string' && superpunaJobPage.test(item.url) ? item.url : superpuna;
+      const searchPosting = !isKosovaJob && !(typeof item.url === 'string' && superpunaJobPage.test(item.url));
+      const sourceUrl = searchPosting ? `${superpuna}&${new URLSearchParams({ search:item.title })}` : item.url;
       if (isKosovaJob && (!Object.hasOwn(jobFields, item.field) || !/^\d+$/.test(item.slug) || typeof sourceUrl !== 'string' ||
           (!/^https:\/\/(?:www\.)?kosovajob\.com\/(?:[a-z0-9-]+\/)?[a-z0-9-]+\/?$/.test(sourceUrl) && sourceUrl !== `https://kosovajob.com/jobs?id=${item.slug}`))) continue;
       const thumbnail = typeof item.image === 'string' && jobPhotos[source].test(item.image) ? item.image : '';
@@ -214,7 +215,7 @@
         startsAt:isKosovaJob ? checkedAt : undefined,
         publishedAt:isKosovaJob ? Date.parse(item.publishedAt) : undefined, criteriaInAttachment:item.criteriaInAttachment === true,
         deadlineLabel:labelDate.format(deadline),
-        sourceUrl, thumbnail, companyLogo, photoFit:'contain', photoAlt:thumbnail ? `Pamje nga shpallja e ${item.company}` : '' });
+        sourceUrl, searchPosting, thumbnail, companyLogo, photoFit:'contain', photoAlt:thumbnail ? `Pamje nga shpallja e ${item.company}` : '' });
     }
     return { stories:jobs, checkedAt };
   }

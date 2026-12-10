@@ -13,8 +13,9 @@ NOW = datetime.fromisoformat('2026-12-10T10:00:00+01:00')
 ID = '75443daa-6d1d-4b7b-87d0-962fa0aea00e'
 DETAIL = '/Home/PublicJobDetails/' + ID
 LEGACY = {'slug':'praktike', 'title':'Praktikë në arkiv', 'company':'Arkivi',
-          'deadline':'2026-12-12T16:00:00+01:00', 'requirements':['Arsimi: Bachelor']}
+          'published':'2026-12-08', 'deadline':'2026-12-12T16:00:00+01:00', 'requirements':['Arsimi: Bachelor']}
 NO_JOBS = '<h1 class="display-title" id="public-jobs-title">Punët aktive (0)</h1>'
+LISTING = NO_JOBS.replace('(0)', '(1)') + f'<a href="{DETAIL}">Detajet</a>'
 DETAIL_HTML = '''
 <title>Zhvillues softueri — Kompania | ePunësimi</title>
 <h1>Zhvillues softueri</h1><span>Prishtinë</span><span>Me kohë të plotë</span>
@@ -29,8 +30,7 @@ DETAIL_HTML = '''
 
 class SuperpunaPortalTest(unittest.TestCase):
     def test_uses_public_detail_link_and_published_deadline(self):
-        listing = NO_JOBS.replace('(0)', '(1)') + f'<a href="{DETAIL}">Detajet</a>'
-        with patch.object(source, 'portal_page', side_effect=[listing, DETAIL_HTML]):
+        with patch.object(source, 'portal_page', side_effect=[LISTING, DETAIL_HTML]):
             [job] = source.refresh_portal_jobs(NOW, {})
         self.assertEqual(job['url'], source.PORTAL + DETAIL)
         self.assertEqual(job['deadline'], '2026-12-15T00:00:00+01:00')
@@ -40,9 +40,25 @@ class SuperpunaPortalTest(unittest.TestCase):
     def test_empty_new_portal_preserves_legacy_notice_until_its_deadline(self):
         with patch.object(source, 'portal_page', return_value=NO_JOBS):
             [job] = source.refresh_portal_jobs(NOW, {'praktike': LEGACY})
-        self.assertEqual(job['url'], source.PUBLIC_JOBS)
+        self.assertEqual(job['url'], source.PUBLIC_JOBS + '&search=Praktik%C3%AB+n%C3%AB+arkiv')
         self.assertEqual(job['deadline'], LEGACY['deadline'])
         self.assertEqual(job['requirements'], LEGACY['requirements'])
+
+    def test_finds_migrated_posting_in_search_and_preserves_story_identity(self):
+        legacy = {**LEGACY, 'title':'Zhvillues softueri', 'company':'KOMPANIA'}
+        with patch.object(source, 'portal_page', side_effect=[NO_JOBS, LISTING, DETAIL_HTML]) as page:
+            [job] = source.refresh_portal_jobs(NOW, {legacy['slug']:legacy})
+        page.assert_any_call(source.PUBLIC_JOBS + '&search=Zhvillues+softueri')
+        self.assertEqual(job['url'], source.PORTAL + DETAIL)
+        self.assertEqual(job['slug'], legacy['slug'])
+        with patch.object(source, 'portal_page', side_effect=[LISTING, DETAIL_HTML]):
+            self.assertEqual(source.refresh_portal_jobs(NOW, {job['slug']:job}), [job])
+
+    def test_does_not_use_another_employers_posting(self):
+        legacy = {**LEGACY, 'title':'Zhvillues softueri'}
+        with patch.object(source, 'portal_page', side_effect=[NO_JOBS, LISTING, DETAIL_HTML]):
+            [job] = source.refresh_portal_jobs(NOW, {legacy['slug']:legacy})
+        self.assertEqual(job['url'], source.PUBLIC_JOBS + '&search=Zhvillues+softueri')
 
     def test_removed_direct_listing_exits_feed(self):
         previous = {ID: {**LEGACY, 'slug': ID, 'url': source.PORTAL + DETAIL}}

@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'fakulteti-online.html'), 'utf8');
-const context = vm.createContext({ window:{} });
+const context = vm.createContext({ window:{}, URLSearchParams });
 vm.runInContext(fs.readFileSync(path.join(root, 'assets/up-stories.js'), 'utf8'), context);
 const { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens,
   parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts } = context.window.FakultetiUPStories;
@@ -74,10 +74,16 @@ const jobFeed = parseJobFeed(jobSnapshot, checkedAt);
 assert.equal(jobFeed.stories.length, jobSnapshot.jobs.length);
 assert.equal(parseJobFeed(jobSnapshot, checkedAt + 2 * day).checkedAt, checkedAt);
 const job = jobFeed.stories[0];
-assert.equal(job.sourceUrl, jobSnapshot.jobs[0].url || 'https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2');
+const unmatchedJobFeed = parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], url:'https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2' }] }, checkedAt);
+const search = new URL(unmatchedJobFeed.stories[0].sourceUrl);
+assert.equal(search.origin + search.pathname, 'https://epunesimi.rks-gov.net/Home/PublicJobs');
+assert.equal(search.searchParams.get('activeMeasureId'), '2');
+assert.equal(search.searchParams.get('search'), job.title);
+assert.equal(unmatchedJobFeed.stories[0].searchPosting, true);
 const officialJob = 'https://epunesimi.rks-gov.net/Home/PublicJobDetails/75443daa-6d1d-4b7b-87d0-962fa0aea00e';
 const officialJobFeed = parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], url:officialJob }] }, checkedAt);
 assert.equal(officialJobFeed.stories[0].sourceUrl, officialJob);
+assert.equal(officialJobFeed.stories[0].searchPosting, false);
 assert.ok(job.company && job.city && job.deadlineLabel);
 assert.deepEqual([...job.requirements], jobSnapshot.jobs[0].requirements);
 assert.deepEqual([...job.qualifications], jobSnapshot.jobs[0].qualifications);

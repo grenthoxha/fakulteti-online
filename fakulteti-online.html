@@ -1719,7 +1719,7 @@
   <script src="./assets/official-room-bookings.js?v=20261106-2"></script>
   <script src="./assets/master-curricula.js?v=20261127-1"></script>
   <script src="./assets/editorial-content.js?v=20261206-story-title"></script>
-  <script src="./assets/up-stories.js?v=20261210-epunesimi"></script>
+  <script src="./assets/up-stories.js?v=20261210-superpuna-links"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
@@ -35449,7 +35449,9 @@ Nënshkrimi: _____________________`;
                   }, h('span', { className: 'shorts-action-icon' }, h('svg', { width: 25, height: 25, viewBox: '0 0 24 24', fill: isSaved ? 'currentColor' : 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M6 3h12v18l-6-4-6 4z' }))), h('span', null, isSaved ? appearanceText('U ruajt', 'Saved') : appearanceText('Ruaj', 'Save'))),
                   video.externalStory ? h('a', {
                     className:'shorts-action story-status-read', href:video.sourceUrl, target:'_blank', rel:'noopener noreferrer'
-                  }, h('span', null, video.source === 'superpuna' ? 'Shiko në ePunësimi ↗' : video.isJob ? `Shiko në ${video.sourceName} ↗` : 'Hap njoftimin në uni-pr.edu ↗'))
+                  }, h('span', null, video.source === 'superpuna'
+                    ? (video.searchPosting ? 'Kërko shpalljen në ePunësimi ↗' : 'Hap shpalljen në ePunësimi ↗')
+                    : video.isJob ? `Shiko në ${video.sourceName} ↗` : 'Hap njoftimin në uni-pr.edu ↗'))
                   : video.kind === 'article' ? h('button', {
     "data-access-hidden": typeof window !== 'undefined' && window.FakultetiApprovals && !(window.FakultetiApprovals.canView("articles")) ? 'true' : undefined,
                     type: 'button', className: 'shorts-action story-status-read', 'aria-label': appearanceText('Lexo artikullin →', 'Read article →'),
