@@ -1730,7 +1730,7 @@
   <script src="./assets/official-room-bookings.js?v=20261106-2"></script>
   <script src="./assets/master-curricula.js?v=20261127-1"></script>
   <script src="./assets/editorial-content.js?v=20261206-story-title"></script>
-  <script src="./assets/up-stories.js?v=20261210-job-stories"></script>
+  <script src="./assets/up-stories.js?v=20261210-attachment-criteria"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
   <script src="./assets/local-auth-ui.js?v=14"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
@@ -35383,7 +35383,8 @@ Nënshkrimi: _____________________`;
                         video.qualifications.length > 0 && h('div', null, h('h3', null, 'Përparësi'),
                           h('ul', null, video.qualifications.map(item => h('li', { key:item }, item)))),
                         !video.requirements.length && !video.qualifications.length && h('p', null, video.criteriaInAttachment
-                          ? h('a', { href:video.thumbnail || video.sourceUrl, target:'_blank', rel:'noopener noreferrer' }, 'Shih kualifikimet në dokumentin e shpalljes ↗')
+                          ? h(React.Fragment, null, 'Nuk u gjetën kritere të lexueshme në dokument. ',
+                            h('a', { href:video.thumbnail || video.attachmentUrl || video.sourceUrl, target:'_blank', rel:'noopener noreferrer' }, 'Dokumenti origjinal ↗'))
                           : 'Kontrollo shpalljen origjinale për kualifikimet.')),
                       video.deadlineSource && h('a', { href:video.deadlineSource, target:'_blank', rel:'noopener noreferrer' }, 'Verifiko afatin te NTU ↗')))
                   : h('picture', { className: `story-photo-picture${video.fullBleedPortrait ? ' story-photo-picture--editorial' : ''}` },

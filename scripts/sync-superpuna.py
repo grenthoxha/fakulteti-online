@@ -11,6 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 from zoneinfo import ZoneInfo
+from job_attachments import SUPERPUNA_FILES, attachment_urls, enrich_jobs
 
 
 PORTAL = 'https://epunesimi.rks-gov.net'
@@ -122,10 +123,11 @@ def choose_jobs(jobs, now):
             if not all(0 < len(value) <= 160 for value in (title, company, city)):
                 continue
             category = row['category_name'].rsplit('.', 1)[-1]
+            content = ' '.join(row.get(key) or '' for key in ('description', 'role_overview', 'responsibilities', 'requirements', 'preferred_qualifications'))
             item = {'slug':slug, 'title':title, 'company':company, 'city':city,
                     'published':published.date().isoformat(), 'deadline':deadline.isoformat(), 'sector':category,
-                    'image':story_image(' '.join(row.get(key) or '' for key in ('description', 'role_overview', 'responsibilities')),
-                                        'https://superpuna.rks-gov.net', STORY_IMAGE),
+                    'image':story_image(content, 'https://superpuna.rks-gov.net', STORY_IMAGE),
+                    'attachmentUrls':attachment_urls(content, 'https://superpuna.rks-gov.net', SUPERPUNA_FILES),
                     'requirements':criteria_lines(row.get('requirements')),
                     'qualifications':criteria_lines(row.get('preferred_qualifications'))}
             selected[slug] = item
@@ -207,11 +209,12 @@ def portal_detail(path, html, now):
         requirements.append('Përvoja: ' + experience[1])
     requirements.extend(panel_criteria(body, ('requirements', 'job-requirements')))
     qualifications = panel_criteria(body, ('qualifications', 'preferred-qualifications'))
+    attachments = attachment_urls(body, PORTAL, SUPERPUNA_FILES) if not (requirements and qualifications) else []
     name, company = (' '.join(unescape(value).split()) for value in title.groups())
     return {'slug':path.rsplit('/',1)[-1].lower(), 'title':name, 'company':company, 'city':city[0].strip() if city else 'Kosovë',
             'published':datetime.strptime(opened[1], '%d.%m.%Y').date().isoformat(), 'deadline':deadline.isoformat(),
             'url':PORTAL + path, 'sector':'information_technology' if re.search(r'softuer|developer', name, re.I) else '',
-            'image':'', 'requirements':requirements, 'qualifications':qualifications}
+            'image':'', 'requirements':requirements, 'qualifications':qualifications, 'attachmentUrls':attachments}
 
 
 def keep_portal_job(job, now):
@@ -290,11 +293,13 @@ def main():
     cli.add_argument('output', type=Path)
     cli.add_argument('--source', type=Path, help='Use a locally captured public listing for verification')
     cli.add_argument('--previous', type=Path)
+    cli.add_argument('--attachment-cache', type=Path)
     args = cli.parse_args()
     now = datetime.now(timezone.utc)
     previous = active_previous(args.previous, now)
     jobs = choose_jobs(parse_jobs(args.source.read_text(encoding='utf-8')), now) if args.source else refresh_portal_jobs(now, previous)
-    result = {'version':2, 'checkedAt':now.replace(microsecond=0).isoformat(), 'jobs':jobs}
+    result = {'version':2, 'checkedAt':now.replace(microsecond=0).isoformat(),
+              'jobs':enrich_jobs(jobs, previous, now, SUPERPUNA_FILES, args.attachment_cache)}
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f"Verified {len(result['jobs'])} Superpuna listings")
 

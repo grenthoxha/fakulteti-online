@@ -10,6 +10,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from importlib import import_module
+from job_attachments import KOSOVAJOB_FILES, attachment_urls, enrich_jobs
 
 
 shared = import_module('sync-superpuna')
@@ -142,9 +143,10 @@ def detail(job, html, now):
         field = 'psychology'
     if not field and any(TECH.search(item) for item in groups['requirements']):
         field = 'computing'
-    criteria_in_attachment = not any(groups.values()) and bool(re.search(r'<img\b|<a\b[^>]*\.pdf', body[1], re.I))
-    return {**job, **groups, 'field':field or 'general', 'criteriaInAttachment':criteria_in_attachment,
-            'image':shared.story_image(body[1], ORIGIN, STORY_IMAGE, html),
+    image = shared.story_image(body[1], ORIGIN, STORY_IMAGE, html)
+    attachments = attachment_urls(body[1], ORIGIN, KOSOVAJOB_FILES, image) if not all(groups.values()) else []
+    return {**job, **groups, 'field':field or 'general', 'criteriaInAttachment':bool(attachments and not any(groups.values())),
+            'image':image, 'attachmentUrls':attachments,
             'company':plain(company[1]), 'deadline':deadline.isoformat()}
 
 
@@ -152,6 +154,7 @@ def main():
     cli = argparse.ArgumentParser()
     cli.add_argument('output', type=Path)
     cli.add_argument('--previous', type=Path)
+    cli.add_argument('--attachment-cache', type=Path)
     args = cli.parse_args()
     now = datetime.now(timezone.utc).replace(microsecond=0)
     listings = candidates(public_page(ORIGIN + '/'), now)
@@ -180,7 +183,7 @@ def main():
         results = list(workers.map(verify, listings.values()))
     if results and not any(ok for ok, _ in results):
         raise ValueError('Could not verify the KosovaJob detail pages')
-    jobs = [job for _, job in results if job]
+    jobs = enrich_jobs([job for _, job in results if job], previous, now, KOSOVAJOB_FILES, args.attachment_cache)
     jobs.sort(key=lambda job: (job.get('publishedAt', ''), int(job['slug'])), reverse=True)
     args.output.write_text(json.dumps({'version':2, 'checkedAt':now.isoformat(), 'scope':'all-active', 'jobs':jobs}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'Published {len(jobs)} active KosovaJob listings ({sum(not ok for ok, _ in results)} detail checks could not be completed)')

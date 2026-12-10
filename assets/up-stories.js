@@ -16,6 +16,10 @@
     superpuna:/^https:\/\/superpuna\.rks-gov\.net\/(?:storage|uploads)\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)$/i,
     kosovajob:/^https:\/\/(?:cdn\.|www\.)?kosovajob\.com\/admin\/uploads\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)$/i
   };
+  const jobDocuments = {
+    superpuna:/^https:\/\/(?:superpuna|epunesimi)\.rks-gov\.net\/(?:storage|uploads)\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.pdf$/i,
+    kosovajob:/^https:\/\/(?:cdn\.|www\.)?kosovajob\.com\/admin\/uploads\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.pdf$/i
+  };
   const artworkIcons = {
     bursary:'M2 9l10-5 10 5-10 5-10-5zm4 2v5c3 3 9 3 12 0v-5m4-2v6',
     exchange:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20Z',
@@ -217,6 +221,8 @@
       if (isKosovaJob && (!Object.hasOwn(jobFields, item.field) || !/^\d+$/.test(item.slug) || typeof sourceUrl !== 'string' ||
           (!/^https:\/\/(?:www\.)?kosovajob\.com\/(?:[a-z0-9-]+\/)?[a-z0-9-]+\/?$/.test(sourceUrl) && sourceUrl !== `https://kosovajob.com/jobs?id=${item.slug}`))) continue;
       const thumbnail = typeof item.image === 'string' && jobPhotos[source].test(item.image) ? item.image : '';
+      const attachmentUrl = Array.isArray(item.attachmentCriteria?.urls)
+        ? item.attachmentCriteria.urls.find(url => typeof url === 'string' && jobDocuments[source].test(url)) || '' : '';
       const companyLogo = isKosovaJob && typeof item.thumbnail === 'string' && companyLogoUrl.test(item.thumbnail)
         ? item.thumbnail : '';
       seen.add(item.slug);
@@ -228,7 +234,7 @@
         startsAt:isKosovaJob ? checkedAt : undefined,
         publishedAt:isKosovaJob ? Date.parse(item.publishedAt) : undefined, criteriaInAttachment:item.criteriaInAttachment === true,
         deadlineLabel:labelDate.format(deadline),
-        sourceUrl, searchPosting, thumbnail, companyLogo, photoFit:'contain', photoAlt:thumbnail ? `Pamje nga shpallja e ${item.company}` : '' });
+        sourceUrl, searchPosting, thumbnail, attachmentUrl, companyLogo, photoFit:'contain', photoAlt:thumbnail ? `Pamje nga shpallja e ${item.company}` : '' });
     }
     return { stories:jobs, checkedAt, scope:isKosovaJob ? data.scope : undefined };
   }
