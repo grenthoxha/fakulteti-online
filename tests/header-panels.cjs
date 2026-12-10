@@ -12,10 +12,11 @@ function notificationFixture(extra={}) {
  const actions=[];
  const c=vm.createContext({React:{createElement:h},ModalPortal:'Portal',window:{FakultetiNotifications:{Settings:'Settings'},fakultetiAndroid:{demoRepeatSupported:true}},androidNativeReady:true,androidDemoRepeating:false,
  facultyContext:{faculty:{label:'Fakulteti Filozofik'}},facultyNewsSources:[],canViewKosovaJobs:false,
- notificationPreviewOpen:true,notificationCenterOpen:false,notificationTab:'unread',notificationSettingsOpen:false,notificationUnreadCount:2,groupMessageUnreadCount:0,renderClassPresidentHub:()=>h('section',{id:'class-president-hub'},'Group notices'),setNotificationSettingsOpen:value=>{c.notificationSettingsOpen=value;},
+ notificationPreviewOpen:true,notificationCenterOpen:false,notificationTab:'unread',notificationLimit:40,notificationSettingsOpen:false,notificationUnreadCount:2,groupMessageUnreadCount:0,renderClassPresidentHub:()=>h('section',{id:'class-president-hub'},'Group notices'),setNotificationSettingsOpen:value=>{c.notificationSettingsOpen=value;},
  notificationFeed:Array.from({length:6},(_,i)=>({id:String(i),group:i<3?'today':'week',title:'Title '+i,sub:'Detail '+i,time:'Sot',unread:i<2,action:()=>actions.push(['open',i])})),
  unitUiIcon:()=>null,UNIT_UI_ICONS:{},setNotificationPreviewOpen:v=>actions.push(['preview',v]),setNotificationCenterOpen:v=>actions.push(['center',v]),markNotificationsRead:v=>actions.push(['read',...v]),setNotificationTab:v=>actions.push(['tab',v]),setView:v=>actions.push(['view',v]),...extra});
  c.openNotification=item=>{c.markNotificationsRead([item.id]);item.action();};
+ c.setNotificationLimit=value=>{c.notificationLimit=typeof value==='function'?value(c.notificationLimit):value;};
  vm.runInContext(section('  const renderNotificationCenter =','  /* ── 12')+'this.render=renderNotificationCenter;',c);
  return {c,actions,render:()=>c.render()};
 }
@@ -28,7 +29,7 @@ ok(nodes(t).find(n=>n.props['aria-label']==='Të palexuara')?.props['aria-descri
 ok(!nodes(t).some(n=>n.type==='Settings'),'reminder controls stay out of main notification list');
 ok(!text(t).includes('Provo çdo 5 min'),'native demo stays out of main notification list');
 nodes(t).find(n=>n.type==='button'&&text(n)==='Cilësimet e njoftimeve').props.onClick();t=f.render();
-ok(nodes(t).some(n=>n.type==='Settings')&&text(t).includes('Provo çdo 5 min'),'settings open reminder controls and preserve demo functions');
+ok(nodes(t).some(n=>n.type==='Settings')&&!text(t).includes('Provo çdo 5 min'),'settings expose real reminders without demo controls');
 ok(!nodes(t).some(n=>n.props.className?.includes('notification-row')),'settings are a separate screen');
 nodes(t).find(n=>n.props['aria-label']==='Kthehu te njoftimet').props.onClick();t=f.render();
 ok(nodes(t).filter(n=>n.props.className?.includes('notification-row')).length===2,'back restores notification list');
@@ -59,8 +60,16 @@ ok(nodes(t).find(n=>n.props.key==='faculty_qa').props.className.includes('is-unr
 ok(nodes(t).filter(n=>n.type==='img'&&n.props.src===sourceLogo).length===2,'faculty notice and official link both use the logo');
 ok(!nodes(nodes(t).find(n=>n.props.key==='group_qa')).some(n=>n.type==='img'),'group announcements keep their own visual identity');
 ok(!nodes(t).some(n=>n.props.key==='jobs_qa'),'unread filter continues to exclude already read items');
+ok(!text(t).includes('Nga Universiteti i Prishtinës')&&!text(t).includes('Nga fakulteti'),'notices share one list without source headings');
 f.c.notificationTab='read';t=f.render();
 ok(nodes(t).some(n=>n.type==='img'&&n.props.src==='./assets/story-logo-kosovajob.svg'),'KosovaJob items use their own source logo');
+f=notificationFixture({notificationUnreadCount:52, notificationFeed:Array.from({length:52},(_,i)=>({
+  id:`job:${i}`,group:'jobs',title:`Shpallja ${i+1}`,unread:true,action(){}
+}))});
+t=f.render();
+ok(nodes(t).filter(n=>n.props.className?.includes('notification-row')).length===40,'large job lists render their first 40 notices');
+find(t,'notification-more').props.onClick();
+ok(nodes(f.render()).some(n=>n.props.key==='job:51'),'the remaining job notices can be reached');
 ok(!html.includes('./assets/semester-materials.js')&&!html.includes('ce(Materials,'),'course list no longer mounts the semester materials card');
 
 // Presentation keeps specific video titles, dates and their original destinations.
@@ -83,10 +92,10 @@ function groupFeed(extra={}) {
  const actions=[], writes=[];
  const entry=(id,props={})=>({done:false,item:{id,title:'Njoftim '+id,body:'Detaje',createdAt:'2026-11-24',scopeId:'psych_1',group:'Grupi 1',...props}});
  const state=vm.createContext({adminAccessEvents:[],appNotifications:[{id:'schedule_1',title:'Ligjërata',detail:'08:00',action(){}}],sortedDeadlines:[],enrolledCourses:[],userAndCourseVideos:[],courseVideoFeed:[],isInstructorAccount:true,
- currentExternalStories:[],kosovaJobArrivals:[],
+ currentExternalStories:[],upStoryOpened:{},upStoryStates:new Map(),openExternalStory:story=>actions.push(['story',story.id]),
  today:'2026-11-24',hubNoticesOn:true,isClassPresident:false,branchId:'psych',yearId:1,studentGroupId:'Grupi 1',UNIT_UI_ICONS:{calendar:'calendar'},notificationReadIds:[],groupMessageReadIds:[],unreadGroupMessageIds:new Set(['g1']),
  groupAnnouncementEntries:[entry('g1'),entry('old'),entry('other',{scopeId:'social_1'}),entry('g2',{group:'Grupi 2'}),{...entry('done'),done:true}],formatDateSq:d=>d,
- notificationOpenedAt:new Map(),notificationOpenedKey:'u_notifications_opened_at',
+ notificationOpenedAt:new Map([['group_notice_old',Date.now() - 60_000]]),notificationOpenedKey:'u_notifications_opened_at',
  readNotificationOpenedAt:()=>new Map(),setNotificationOpenedAt:value=>{state.notificationOpenedAt=value;},
  setNotificationReadIds:ids=>actions.push(['read',...ids]),setGroupMessageReadIds:ids=>actions.push(['group-read',...ids]),unitStorage:{setItem:(k,v)=>writes.push([k,v])},
  setNotificationPreviewOpen:v=>actions.push(['preview',v]),setGroupMessagesOpen:v=>actions.push(['messages',v]),setNotificationTab:v=>actions.push(['tab',v]),setNotificationCenterOpen:v=>actions.push(['center',v]),setHubOpenId:v=>actions.push(['hub',v]),...extra});
@@ -106,17 +115,15 @@ ok(JSON.stringify(gf.actions)==='[["preview",false],["messages",false],["tab","g
 ok(groupFeed({hubNoticesOn:false}).feed.every(n=>!n.groupAnnouncementId),'group notification opt-out is preserved');
 ok(groupFeed({hubNoticesOn:false,isClassPresident:true}).feed.some(n=>n.groupAnnouncementId),'class president retains access');
 
-const openedAt = Date.parse('2026-12-06T09:00:00Z'), sixHours = 6 * 60 * 60 * 1000;
+const openedAt = Date.parse('2026-12-06T09:00:00Z'), day = 24 * 60 * 60 * 1000;
 let now = openedAt;
 const clock = class extends Date { static now() { return now; } };
 gf = groupFeed({Date:clock});
 const schedule = gf.feed.find(item=>item.id==='schedule_1');
 gf.state.mark([schedule.id]);
-ok(!gf.writes.some(([key])=>key===gf.state.notificationOpenedKey),'marking as read does not start the opening timer');
-gf.state.open(schedule);
 let openedRecord = gf.writes.find(([key])=>key===gf.state.notificationOpenedKey);
-ok(JSON.parse(openedRecord[1])[schedule.id]===openedAt,'first open stores the timestamp');
-now += sixHours - 1;
+ok(JSON.parse(openedRecord[1])[schedule.id]===openedAt,'marking the notice read starts the 24-hour timer');
+now += day - 1;
 const restored = new Map(Object.entries(JSON.parse(openedRecord[1])));
 gf = groupFeed({Date:clock,notificationOpenedAt:restored});
 ok(gf.feed.some(item=>item.id===schedule.id&&!item.unread),'reloading before expiry restores the opened notification as read');
@@ -128,8 +135,14 @@ vm.runInContext(section('  const nextNotificationExpiry =','  const androidNotif
 ok(scheduled.delay===1,'expiry updates the visible list without reopening it');
 now++;
 scheduled.fn();
-ok(refreshed&&!groupFeed({Date:clock,notificationOpenedAt:restored}).feed.some(item=>item.id===schedule.id),'the row disappears at six hours');
+ok(refreshed&&!groupFeed({Date:clock,notificationOpenedAt:restored}).feed.some(item=>item.id===schedule.id),'the row disappears after 24 hours');
 ok(groupFeed({Date:clock}).feed.some(item=>item.id===schedule.id&&item.unread),'unopened notifications do not expire from the opening timer');
+const jobs = ['superpuna','kosovajob'].map(source=>({id:`${source}_1`,source,isJob:true,title:'Pozitë',company:'Kompania',city:'Prishtinë'}));
+gf=groupFeed({Date:clock,currentExternalStories:jobs,upStoryOpened:{superpuna_1:{first:openedAt}}});
+ok(!gf.feed.some(item=>item.id==='job:superpuna_1'),'reading the job story starts the notification timer');
+ok(gf.feed.some(item=>item.id==='reminder:kosovajob:kosovajob_1'&&item.unread),'unread KosovaJob notices appear without opt-in phone alerts');
+gf.state.open(gf.feed.find(item=>item.id==='reminder:kosovajob:kosovajob_1'));
+ok(gf.actions.some(([kind,id])=>kind==='story'&&id==='kosovajob_1'),'the notice opens the matching job story');
 
 const searchActions=[];
 const c=vm.createContext({React:{createElement:h,Fragment:'Fragment'},ModalPortal:'Portal',search:'Psikologji',searchFilter:'all',searchMaterialLimit:36,courseMaterialSearch:{loading:false,failed:0},recentSearches:[],canSearchBooks:false,UNIT_UI_ICONS:{},unitUiIcon:()=>null,

@@ -89,9 +89,10 @@ assert.deepEqual([...job.requirements], jobSnapshot.jobs[0].requirements);
 assert.deepEqual([...job.qualifications], jobSnapshot.jobs[0].qualifications);
 assert.equal(parseJobFeed({ ...jobSnapshot, jobs:[{ ...jobSnapshot.jobs[0], qualifications:undefined }] }, checkedAt), null);
 const criteriaFeed = parseJobFeed({ ...jobSnapshot, jobs:[{
-  ...jobSnapshot.jobs[0], requirements:[' Diplomë ', 'Diplomë', null, 'x'.repeat(181), 'Anglisht'], qualifications:[]
+  ...jobSnapshot.jobs[0], requirements:[' Diplomë ', 'Diplomë', null, 'x'.repeat(1001), 'Anglisht',
+    'Përvojë me klientë', 'Aftësi komunikimi', 'Patentë shoferi'], qualifications:[]
 }] }, checkedAt);
-assert.deepEqual([...criteriaFeed.stories[0].requirements], ['Diplomë', 'Anglisht']);
+assert.deepEqual([...criteriaFeed.stories[0].requirements], ['Diplomë', 'Anglisht', 'Përvojë me klientë', 'Aftësi komunikimi', 'Patentë shoferi']);
 assert.equal(criteriaFeed.stories[0].qualifications.length, 0);
 assert.equal(master.requirements, undefined);
 assert.ok(status(job, checkedAt));
@@ -112,6 +113,8 @@ assert.equal(kosovaJob.sourceUrl, kosovaJobSnapshot.jobs[0].url);
 assert.ok(kosovaJobFeed.stories.length > 3);
 assert.ok(kosovaJobFeed.stories.some(story => story.category === 'Psikologji'));
 assert.ok(kosovaJobFeed.stories.some(story => story.category === 'Shkenca Kompjuterike'));
+assert.ok(kosovaJobFeed.stories.some(story => story.category === 'Vend pune'));
+assert.equal(kosovaJobFeed.stories.length, kosovaJobSnapshot.jobs.length);
 assert.equal(parseJobFeed({ ...kosovaJobSnapshot, scope:undefined }, kosovaJobCheckedAt, 'kosovajob'), null);
 assert.equal(parseJobFeed({ ...kosovaJobSnapshot, jobs:[{ ...kosovaJobSnapshot.jobs[0], field:'marketing' }] }, kosovaJobCheckedAt, 'kosovajob').stories.length, 0);
 assert.ok(status(kosovaJob, kosovaJobCheckedAt));
@@ -234,10 +237,12 @@ assert.equal(sourceBadge(card), master.sourceLogo);
 const kjStory = kosovaJobFeed.stories.find(story => story.companyLogo && story.thumbnail);
 const kjSource = kosovaJobSnapshot.jobs.find(job => 'kosovajob_' + job.slug === kjStory.id);
 const StoryArtwork = context.window.FakultetiUPStories.StoryArtwork;
+const EmployerLogo = context.window.FakultetiUPStories.EmployerLogo;
 const kjCover = artwork(context.preview(kjStory)).children[1];
 assert.equal(kjCover.props.src, kjSource.thumbnail);
 assert.match(kjCover.props.className, /up-story-company-logo/);
 assert.equal(StoryArtwork({ story:kjStory }).children[1].props.src, kjSource.image);
+assert.equal(EmployerLogo({ story:kjStory }).props.src, kjSource.thumbnail);
 assert.equal(StoryArtwork({ story:{ ...kjStory, thumbnail:'' } }).children[1].props.src, kjSource.thumbnail);
 const [invalidCompanyLogo] = parseJobFeed({ ...kosovaJobSnapshot, jobs:[{
   ...kjSource, thumbnail:'https://cdn.kosovajob.com.example.org/admin/companyLogos/logo.png'

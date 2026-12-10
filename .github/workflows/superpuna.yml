@@ -24,7 +24,7 @@ jobs:
     env:
       JOB_SOURCE: ${{ matrix.source }}
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Publish the public feed

@@ -20,10 +20,10 @@ STORY_IMAGE = re.compile(r'https://(?:cdn\.|www\.)?kosovajob\.com/admin/uploads/
 PSYCHOLOGY = re.compile(r'psikolog|psycholog|psikosocial|psychosocial|psikoterap|psychotherap|mental health|sh[ëe]ndet(?:i|it)? mendor', re.I)
 TECH = re.compile(r'\b(?:IT|TI|ICT|TIK)[-\s/]|informatik|shkenca kompjuterike|computer science|\bsoftware\b|\bdeveloper\b|devops|sysadmin|\bhelpdesk\b|siguris[ëe] s[ëe] informacionit|cybersecurity|\bdata (?:engineer|scientist|analyst)\b|\bAI engineer\b|machine learning|\bUX[/ ]|rrjete[t]? kab[ëe]?llore', re.I)
 NON_JOB = re.compile(r'prokurim|tender|request for (?:offer|quotation|proposal)|(?:ftes[ëe]|thirrje) p[ëe]r ofert|çmim ofert|trajnim [\d1]', re.I)
-PREFERRED = re.compile(r'prefer|perpares|avantazh|nice[ -]to[ -]have|desirable|\ba plus\b')
-REQUIRED_SQ = re.compile(r'kualifikim|kerkes|kriter|nevojitet.{0,35}aplik|profili? i kandidat')
-REQUIRED_EN = re.compile(r'requirements|qualifications|ideal candidate|looking for|what (?:you bring|we need)|must[ -]have|required|your profile|dein profil|das bringst du mit|anforderungen')
-ELIGIBILITY = re.compile(r'diplom|bachelor|master|license|patent|përvoj|experience|gjuh|english|german|deutsch|ausbildung|french|student', re.I)
+PREFERRED = re.compile(r'prefer|perpares|avantazh|nice[ -]to[ -]have|desirable|\ba plus\b|von vorteil|wunschenswert')
+REQUIRED = re.compile(r'kualifikim|kerkes|kriter|kushtet.{0,24}(?:pozit|punesim)|aftesi.{0,28}kerkuar|profili? i kandidat|requirements|qualifications|ideal candidate|what (?:you bring|we need)|must[ -]have|your profile|dein profil|das bringst du mit|anforderungen|deine qualifikationen|potrebne kvalifikacije|uslovi za')
+OTHER_SECTION = re.compile(r'^(?:detyrat|pergjegjesite?|pershkrimi|cfare ofrojme|ofrojme|perfitimet|dokumentet|dokumentacioni|procedura|afati|aplikimi|menyra e aplikimit|shenim|titulli i vendit|pozita|responsibilities|duties|what we offer|our offer|benefits|deine aufgaben|deine benefits|wir bieten|si te aplik\w*|how to apply|application process|bewerbung|dokumentacija|opis posla|nacin prijave)\b')
+APPLICATION_LINE = re.compile(r'^(?:per te aplikuar|apliko|aplikacionet|kandidatet e interesuar|formulari|konkursi|vetem kandidatet|to apply|apply now|send your|afati i fundit|prijave|napomena|formalna procena)\b')
 
 
 def plain(markup):
@@ -56,15 +56,13 @@ def candidates(html, now, industry=None):
         if not label or len(label) > 160 or NON_JOB.search(label):
             continue
         field = 'psychology' if PSYCHOLOGY.search(label) else 'computing' if industry == 15 or TECH.search(label) else ''
-        if not field and industry not in (11, 23):
-            continue
         date = re.search(r'\bdate="([^"]+)"', title[0])
         end = re.search(r'\bdata-end="(\d+)"', tag)
         posted = re.search(r'\bdata-ins="(\d+)"', tag)
         try:
             deadline = datetime.fromtimestamp(int(end[1]), shared.KOSOVO) if end else shared.local_time(date[1])
             published = datetime.fromtimestamp(int(posted[1]), timezone.utc).isoformat() if posted else ''
-        except (TypeError, ValueError, OverflowError, OSError):
+        except (TypeError, ValueError, OverflowError, OSError, IndexError):
             continue
         if deadline <= now:
             continue
@@ -77,27 +75,36 @@ def candidates(html, now, industry=None):
 
 def criteria(body):
     groups = {'requirements':[], 'qualifications':[]}
-    blocks = re.compile(r'<h[1-6]\b[^>]*>(.*?)</h[1-6]>|<p\b[^>]*>(.*?)</p>', re.I | re.S)
-    headings = []
+    blocks = re.compile(r'<(h[1-6]|p|li)\b[^>]*>(.*?)</\1>', re.I | re.S)
+    group = None
     for match in blocks.finditer(body):
-        label = ''.join(char for char in normalize('NFKD', plain(match[1] or match[2] or '').lower())
+        tag, markup = match.groups()
+        value = plain(markup).strip('\u2060 •–-')
+        if not value:
+            continue
+        label = ''.join(char for char in normalize('NFKD', value.casefold())
                         if not '\u0300' <= char <= '\u036f')
-        if not 0 < len(label) <= 100 or label.startswith(('•', '–', '-')):
+        bold = re.search(r'<(?:strong|b)\b[^>]*>(.*?)</(?:strong|b)>', markup, flags=re.I | re.S)
+        heading = tag.lower().startswith('h') or tag.lower() == 'p' and len(label) <= 100 and (
+            label.endswith(':') or bold and plain(bold[1]).strip(' •–-') == value)
+        if heading and OTHER_SECTION.search(label):
+            group = None
             continue
-        if match[1] or re.fullmatch(r'\s*<(?:strong|b)\b[^>]*>.*?</(?:strong|b)>\s*', match[2], flags=re.I | re.S) or label.endswith(':'):
-            headings.append((match, label))
-    required = REQUIRED_SQ if any(REQUIRED_SQ.search(label) for _, label in headings) else REQUIRED_EN
-    for index, (match, label) in enumerate(headings):
-        group = 'qualifications' if PREFERRED.search(label) else 'requirements' if required.search(label) else None
-        if group is None or len(label) > 100:
+        if heading and (PREFERRED.search(label) or REQUIRED.search(label)):
+            group = 'qualifications' if PREFERRED.search(label) else 'requirements'
             continue
-        end = headings[index + 1][0].start() if index + 1 < len(headings) else len(body)
-        section = body[match.end():end]
-        for li, paragraph in re.findall(r'<li\b[^>]*>(.*?)</li>|<p\b[^>]*>(.*?)</p>', section, flags=re.I | re.S):
-            value = plain(li or paragraph).strip('\u2060')
-            value = value.lstrip('•–- ')
-            if not value or re.match(r'(?:për të aplikuar|apliko|to apply|apply now|send your|afati i fundit)\b', value, re.I):
+        if tag.lower().startswith('h'):
+            group = None
+        if group is None or heading:
+            continue
+        for line in re.split(r'<br\s*/?>', markup, flags=re.I):
+            value = plain(line).strip('\u2060 •–-')
+            line_start = ''.join(char for char in normalize('NFKD', value.casefold()) if not '\u0300' <= char <= '\u036f')
+            if not value:
                 continue
+            if APPLICATION_LINE.search(line_start) or OTHER_SECTION.search(line_start):
+                group = None
+                break
             optional = re.match(r'^preferohet(?:\s+(?:të\s+)?ketë)?\s+|^preferably\s+', value, flags=re.I)
             aside = re.search(r'\(([^()]+?)\s+(?:preferred|preferohet)\)', value, flags=re.I)
             if optional:
@@ -109,13 +116,7 @@ def criteria(body):
                 groups['qualifications'].append(value)
             else:
                 groups[group].append(value)
-        if group == 'requirements' and re.search(r'previous experience is not required|p[eë]rvoj[aë].{0,18}nuk (?:[eë]sht[eë]|k[eë]rkohet)', plain(section), re.I):
-            groups[group].insert(0, 'Përvoja e mëparshme nuk kërkohet')
-    for key, limit, budget in (('requirements', 4, 32), ('qualifications', 2, 20)):
-        ranked = sorted(groups[key], key=lambda item: not ELIGIBILITY.search(item))
-        previews = shared.criteria_preview('\n'.join(ranked), limit, budget)
-        groups[key] = [item for item in previews if not item.endswith('…') or len(item.split()) >= 3]
-    return groups
+    return {key:list(dict.fromkeys(value for value in values if 0 < len(value) <= 1000)) for key, values in groups.items()}
 
 
 def detail(job, html, now):
@@ -141,10 +142,8 @@ def detail(job, html, now):
         field = 'psychology'
     if not field and any(TECH.search(item) for item in groups['requirements']):
         field = 'computing'
-    if not field:
-        return None
     criteria_in_attachment = not any(groups.values()) and bool(re.search(r'<img\b|<a\b[^>]*\.pdf', body[1], re.I))
-    return {**job, **groups, 'field':field, 'criteriaInAttachment':criteria_in_attachment,
+    return {**job, **groups, 'field':field or 'general', 'criteriaInAttachment':criteria_in_attachment,
             'image':shared.story_image(body[1], ORIGIN, STORY_IMAGE, html),
             'company':plain(company[1]), 'deadline':deadline.isoformat()}
 
@@ -177,14 +176,14 @@ def main():
         except (URLError, TimeoutError, ValueError):
             return False, previous.get(candidate['slug'])
 
-    with ThreadPoolExecutor(max_workers=4) as workers:
+    with ThreadPoolExecutor(max_workers=12) as workers:
         results = list(workers.map(verify, listings.values()))
     if results and not any(ok for ok, _ in results):
         raise ValueError('Could not verify the KosovaJob detail pages')
     jobs = [job for _, job in results if job]
-    jobs.sort(key=lambda job: (job['field'] == 'psychology', int(job['slug'])), reverse=True)
-    args.output.write_text(json.dumps({'version':2, 'checkedAt':now.isoformat(), 'scope':'computing-psychology', 'jobs':jobs}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print(f'Verified {len(jobs)} matching KosovaJob listings')
+    jobs.sort(key=lambda job: (job.get('publishedAt', ''), int(job['slug'])), reverse=True)
+    args.output.write_text(json.dumps({'version':2, 'checkedAt':now.isoformat(), 'scope':'all-active', 'jobs':jobs}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print(f'Published {len(jobs)} active KosovaJob listings ({sum(not ok for ok, _ in results)} detail checks could not be completed)')
 
 
 if __name__ == '__main__':

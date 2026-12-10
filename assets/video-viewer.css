@@ -366,13 +366,19 @@
 .up-story-image[data-fit="contain"] .up-story-artwork-photo:not(.up-story-company-logo) { object-fit:contain; background:#0b1728; }
 .up-story-image .up-story-company-logo { padding:14px; }
 .up-story-copy { color:#cbd9ea; font-size:clamp(13px,3.4vw,16px); line-height:1.42; }
+.job-story-employer { display:flex; align-items:center; gap:10px; min-width:0; }
+.job-story-employer p { margin:0; overflow-wrap:anywhere; }
+.job-story-employer-logo {
+  display:block; flex:none; width:clamp(62px,16vw,88px); height:40px; padding:5px;
+  border-radius:9px; background:#fff; object-fit:contain;
+}
 .up-story-copy > :is(p,h2) { margin:0; }
 .up-story-copy h2 { margin:5px 0 8px; font-size:clamp(22px,5.9vw,34px); line-height:1.08; letter-spacing:-.03em; color:#fff; font-weight:750; }
 .up-story-copy .up-story-category { color:#a9d2ff; font-size:11px; line-height:1.15; font-weight:700; }
 .up-story-copy .up-story-deadline { margin-top:10px; color:#ffdfa5; font-weight:650; }
 .up-story-copy a { position:relative; z-index:4; display:inline-flex; align-items:center; min-height:30px; color:#b6d9ff; text-decoration:underline; font-size:12px; }
 .superpuna-story-layout { gap:clamp(10px,2.3dvh,18px); }
-.superpuna-story-layout .up-story-image { flex-shrink:2; max-height:min(24dvh,175px); }
+.superpuna-story-layout .up-story-image[data-fit] { flex:0 0 clamp(74px,21dvh,175px); }
 .superpuna-story-copy {
   position:relative; z-index:3; min-height:0; max-height:100%; overflow:auto; overscroll-behavior:contain;
   touch-action:pan-y; scrollbar-width:thin; overflow-wrap:anywhere;
@@ -397,7 +403,11 @@
   .up-story-layout { flex-direction:row; align-items:center; padding-inline:20px; }
   .up-story-image[data-fit] { flex-basis:46%; height:100%; }
   .up-story-copy { flex:1; min-width:0; }
-  .superpuna-story-layout .up-story-image { flex-basis:36%; max-height:100%; }
+  .superpuna-story-layout .up-story-image[data-fit] { flex-basis:36%; max-height:100%; }
+}
+@media (max-width:350px) {
+  .superpuna-story-layout { padding-inline:12px; }
+  .superpuna-story-criteria > div { padding:8px 9px; }
 }
 
 /* Give YouTube's own controls room within the centered frame. */

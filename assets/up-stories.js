@@ -10,7 +10,7 @@
     superpuna:{ name:'Superpuna', mark:'SP', logo:'./assets/story-logo-superpuna.png' },
     kosovajob:{ name:'KosovaJob', mark:'KJ', logo:'./assets/story-logo-kosovajob.svg' }
   };
-  const jobFields = { computing:'Shkenca Kompjuterike', psychology:'Psikologji' };
+  const jobFields = { computing:'Shkenca Kompjuterike', psychology:'Psikologji', general:'Vend pune' };
   const companyLogoUrl = /^https:\/\/cdn\.kosovajob\.com\/admin\/companyLogos\/[\w.-]+\.(?:png|jpe?g|webp)$/i;
   const jobPhotos = {
     superpuna:/^https:\/\/superpuna\.rks-gov\.net\/(?:storage|uploads)\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)$/i,
@@ -62,6 +62,19 @@
         onLoad:event => { event.currentTarget.dataset.loaded = 'true'; },
         onError:event => { delete event.currentTarget.dataset.loaded; }
       }));
+  }
+
+  function EmployerLogo({ story }) {
+    const h = global.React.createElement;
+    return story.source === 'kosovajob' && (story.thumbnail || !story.companyLogo) && h('img', {
+      className:'job-story-employer-logo', src:story.companyLogo || story.sourceLogo,
+      alt:story.companyLogo ? `Logoja e ${story.company}` : story.sourceName,
+      decoding:'async', draggable:false, referrerPolicy:'no-referrer',
+      onError:event => { if (story.companyLogo && event.currentTarget.getAttribute('src') === story.companyLogo) {
+        event.currentTarget.alt = story.sourceName;
+        event.currentTarget.src = story.sourceLogo;
+      } }
+    });
   }
   const jobAlertKey = 'u_kosovajob_alerts_v1';
   const day = 86400000;
@@ -186,11 +199,11 @@
     const checkedAt = Date.parse(data?.checkedAt);
     if (!Object.hasOwn(jobSources, source) || !Number.isFinite(checkedAt) || checkedAt > now + 300000 || !Array.isArray(data.jobs)) return null;
     const isKosovaJob = source === 'kosovajob';
-    if (isKosovaJob && data.scope !== 'computing-psychology') return null;
+    if (isKosovaJob && !['all-active','computing-psychology'].includes(data.scope)) return null;
     if (data.jobs.some(item => !Array.isArray(item?.requirements) || !Array.isArray(item?.qualifications))) return null;
     const labelDate = new Intl.DateTimeFormat('sq', { timeZone:'Europe/Belgrade', dateStyle:'long', timeStyle:'short', hourCycle:'h23' });
     const listingDate = new Intl.DateTimeFormat('sv', { timeZone:'Europe/Belgrade', year:'numeric', month:'2-digit', day:'2-digit' });
-    const criteria = (items, limit) => [...new Set(items.filter(value => typeof value === 'string' && value.trim() && value.length <= 180).map(value => value.trim()))].slice(0, limit);
+    const criteria = items => [...new Set(items.filter(value => typeof value === 'string' && value.trim() && value.length <= 1000).map(value => value.trim()))];
     const jobs = [];
     const seen = new Set();
     for (const item of data.jobs) {
@@ -208,7 +221,7 @@
         ? item.thumbnail : '';
       seen.add(item.slug);
       jobs.push({ title:item.title, company:item.company, city:item.city, published, deadline:item.deadline,
-        requirements:criteria(item.requirements, 4), qualifications:criteria(item.qualifications, 2),
+        requirements:criteria(item.requirements), qualifications:criteria(item.qualifications),
         id:`${source}_${item.slug}`, kind:'article', externalStory:true, source, url:'', isJob:true,
         sourceName:jobSources[source].name, sourceMark:jobSources[source].mark, sourceLogo:jobSources[source].logo,
         label:item.title, category:isKosovaJob ? jobFields[item.field] : 'Vend pune', field:item.field, sector:item.sector,
@@ -217,7 +230,7 @@
         deadlineLabel:labelDate.format(deadline),
         sourceUrl, searchPosting, thumbnail, companyLogo, photoFit:'contain', photoAlt:thumbnail ? `Pamje nga shpallja e ${item.company}` : '' });
     }
-    return { stories:jobs, checkedAt };
+    return { stories:jobs, checkedAt, scope:isKosovaJob ? data.scope : undefined };
   }
 
   async function loadJobs(source = 'superpuna') {
@@ -256,17 +269,23 @@
     } catch {}
   }
 
-  function observeJobAlerts(state, jobs, now) {
+  function observeJobAlerts(state, jobs, now, scope) {
     if (!state || !jobs) return state;
+    if (scope === 'all-active' && state.scope !== scope) {
+      return { ...state, scope, known:jobs.map(job => job.id) };
+    }
     const known = new Set(state.known || []);
-    const additions = jobs.filter(job => Date.parse(job.deadline) > now && !known.has(job.id));
+    const active = jobs.filter(job => Date.parse(job.deadline) > now);
+    const additions = active.filter(job => !known.has(job.id));
     if (!additions.length && state.known) return state;
     const arrivals = { ...state.arrivals };
     for (const job of additions) {
       known.add(job.id);
       if (Number.isFinite(job.publishedAt) ? job.publishedAt >= state.since : state.known !== null) arrivals[job.id] = now;
     }
-    return { ...state, known:[...known].slice(-500), arrivals:Object.fromEntries(Object.entries(arrivals).slice(-500)) };
+    const activeIds = new Set(active.map(job => job.id));
+    const recent = [...known].filter(id => !activeIds.has(id)).slice(-500);
+    return { ...state, known:[...recent, ...activeIds], arrivals:Object.fromEntries(Object.entries(arrivals).filter(([id]) => activeIds.has(id))) };
   }
 
   function windowFor(story, record = {}) {
@@ -306,5 +325,5 @@
   function writeOpens(storage, records) {
     try { storage.setItem(storageKey, JSON.stringify(records)); } catch {}
   }
-  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, StoryArtwork };
+  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, StoryArtwork, EmployerLogo };
 })(window);

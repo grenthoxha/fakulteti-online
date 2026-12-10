@@ -9,7 +9,7 @@ import re
 import unicodedata
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
-from urllib.parse import urlencode, urljoin
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 
@@ -17,7 +17,6 @@ PORTAL = 'https://epunesimi.rks-gov.net'
 PUBLIC_JOBS = PORTAL + '/Home/PublicJobs?activeMeasureId=2'
 JOB_PATH = r'/Home/PublicJobDetails/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}'
 KOSOVO = ZoneInfo('Europe/Belgrade')
-STUDENT_CATEGORIES = {'administration', 'education', 'finance', 'information_technology', 'juridical', 'management', 'marketing'}
 STORY_IMAGE = re.compile(r'https://superpuna\.rks-gov\.net/(?:storage|uploads)/(?:[a-z0-9_-]+/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)', re.I)
 
 
@@ -97,34 +96,18 @@ def active_previous(path, now):
     return active
 
 
-def criteria_preview(value, limit, word_budget):
+def criteria_lines(value):
     if not isinstance(value, str) or not value.strip():
         return []
     text = re.sub(r'</?(?:p|li|div)\b[^>]*>|<br\b[^>]*>', '\n', value, flags=re.I)
     text = unescape(re.sub(r'</?[a-z][^>]*>', '', text, flags=re.I))
-    chunks = re.split(r'\r?\n+|[•▪●;]+|\s+[-–]\s+|(?<=[.!?])\s+(?=[A-ZËÇ])|\s+(?=(?:Aftësi|Njohuri|Përvojë|Gjuhë|Patentë)\s)', text)
+    chunks = re.split(r'\r?\n+|[•▪●]+', text)
     chunks = [' '.join(re.sub(r'^\s*(?:[-–]+|\d+[.)])\s*', '', chunk).split()).rstrip(' .') for chunk in chunks]
-    chunks = list(dict.fromkeys(chunk for chunk in chunks if any(char.isalpha() for char in chunk)))
-    eligibility = re.compile(r'diplom|student|bachelor|master|certifik|patent|licenc|përvoj|pervoj|\d+\s*vjet|gjuh|anglisht|gjermanisht', re.I)
-    ranked = sorted(enumerate(chunks), key=lambda entry: (not eligibility.search(entry[1]), entry[0]))[:limit]
-    selected = []
-    for index, chunk in ranked:
-        chunk = re.sub(r'\s*\((?:preferohet|avantazh)\)?$', '', chunk, flags=re.I) or chunk
-        words = chunk.split()
-        line_budget = min(15, word_budget)
-        excerpt = ' '.join(words[:line_budget])
-        if len(words) > line_budget:
-            excerpt = excerpt.split(' (', 1)[0] + '…'
-        selected.append((index, excerpt))
-        word_budget -= min(len(words), line_budget)
-        if word_budget <= 0:
-            break
-    return [chunk for _, chunk in sorted(selected)]
+    return list(dict.fromkeys(chunk for chunk in chunks if len(chunk) <= 1000 and any(char.isalpha() for char in chunk)))
 
 
-def choose_jobs(jobs, now, previous=()):
+def choose_jobs(jobs, now):
     selected = {}
-    retained = {}
     for row in jobs:
         try:
             slug = row['slug']
@@ -139,25 +122,16 @@ def choose_jobs(jobs, now, previous=()):
             if not all(0 < len(value) <= 160 for value in (title, company, city)):
                 continue
             category = row['category_name'].rsplit('.', 1)[-1]
-            internship = bool(re.search(r'praktik|\bintern|student|junior', title, re.IGNORECASE))
-            if not internship and category not in STUDENT_CATEGORIES:
-                continue
-            score = (internship, published)
             item = {'slug':slug, 'title':title, 'company':company, 'city':city,
                     'published':published.date().isoformat(), 'deadline':deadline.isoformat(), 'sector':category,
                     'image':story_image(' '.join(row.get(key) or '' for key in ('description', 'role_overview', 'responsibilities')),
                                         'https://superpuna.rks-gov.net', STORY_IMAGE),
-                    'requirements':criteria_preview(row.get('requirements'), 4, 32),
-                    'qualifications':criteria_preview(row.get('preferred_qualifications'), 2, 20)}
-            if slug in previous:
-                retained[slug] = item
-            if category not in selected or score > selected[category][0]:
-                selected[category] = (score, item)
+                    'requirements':criteria_lines(row.get('requirements')),
+                    'qualifications':criteria_lines(row.get('preferred_qualifications'))}
+            selected[slug] = item
         except (KeyError, TypeError, ValueError, AttributeError):
             continue
-    ranked = sorted(selected.values(), key=lambda entry: entry[0], reverse=True)
-    newest = {item['slug']:item for _, item in ranked[:3]}
-    return list({**newest, **retained}.values())
+    return list(selected.values())
 
 
 def portal_page(url):
@@ -177,6 +151,37 @@ def public_job_paths(html):
     if not paths and (not count or int(count[1]) != 0):
         raise ValueError('Could not read listed Superpuna announcements')
     return paths
+
+
+def public_listing_paths():
+    paths = {}
+    pages = [PUBLIC_JOBS]
+    for url in pages:
+        html = portal_page(url)
+        paths.update(dict.fromkeys(public_job_paths(html)))
+        for raw_link in re.findall(r'\bhref="([^"]+)"', html, flags=re.I):
+            link = urljoin(url, unescape(raw_link))
+            parts = urlsplit(link)
+            query = parse_qs(parts.query)
+            if (link not in pages and parts.scheme == 'https' and parts.netloc == 'epunesimi.rks-gov.net'
+                    and parts.path == '/Home/PublicJobs' and query.get('activeMeasureId') == ['2']
+                    and set(query) == {'activeMeasureId', 'page'} and re.fullmatch(r'[1-9]\d*', query['page'][0])):
+                pages.append(link)
+    return paths
+
+
+def panel_criteria(html, panel_ids):
+    identifier = '|'.join(panel_ids)
+    start = re.search(rf'<(div|section)\b[^>]*\bid="(?:tab-|pane-|panel-)?(?:{identifier})"[^>]*>', html, flags=re.I)
+    if not start:
+        return []
+    depth = 1
+    remainder = html[start.end():]
+    for tag in re.finditer(rf'<(/?){start[1]}\b[^>]*>', remainder, flags=re.I):
+        depth += -1 if tag[1] else 1
+        if depth == 0:
+            return criteria_lines(remainder[:tag.start()])
+    return []
 
 
 def portal_detail(path, html, now):
@@ -200,14 +205,13 @@ def portal_detail(path, html, now):
         requirements.append('Arsimi: ' + education[1])
     if experience:
         requirements.append('Përvoja: ' + experience[1])
-    section = re.search(r'<(?:div|section)\b[^>]*\bid="(?:tab-|pane-|panel-)?(?:requirements|job-requirements)"[^>]*>(.*?)</(?:div|section)>', body, flags=re.I | re.S)
-    if section:
-        requirements.extend(criteria_preview(section[1], 4, 48))
+    requirements.extend(panel_criteria(body, ('requirements', 'job-requirements')))
+    qualifications = panel_criteria(body, ('qualifications', 'preferred-qualifications'))
     name, company = (' '.join(unescape(value).split()) for value in title.groups())
     return {'slug':path.rsplit('/',1)[-1].lower(), 'title':name, 'company':company, 'city':city[0].strip() if city else 'Kosovë',
             'published':datetime.strptime(opened[1], '%d.%m.%Y').date().isoformat(), 'deadline':deadline.isoformat(),
             'url':PORTAL + path, 'sector':'information_technology' if re.search(r'softuer|developer', name, re.I) else '',
-            'image':'', 'requirements':requirements[:6], 'qualifications':[]}
+            'image':'', 'requirements':requirements, 'qualifications':qualifications}
 
 
 def keep_portal_job(job, now):
@@ -250,7 +254,7 @@ def same_listing(legacy, job):
 
 
 def refresh_portal_jobs(now, previous):
-    jobs = {PORTAL + path:{'url':PORTAL + path} for path in public_job_paths(portal_page(PUBLIC_JOBS))}
+    jobs = {PORTAL + path:{'url':PORTAL + path} for path in public_listing_paths()}
     legacy = []
     for job in previous.values():
         url = job.get('url')
@@ -289,7 +293,7 @@ def main():
     args = cli.parse_args()
     now = datetime.now(timezone.utc)
     previous = active_previous(args.previous, now)
-    jobs = choose_jobs(parse_jobs(args.source.read_text(encoding='utf-8')), now, previous) if args.source else refresh_portal_jobs(now, previous)
+    jobs = choose_jobs(parse_jobs(args.source.read_text(encoding='utf-8')), now) if args.source else refresh_portal_jobs(now, previous)
     result = {'version':2, 'checkedAt':now.replace(microsecond=0).isoformat(), 'jobs':jobs}
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f"Verified {len(result['jobs'])} Superpuna listings")

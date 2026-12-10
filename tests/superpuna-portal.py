@@ -24,7 +24,9 @@ DETAIL_HTML = '''
 <dt>Niveli i edukimit</dt><dd>Bachelor</dd>
 <dt>Përvoja e punës</dt><dd>1-3 vite</dd><dt>Kohëzgjatja e punësimit</dt>
 <p>Skema 1.4 &quot;Superpuna&quot;</p>
-<section id="requirements"><ul><li>Njohuri të gjuhës angleze.</li></ul></section>
+<div id="requirements"><div><ul><li>Njohuri të gjuhës angleze.</li></ul></div>
+<ul><li>Komunikim me klientë</li></ul></div>
+<div id="preferred-qualifications"><ul><li>Përvojë në administratë</li></ul></div>
 '''
 
 
@@ -35,7 +37,14 @@ class SuperpunaPortalTest(unittest.TestCase):
         self.assertEqual(job['url'], source.PORTAL + DETAIL)
         self.assertEqual(job['deadline'], '2026-12-15T00:00:00+01:00')
         self.assertEqual(job['city'], 'Prishtinë')
-        self.assertEqual(job['requirements'], ['Arsimi: Bachelor', 'Përvoja: 1-3 vite', 'Njohuri të gjuhës angleze'])
+        self.assertEqual(job['requirements'], ['Arsimi: Bachelor', 'Përvoja: 1-3 vite', 'Njohuri të gjuhës angleze', 'Komunikim me klientë'])
+        self.assertEqual(job['qualifications'], ['Përvojë në administratë'])
+
+    def test_uses_the_second_public_page(self):
+        first = LISTING + '<a href="/Home/PublicJobs?activeMeasureId=2&amp;page=2">2</a>'
+        second = LISTING.replace(ID, '6ed43daa-6d1d-4b7b-87d0-962fa0aea00e')
+        with patch.object(source, 'portal_page', side_effect=[first, second, DETAIL_HTML, DETAIL_HTML]):
+            self.assertEqual(len(source.refresh_portal_jobs(NOW, {})), 2)
 
     def test_empty_new_portal_preserves_legacy_notice_until_its_deadline(self):
         with patch.object(source, 'portal_page', return_value=NO_JOBS):
