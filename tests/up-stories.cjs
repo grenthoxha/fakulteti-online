@@ -8,7 +8,8 @@ const html = fs.readFileSync(path.join(root, 'fakulteti-online.html'), 'utf8');
 const context = vm.createContext({ window:{}, URLSearchParams });
 vm.runInContext(fs.readFileSync(path.join(root, 'assets/up-stories.js'), 'utf8'), context);
 const { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens,
-  parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts } = context.window.FakultetiUPStories;
+  parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, parseUniversityAvailability } = context.window.FakultetiUPStories;
+const { removedAtSource } = require('../scripts/sync-university.cjs');
 const [master, latifi, ntu, bienale] = ['master-2025-26','latifi-2026-27','ntu-2027','bienale-arkitekture-2026']
   .map(id => stories.find(story => story.id === 'up_notice_' + id));
 const hour = 3600000, day = 24 * hour;
@@ -41,9 +42,10 @@ for (const story of [master, latifi, ntu]) {
   const initial = rememberOpen(story, first, {});
   assert.equal(rememberOpen(story, first + hour, initial), initial);
   assert.equal(status(story, first + day - 1, initial[story.id]).seen, true);
-  assert.equal(status(story, first + day, initial[story.id]).seen, true);
+  assert.equal(nextChange(story, first, initial[story.id]), first + day);
+  assert.equal(status(story, first + day, initial[story.id]), null);
   assert.equal(nextChange(story, first + day, initial[story.id]), reminder);
-  assert.equal(status(story, reminder - 1, initial[story.id]).seen, true);
+  assert.equal(status(story, reminder - 1, initial[story.id]), null);
   assert.equal(status(story, reminder, initial[story.id]).phase, 'reminder');
   assert.equal(status(story, reminder, initial[story.id]).seen, false);
   const final = rememberOpen(story, reminder, initial);
@@ -59,9 +61,14 @@ for (const story of [master, latifi, ntu]) {
 const publication = Date.parse('2026-12-04T12:00:00+01:00');
 const newsRecord = rememberOpen(bienale, publication, {});
 assert.equal(status(bienale, publication + day - 1, newsRecord[bienale.id]).seen, true);
-assert.equal(status(bienale, publication + day, newsRecord[bienale.id]).seen, true);
+assert.equal(status(bienale, publication + day, newsRecord[bienale.id]), null);
+assert.equal(nextChange(bienale, publication, newsRecord[bienale.id]), publication + day);
+assert.equal(nextChange(bienale, publication + day, newsRecord[bienale.id]), Infinity);
 assert.ok(status(bienale, Date.parse('2026-12-26')));
 assert.equal(nextChange(bienale, publication), Infinity);
+const availability = parseUniversityAvailability({version:1,checkedAt:new Date(publication).toISOString(),
+  removed:{[bienale.id]:bienale.sourceUrl,[master.id]:'https://example.org/other'}});
+assert.deepEqual({...availability.removed}, {[bienale.id]:bienale.sourceUrl});
 const store = new Map();
 const storage = { getItem:key=>store.get(key), setItem:(key,value)=>store.set(key,value) };
 writeOpens(storage, newsRecord);
@@ -69,6 +76,11 @@ assert.equal(readOpens(storage)[bienale.id].first, publication);
 assert.equal(readOpens({getItem:()=>'{invalid'})[bienale.id], undefined);
 
 const jobSnapshot = JSON.parse(fs.readFileSync(path.join(root, 'assets/superpuna-feed.json'), 'utf8'));
+if (!jobSnapshot.jobs.length) jobSnapshot.jobs.push({
+  slug:'test-listing', title:'Praktikë në administratë', company:'Kompania', city:'Prishtinë',
+  published:jobSnapshot.checkedAt.slice(0,10), deadline:new Date(Date.parse(jobSnapshot.checkedAt) + 5 * day).toISOString(),
+  requirements:['Diplomë Bachelor'], qualifications:[]
+});
 const checkedAt = Date.parse(jobSnapshot.checkedAt);
 const jobFeed = parseJobFeed(jobSnapshot, checkedAt);
 assert.equal(jobFeed.stories.length, jobSnapshot.jobs.length);
@@ -197,7 +209,7 @@ context.window.FakultetiApprovals = approvedAdmin;
 context.openExternalStory(kosovaJob);
 assert.deepEqual(calls.slice(8), ['home','scroll',kosovaJob.id,true]);
 delete context.window.FakultetiApprovals;
-assert.match(html, /group:story\.facultyId \|\| story\.facultyIds \? 'faculty' : 'university'/);
+assert.match(html, /const notificationFeed = currentExternalStories\.filter\(story => story\.source === 'university'\)/);
 assert.match(html, /\$\{story\.id\}_last24h/);
 assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
 const source = html.replace(/\r\n/g, '\n');
@@ -274,6 +286,9 @@ assert.match(html, /const kosovaJobStories = canViewKosovaJobs &&/);
 let fetchCount = 0;
 context.window.fetch = () => { fetchCount++; throw Error('Unexpected fetch'); };
 loadJobs('kosovajob').then(async result => {
+  assert.equal(await removedAtSource(bienale.sourceUrl, async () => ({status:404})), true);
+  assert.equal(await removedAtSource(bienale.sourceUrl, async () => ({status:403})), null);
+  assert.equal(await removedAtSource(bienale.sourceUrl, async () => ({status:200,ok:true,text:async () => '<title>Njoftim i UP-së</title>'})), false);
   assert.equal(result, null);
   assert.equal(fetchCount, 0);
   Object.assign(context, { AbortController, setTimeout, clearTimeout });

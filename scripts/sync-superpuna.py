@@ -238,7 +238,7 @@ def search_job_paths(title):
     try:
         return public_job_paths(portal_page(job_search_url(title)))
     except (URLError, TimeoutError, ValueError):
-        return []
+        return None
 
 
 def listing_key(job):
@@ -266,15 +266,17 @@ def refresh_portal_jobs(now, previous):
         else:
             legacy.append(job)
     with ThreadPoolExecutor(max_workers=6) as workers:
-        current = {job['url']:job for job in workers.map(lambda job:keep_portal_job(job, now), jobs.values())
-                   if job and job.get('slug')}
+        checked = dict(zip(jobs, workers.map(lambda job:keep_portal_job(job, now), jobs.values())))
+        current = {url:job for url, job in checked.items() if job and job.get('slug')}
         titles = dict.fromkeys(job['title'] for job in legacy if not any(same_listing(job, active) for active in current.values()))
-        found_urls = dict.fromkeys(PORTAL + path for paths in workers.map(search_job_paths, titles) for path in paths
+        searches = dict(zip(titles, workers.map(search_job_paths, titles)))
+        found_urls = dict.fromkeys(PORTAL + path for paths in searches.values() for path in paths or []
                                   if PORTAL + path not in jobs)
-        found = {job['url']:job for job in workers.map(lambda url:keep_portal_job({'url':url}, now), found_urls)
-                 if job and job.get('slug')}
+        searched = dict(zip(found_urls, workers.map(lambda url:keep_portal_job({'url':url}, now), found_urls)))
+        found = {url:job for url, job in searched.items() if job and job.get('slug')}
 
     candidates = {**current, **found}
+    uncertain_urls = {url for url, job in {**checked, **searched}.items() if job and not job.get('slug')}
     unmatched = []
     linked_urls = set()
     for job in legacy:
@@ -283,7 +285,10 @@ def refresh_portal_jobs(now, previous):
             [match] = matches
             linked_urls.add(match['url'])
             current[match['url']] = {**match, 'slug':job['slug']}
-        else:
+        elif not matches:
+            paths = searches.get(job['title'], [])
+            if paths is not None and not any(PORTAL + path in uncertain_urls for path in paths):
+                continue
             unmatched.append({**job, 'url':job_search_url(job['title'])})
     return [*current.values(), *unmatched]
 

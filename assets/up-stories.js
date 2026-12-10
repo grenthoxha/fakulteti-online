@@ -298,20 +298,25 @@
     const starts = story.startsAt ?? Date.parse(`${story.published}T00:00:00+01:00`);
     const deadline = Date.parse(story.deadline);
     const opened = Number.isFinite(record.first) ? record.first : null;
+    const finalOpened = Number.isFinite(record.final) ? record.final : null;
     const endTime = Date.parse(story.endsAt);
     const ends = Number.isFinite(endTime) ? endTime : Number.isFinite(deadline) ? deadline : Infinity;
-    return { starts, ends, opened, reminder: Number.isFinite(deadline) ? deadline - day : Infinity };
+    return { starts, ends, opened, finalOpened, reminder: Number.isFinite(deadline) ? deadline - day : Infinity };
   }
   function status(story, now, record = {}) {
-    const { starts, ends, opened, reminder } = windowFor(story, record);
+    const { starts, ends, opened, finalOpened, reminder } = windowFor(story, record);
     if (now < starts || now >= ends) return null;
-    if (now >= reminder) return { phase:'reminder', seen:Number.isFinite(record.final), until:ends };
-    return { phase:'initial', seen:opened !== null, until:Math.min(ends, reminder) };
+    const final = now >= reminder;
+    const readAt = final ? finalOpened : opened;
+    const until = Math.min(final ? ends : Math.min(ends, reminder), readAt === null ? Infinity : readAt + day);
+    return now < until ? { phase:final ? 'reminder' : 'initial', seen:readAt !== null, until } : null;
   }
-  function nextChange(story, now) {
-    const { starts, ends, reminder } = windowFor(story);
-    if (now >= ends) return Infinity;
-    return Math.min(...[starts, ends, reminder].filter(time => time > now));
+  function nextChange(story, now, record = {}) {
+    const visible = status(story, now, record);
+    if (visible) return visible.until;
+    const { starts, ends, reminder } = windowFor(story, record);
+    if (now < starts) return starts < ends ? starts : Infinity;
+    return now < reminder && reminder < ends ? reminder : Infinity;
   }
   function rememberOpen(story, now, records) {
     const record = records[story.id] || {};
@@ -331,5 +336,36 @@
   function writeOpens(storage, records) {
     try { storage.setItem(storageKey, JSON.stringify(records)); } catch {}
   }
-  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, StoryArtwork, EmployerLogo };
+  const universityAvailabilityKey = 'u_up_story_availability_v1';
+  function parseUniversityAvailability(data) {
+    if (data?.version !== 1 || !Number.isFinite(Date.parse(data.checkedAt)) || !data.removed ||
+        typeof data.removed !== 'object' || Array.isArray(data.removed)) return null;
+    return {
+      version:1, checkedAt:data.checkedAt,
+      removed:Object.fromEntries(stories.filter(story => data.removed[story.id] === story.sourceUrl)
+        .map(story => [story.id, story.sourceUrl]))
+    };
+  }
+  function readUniversityAvailability(storage) {
+    try { return parseUniversityAvailability(JSON.parse(storage.getItem(universityAvailabilityKey))); } catch { return null; }
+  }
+  function writeUniversityAvailability(storage, data) {
+    try { storage.setItem(universityAvailabilityKey, JSON.stringify(data)); } catch {}
+  }
+  async function loadUniversityAvailability() {
+    const remote = 'https://raw.githubusercontent.com/grenthoxha/fakulteti-online/refs/heads/university-feed/university-feed.json';
+    for (const url of [remote, './assets/university-feed.json']) {
+      const request = new AbortController();
+      const timeout = setTimeout(() => request.abort(), 5500);
+      try {
+        const response = await global.fetch(url, { signal:request.signal, cache:'no-cache', credentials:'omit' });
+        if (response.ok) {
+          const data = parseUniversityAvailability(await response.json());
+          if (data) return data;
+        }
+      } catch {} finally { clearTimeout(timeout); }
+    }
+    return null;
+  }
+  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, parseUniversityAvailability, readUniversityAvailability, writeUniversityAvailability, loadUniversityAvailability, StoryArtwork, EmployerLogo };
 })(window);

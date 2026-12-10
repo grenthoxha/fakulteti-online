@@ -24,7 +24,8 @@ const React={createElement:h,Fragment:'Fragment',
 };
 const root={FakultetiLocalMessages:{createStore:()=>store,preparePhoto:async()=>{calls.push('photo');return jpg;}},requestAnimationFrame:fn=>fn()};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../assets/group-messages-ui.js'),'utf8'),{window:root,React,Intl,Date,Promise,setTimeout,clearTimeout});
-const props={branchTitle:'Psikologji',yearTitle:'Viti I',language:'sq',Portal:'Portal',onClose:()=>calls.push('close')};
+const props={branchTitle:'Psikologji',yearTitle:'Viti I',language:'sq',Portal:'Portal',onClose:()=>calls.push('close'),
+ groupAgenda:()=>h('section',{className:'mx-hub'},'Njoftim nga grupi'),groupUnreadCount:2};
 const render=()=>{cursor=0;return root.FakultetiGroupMessages.Screen(props);};
 const tick=async()=>{await new Promise(setImmediate);await new Promise(setImmediate);};
 const aria=(t,label)=>nodes(t).find(n=>n.type==='button'&&n.props['aria-label']===label);
@@ -34,7 +35,11 @@ const input=(t,label)=>{const field=nodes(t).find(n=>n.type==='label'&&text(n.ch
  let tree=render();await tick();tree=render();
  ok(tree.type==='Portal'&&cls(tree,'unit-messages-overlay'),'screen retains existing portal and full-screen layout');
  ok(text(tree).includes('Grupi yt i parë'),'new account starts empty, without demo people or messages');
- ok(!nodes(tree).some(n=>n.props.role==='tab'),'group notices stay outside messages');
+ const agenda=nodes(tree).find(n=>n.type==='button'&&text(n).includes('Njoftimet e grupit'));
+ ok(agenda&&text(agenda).includes('2 të palexuara'),'group notices have their own entry in Messages');
+ agenda.props.onClick();tree=render();
+ ok(cls(tree,'mx-hub'),'the entry opens the group notices');
+ aria(tree,'Kthehu').props.onClick();tree=render();
  aria(tree,'Krijo grup').props.onClick();tree=render();
  ok(nodes(tree).some(n=>n.type==='img'&&n.props.src==='./assets/fakulteti-online-logo.png'),'new group form previews app logo before upload');
  input(tree,'Emri i grupit').props.onChange({target:{value:'Grupi i studimit'}});tree=render();

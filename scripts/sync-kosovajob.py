@@ -41,7 +41,7 @@ def public_page(url, job_id=None):
         return response.read(2_000_000).decode('utf-8')
 
 
-def candidates(html, now, industry=None):
+def candidates(html, now, industry=None, closed=None):
     cards = re.split(r'(<div\s+class="jobListCnts\b[^"]*"[^>]*\bjobID="\d+"[^>]*>)', html, flags=re.I)
     if len(cards) < 3 and 'S\'u gjet asnj' not in html:
         raise ValueError('KosovaJob listing format changed')
@@ -66,6 +66,8 @@ def candidates(html, now, industry=None):
         except (TypeError, ValueError, OverflowError, OSError, IndexError):
             continue
         if deadline <= now:
+            if closed is not None:
+                closed.add(job_id)
             continue
         thumbnail = re.search(r'data-background-image="([^"]+)"', card)
         jobs[job_id] = {'slug':job_id, 'title':label, 'city':plain(city[1]), 'url':url[1], 'deadline':deadline,
@@ -123,7 +125,7 @@ def criteria(body):
 def detail(job, html, now):
     company = re.search(r'<div class="listingArea listingAreaTop listingAreaTopComp"[^>]*>\s*Kompania\s*<b[^>]*>(.*?)</b>', html, flags=re.S)
     body = re.search(r'<pre\b[^>]*id="defaultSettingsID"[^>]*>(.*?)</pre>', html, flags=re.I | re.S)
-    if re.search(r'>\s*Kjo shpallje ka skaduar', html, flags=re.I):
+    if re.search(r'>\s*(?:Kjo shpallje (?:ka skaduar|nuk është më aktive|është mbyllur)|Shpallja nuk u gjet)', html, flags=re.I):
         return None
     if not company or not body:
         raise ValueError('KosovaJob detail format changed')
@@ -157,16 +159,17 @@ def main():
     cli.add_argument('--attachment-cache', type=Path)
     args = cli.parse_args()
     now = datetime.now(timezone.utc).replace(microsecond=0)
-    listings = candidates(public_page(ORIGIN + '/'), now)
+    closed = set()
+    listings = candidates(public_page(ORIGIN + '/'), now, closed=closed)
     for industry in (15, 11, 23):
-        for key, job in candidates(public_page(f'{ORIGIN}/?jobIndustry={industry}'), now, industry).items():
+        for key, job in candidates(public_page(f'{ORIGIN}/?jobIndustry={industry}'), now, industry, closed).items():
             if job['field'] or key not in listings:
                 listings[key] = job
     previous = {slug:job for slug, job in shared.active_previous(args.previous, now).items()
                 if slug.isdecimal() and isinstance(job.get('url'), str) and
                 (re.fullmatch(DETAIL_URL, job['url']) or job['url'] == f'{ORIGIN}/jobs?id={slug}')}
     for slug, job in previous.items():
-        if slug not in listings:
+        if slug not in listings and slug not in closed:
             listings[slug] = {**job, 'deadline':datetime.fromisoformat(job['deadline'])}
 
     def verify(candidate):

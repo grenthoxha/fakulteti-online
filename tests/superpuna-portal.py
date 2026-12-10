@@ -46,8 +46,12 @@ class SuperpunaPortalTest(unittest.TestCase):
         with patch.object(source, 'portal_page', side_effect=[first, second, DETAIL_HTML, DETAIL_HTML]):
             self.assertEqual(len(source.refresh_portal_jobs(NOW, {})), 2)
 
-    def test_empty_new_portal_preserves_legacy_notice_until_its_deadline(self):
+    def test_verified_empty_search_removes_legacy_notice(self):
         with patch.object(source, 'portal_page', return_value=NO_JOBS):
+            self.assertEqual(source.refresh_portal_jobs(NOW, {'praktike': LEGACY}), [])
+
+    def test_unavailable_search_does_not_confirm_removal(self):
+        with patch.object(source, 'portal_page', side_effect=[NO_JOBS, TimeoutError()]):
             [job] = source.refresh_portal_jobs(NOW, {'praktike': LEGACY})
         self.assertEqual(job['url'], source.PUBLIC_JOBS + '&search=Praktik%C3%AB+n%C3%AB+arkiv')
         self.assertEqual(job['deadline'], LEGACY['deadline'])
@@ -66,8 +70,7 @@ class SuperpunaPortalTest(unittest.TestCase):
     def test_does_not_use_another_employers_posting(self):
         legacy = {**LEGACY, 'title':'Zhvillues softueri'}
         with patch.object(source, 'portal_page', side_effect=[NO_JOBS, LISTING, DETAIL_HTML]):
-            [job] = source.refresh_portal_jobs(NOW, {legacy['slug']:legacy})
-        self.assertEqual(job['url'], source.PUBLIC_JOBS + '&search=Zhvillues+softueri')
+            self.assertEqual(source.refresh_portal_jobs(NOW, {legacy['slug']:legacy}), [])
 
     def test_removed_direct_listing_exits_feed(self):
         previous = {ID: {**LEGACY, 'slug': ID, 'url': source.PORTAL + DETAIL}}

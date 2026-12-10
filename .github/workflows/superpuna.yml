@@ -3,7 +3,7 @@ name: Refresh job stories
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/superpuna.yml, scripts/sync-superpuna.py, scripts/sync-kosovajob.py, scripts/job_attachments.py]
+    paths: [.github/workflows/superpuna.yml, scripts/sync-superpuna.py, scripts/sync-kosovajob.py, scripts/sync-university.cjs, scripts/job_attachments.py, assets/up-stories.js]
   schedule:
     - cron: '17 5,11,17,23 * * *'
   workflow_dispatch:
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [superpuna, kosovajob]
+        source: [superpuna, kosovajob, university]
     env:
       JOB_SOURCE: ${{ matrix.source }}
       OMP_THREAD_LIMIT: '1'
@@ -29,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install document and OCR tooling
+        if: matrix.source != 'university'
         run: |
           sudo apt-get update
           sudo apt-get install -y fonts-dejavu-core tesseract-ocr-sqi tesseract-ocr-eng tesseract-ocr-deu tesseract-ocr-srp-latn
@@ -47,8 +48,12 @@ jobs:
             git worktree add --detach "$feed" HEAD
             git -C "$feed" switch --orphan "$branch"
           fi
-          "$RUNNER_TEMP/job-ocr/bin/python" -B "scripts/sync-${JOB_SOURCE}.py" "$RUNNER_TEMP/$branch.json" \
-            --previous "$feed/$branch.json" --attachment-cache "assets/$branch.json"
+          if [ "$JOB_SOURCE" = university ]; then
+            node scripts/sync-university.cjs "$RUNNER_TEMP/$branch.json" "$feed/$branch.json"
+          else
+            "$RUNNER_TEMP/job-ocr/bin/python" -B "scripts/sync-${JOB_SOURCE}.py" "$RUNNER_TEMP/$branch.json" \
+              --previous "$feed/$branch.json" --attachment-cache "assets/$branch.json"
+          fi
           cp "$RUNNER_TEMP/$branch.json" "$feed/$branch.json"
           git -C "$feed" add -- "$branch.json"
           git -C "$feed" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh $JOB_SOURCE listings"

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "checkedAt": "2026-12-10T11:01:56+00:00",
+  "checkedAt": "2026-12-10T11:11:33+00:00",
   "scope": "all-active",
   "jobs": [
     {
@@ -9170,29 +9170,6 @@
         ],
         "checkedAt": 1796900516
       }
-    },
-    {
-      "slug": "72173",
-      "title": "Manager - Accounting & Tax Services",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/grant-thornton/manager-accounting-tax-services",
-      "deadline": "2026-12-16T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "computing",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1676463338.png",
-      "requirements": [
-        "University degree in Accounting, Finance, Economics, or a related field",
-        "6+ years of experience in accounting, tax, or professional services, including team leadership",
-        "Strong knowledge of Kosovo tax legislation, accounting regulations, and IFRS",
-        "Excellent client management, leadership, and communication skills",
-        "Professional qualifications (ACCA, CPA, Certified Accountant, or equivalent) are an advantage",
-        "Strong analytical mindset, commercial awareness, and proficiency in accounting software and Microsoft Excel"
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Grant Thornton"
     },
     {
       "slug": "72171",

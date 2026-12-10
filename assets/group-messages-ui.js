@@ -7,7 +7,7 @@
   const avatar=(name,photo,size='')=>h('span',{className:'fm-avatar '+size},photo?h('img',{src:photo,alt:'',draggable:false}):initials(name));
   const defaultGroupPhoto=root.FakultetiLocalMessages.DEFAULT_GROUP_PHOTO||'./assets/fakulteti-online-logo.png';
   const emptyDraft=()=>({name:'',description:'',photo:'',email:'',role:'member'});
-  function Screen({branchTitle,yearTitle,language,onClose,Portal=React.Fragment}) {
+  function Screen({branchTitle,yearTitle,language,onClose,groupAgenda,groupUnreadCount=0,Portal=React.Fragment}) {
     const t=(sq,en)=>language==='en'?en:sq;
     const [store]=useState(()=>{try{return root.FakultetiLocalMessages.createStore();}catch{return null;}});
     const [rooms,setRooms]=useState([]),[room,setRoom]=useState(null),[messages,setMessages]=useState([]);
@@ -54,7 +54,7 @@
     const back=()=>{
       if(busy)return;setError('');setConfirmation(null);
       if(page==='chat'){generation.current++;flushDraft().catch(report);setPage('list');setRoom(null);refresh();}
-      else if(page==='info')setPage('chat');else if(page==='create')setPage('list');else if(page==='photo'){setPage(viewer.returnTo);setViewer(null);}else setPage('info');
+      else if(page==='info')setPage('chat');else if(page==='create'||page==='agenda')setPage('list');else if(page==='photo'){setPage(viewer.returnTo);setViewer(null);}else setPage('info');
     };
     const showPhoto=(src,returnTo=page)=>{if(src){setViewer({src,returnTo});setPage('photo');}};
     const choosePhoto=async(event,kind)=>{
@@ -75,16 +75,22 @@
     const button=(name,label,onClick,extra={})=>h('button',{type:'button',className:'fm-icon',onClick,'aria-label':label,title:label,disabled:busy,...extra},icon(name));
     const roleLabel=role=>role==='owner'?t('Krijues','Creator'):role==='admin'?t('Administrator','Administrator'):t('Anëtar','Member');
     const count=room?`${room.members.length} ${room.members.length===1?t('anëtar','member'):t('anëtarë','members')}`:'';
-    const title=page==='list'?t('Mesazhet','Messages'):page==='create'?t('Grup i ri','New group'):page==='edit'?t('Ndrysho grupin','Edit group'):page==='member'?(memberId?t('Anëtari','Member'):t('Shto anëtar','Add member')):page==='info'?t('Detajet e grupit','Group details'):page==='photo'?t('Fotografia','Photo'):room?.name||t('Mesazhet','Messages');
+    const title=page==='list'?t('Mesazhet','Messages'):page==='agenda'?t('Njoftimet e grupit','Group announcements'):page==='create'?t('Grup i ri','New group'):page==='edit'?t('Ndrysho grupin','Edit group'):page==='member'?(memberId?t('Anëtari','Member'):t('Shto anëtar','Add member')):page==='info'?t('Detajet e grupit','Group details'):page==='photo'?t('Fotografia','Photo'):room?.name||t('Mesazhet','Messages');
     const field=(label,key,props={})=>h('label',{className:'fm-field'},h('span',null,label),h(props.multiline?'textarea':'input',{...props,multiline:undefined,value:form[key],onChange:e=>setForm({...form,[key]:e.target.value}),disabled:busy}));
     const photoEditor=()=>{
       const isGroup=page==='create'||page==='edit',image=form.photo||(isGroup?defaultGroupPhoto:'');
       return h('div',{className:'fm-photo-editor'},h('button',{type:'button',className:'fm-photo-pick',onClick:()=>photoInput.current?.click(),disabled:busy,'aria-label':t('Zgjidh fotografinë','Choose photo')},avatar(form.name,image,'fm-avatar-large'),h('span',null,icon('camera'),image?t('Ndrysho foton','Change photo'):t('Shto foto','Add photo'))),image&&(!isGroup||image!==defaultGroupPhoto)&&h('button',{type:'button',className:'fm-text-button',disabled:busy,onClick:()=>setForm({...form,photo:isGroup?defaultGroupPhoto:''})},isGroup?t('Përdor logon','Use logo'):t('Hiqe foton','Remove photo')),h('input',{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',ref:photoInput,hidden:true,onChange:e=>choosePhoto(e,'avatar')}));
     };
     let body;
-    if(page==='list'){
+    if(page==='agenda' && groupAgenda){
+      body=h('div',{className:'fm-scroll'},groupAgenda());
+    }else if(page==='list'){
       const folded=v=>v.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const list=rooms.filter(r=>folded(r.name+' '+r.description).includes(folded(query)));
-      body=h('div',{className:'fm-scroll'},rooms.length>0&&h('label',{className:'fm-search'},icon('search'),h('input',{type:'search',value:query,onChange:e=>setQuery(e.target.value),placeholder:t('Kërko grup…','Search groups…'),'aria-label':t('Kërko grup','Search groups')})),
+      body=h('div',{className:'fm-scroll'},groupAgenda&&h('div',{className:'fm-room-list'},h('button',{type:'button',className:'fm-room',onClick:()=>setPage('agenda')},
+        h('span',{className:'fm-avatar'},icon('people')),h('span',{className:'fm-room-copy'},
+          h('strong',null,t('Njoftimet e grupit','Group announcements')),
+          groupUnreadCount>0&&h('small',null,t(`${groupUnreadCount} të palexuara`,`${groupUnreadCount} unread`))),icon('next'))),
+        rooms.length>0&&h('label',{className:'fm-search'},icon('search'),h('input',{type:'search',value:query,onChange:e=>setQuery(e.target.value),placeholder:t('Kërko grup…','Search groups…'),'aria-label':t('Kërko grup','Search groups')})),
         loading?h('p',{className:'fm-empty',role:'status'},t('Duke hapur mesazhet…','Opening messages…')):rooms.length===0?h('div',{className:'fm-empty'},h('span',{className:'fm-empty-icon','aria-hidden':true},icon('people'),h('span',{className:'fm-empty-add'},icon('plus'))),h('h3',null,t('Grupi yt i parë','Your first group')),h('p',null,t('Krijo grup dhe ruaj biseda e foto në këtë pajisje.','Create a group and keep conversations and photos on this device.')),h('button',{type:'button',className:'fm-primary',onClick:create,disabled:busy},t('Krijo grup','Create group'))):list.length===0?h('p',{className:'fm-empty'},t('Nuk u gjet asnjë grup.','No groups found.')):h('div',{className:'fm-room-list'},list.map(item=>h('button',{type:'button',key:item.id,className:'fm-room',onClick:()=>openRoom(item.id),disabled:busy},avatar(item.name,item.photo),h('span',{className:'fm-room-copy'},h('strong',null,item.name),h('small',null,item.lastMessage?(item.lastMessage.hasPhoto?'▧ '+(item.lastMessage.text||t('Foto','Photo')):item.lastMessage.text):`${item.members.length} ${t('anëtarë','members')}`)),h('span',{className:'fm-room-trailing'},item.lastMessage&&h('time',null,time(item.lastMessage.createdAt)),icon('next'))))),h('p',{className:'fm-local-note'},t('Vetëm në këtë pajisje · veçmas për këtë llogari','Only on this device · separate for this account')));
     }else if(page==='create'||page==='edit')body=h('form',{className:'fm-scroll fm-form',onSubmit:submitGroup},photoEditor(),field(t('Emri i grupit','Group name'),'name',{required:true,maxLength:80,autoFocus:true,placeholder:t('P.sh. Grupi i studimit','e.g. Study group')}),field(t('Përshkrimi','Description'),'description',{multiline:true,rows:3,maxLength:500,placeholder:t('Qëllimi i grupit (opsionale)','Group purpose (optional)')}),h('p',{className:'fm-help'},t('Anëtarët mund t’i shtosh te detajet e grupit. Të dhënat ruhen lokalisht.','Add members in group details. Data is stored locally.')),h('button',{type:'submit',className:'fm-primary',disabled:busy||!form.name.trim()},busy?t('Po ruhet…','Saving…'):page==='create'?t('Krijo grupin','Create group'):t('Ruaj ndryshimet','Save changes')));
     else if(page==='member')body=h('form',{className:'fm-scroll fm-form',onSubmit:submitMember},photoEditor(),field(t('Emri dhe mbiemri','Full name'),'name',{required:true,maxLength:80,autoFocus:true}),field(t('Emaili (opsional)','Email (optional)'),'email',{type:'email',maxLength:254}),h('label',{className:'fm-field'},h('span',null,t('Roli në grup','Group role')),h('select',{value:form.role,disabled:busy,onChange:e=>setForm({...form,role:e.target.value})},h('option',{value:'member'},t('Anëtar','Member')),h('option',{value:'admin'},t('Administrator','Administrator')))),h('p',{className:'fm-help'},t('Kontakt lokal. Nuk dërgohet ftesë dhe nuk lidhet me një llogari tjetër.','Local contact. No invitation is sent or account linked.')),h('button',{type:'submit',className:'fm-primary',disabled:busy||!form.name.trim()},busy?t('Po ruhet…','Saving…'):t('Ruaj anëtarin','Save member')),memberId&&h('button',{type:'button',className:'fm-danger',disabled:busy,onClick:()=>ask(t('Ta heq këtë anëtar nga grupi?','Remove this member from the group?'),async()=>{const saved=await store.removeMember(room.id,memberId);if(alive.current){setRoom(saved);setPage('info');refresh();}})},icon('trash'),t('Hiq nga grupi','Remove from group')));
