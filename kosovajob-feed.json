@@ -1,8 +1,33 @@
 {
   "version": 2,
-  "checkedAt": "2026-12-10T11:04:17+00:00",
+  "checkedAt": "2026-12-10T16:18:49+00:00",
   "scope": "all-active",
   "jobs": [
+    {
+      "slug": "72509",
+      "title": "Menaxher/e - Departamenti i Sigurisë së Informacionit",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/credins/menaxhere-departamenti-i-sigurise-se-informacionit",
+      "deadline": "2026-12-17T23:55:00+01:00",
+      "publishedAt": "2026-12-10T13:01:02+00:00",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1680511519.png",
+      "requirements": [
+        "Diplomuar në Teknologji Informative, Shkenca Kompjuterike, Siguri Kibernetike ose në fushë të ngjashme (diploma Master përbën avantazh);",
+        "Minimumi 5–7 vjet përvojë pune në Siguri të Informacionit, Teknologji Informative, Menaxhim të Rrezikut të TIK-ut ose Auditim të Sistemeve të Informacionit, prej të cilave të paktën 2–3 vjet në pozita menaxheriale ose udhëheqëse në sektorin bankar ;",
+        "Njohje e thelluar e rregulloreve të Bankës Qendrore të Kosovës (BQK) për TIK-un, sistemet e informacionit dhe menaxhimin e rrezikut kibernetik, si dhe e standardeve ndërkombëtare (ISO/IEC 27001/27002/27005, NIST);",
+        "Certifikime profesionale ndërkombëtare në fushën e sigurisë së informacionit apo menaxhimit të rrezikut (si CISM, CISSP, CISA, CRISC) përbëjnë avantazh;",
+        "Aftësi të shkëlqyera komunikuese, udhëheqëse dhe organizative për të menaxhuar ekipin dhe për të bashkëpunuar me strukturat e brendshme;",
+        "Të demonstrojë ekuilibër të të kuptuarit të biznesit dhe aftësive të avancuara teknike e rregullatore;",
+        "Të jetë i/e orientuar ndaj rezultatit dhe disponibel për orare të zgjatura të punës dhe reagim ndaj situatave emergjente;",
+        "Zotërim shumë i mirë i gjuhës angleze (certifikimet e gjuhës angleze përbëjnë avantazh)."
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Credins"
+    },
     {
       "slug": "72347",
       "title": "Azure DevOps Engineer",
@@ -85,31 +110,6 @@
       "image": "",
       "attachmentUrls": [],
       "company": "Beelynq"
-    },
-    {
-      "slug": "72509",
-      "title": "Menaxher/e, Departamenti i Sigurisë së Informacionit",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/cred/menaxhere-departamenti-i-sigurise-se-informacionit",
-      "deadline": "2026-12-17T23:55:00+01:00",
-      "publishedAt": "2026-12-03T14:21:13+00:00",
-      "field": "computing",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1680511519.png",
-      "requirements": [
-        "Diplomuar në Teknologji Informative, Shkenca Kompjuterike, Siguri Kibernetike ose në fushë të ngjashme (diploma Master përbën avantazh);",
-        "Minimumi 5–7 vjet përvojë pune në Siguri të Informacionit, Teknologji Informative, Menaxhim të Rrezikut të TIK-ut ose Auditim të Sistemeve të Informacionit, prej të cilave të paktën 2–3 vjet në pozita menaxheriale ose udhëheqëse në sektorin bankar ;",
-        "Njohje e thelluar e rregulloreve të Bankës Qendrore të Kosovës (BQK) për TIK-un, sistemet e informacionit dhe menaxhimin e rrezikut kibernetik, si dhe e standardeve ndërkombëtare (ISO/IEC 27001/27002/27005, NIST);",
-        "Certifikime profesionale ndërkombëtare në fushën e sigurisë së informacionit apo menaxhimit të rrezikut (si CISM, CISSP, CISA, CRISC) përbëjnë avantazh;",
-        "Aftësi të shkëlqyera komunikuese, udhëheqëse dhe organizative për të menaxhuar ekipin dhe për të bashkëpunuar me strukturat e brendshme;",
-        "Të demonstrojë ekuilibër të të kuptuarit të biznesit dhe aftësive të avancuara teknike e rregullatore;",
-        "Të jetë i/e orientuar ndaj rezultatit dhe disponibel për orare të zgjatura të punës dhe reagim ndaj situatave emergjente;",
-        "Zotërim shumë i mirë i gjuhës angleze (certifikimet e gjuhës angleze përbëjnë avantazh)."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Credins"
     },
     {
       "slug": "72150",
@@ -856,6 +856,207 @@
       }
     },
     {
+      "slug": "72609",
+      "title": "Truck Dispatcher",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/fleet-partners/truck-dispatcher",
+      "deadline": "2027-01-09T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1796918396-86809b3cc3f2.png",
+      "requirements": [
+        "Strong English communication skills.",
+        "Excellent negotiation and organizational skills.",
+        "Ability to multitask and work in a fast-paced environment.",
+        "Professionalism, reliability, and attention to detail."
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Fleet Partners"
+    },
+    {
+      "slug": "72608",
+      "title": "Geographical Coordinator Mitrovica North (50% LoE)",
+      "city": "Mitrovicë e Veriut",
+      "url": "https://kosovajob.com/save-the-children/geographical-coordinator-mitrovica-north-50-loe",
+      "deadline": "2027-01-10T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1676897707.png",
+      "requirements": [
+        "Bachelor’s degree in social work, Human or Child Rights, development studies or another related field.",
+        "At least 3 years/substantial experience working with a humanitarian/development organisation, including significant experience working at field level.",
+        "Strong knowledge and experience of work with child rights, human rights and well documented experience from work with a right based approach and child rights programming",
+        "Solid experience in project implementation, including donor reporting.",
+        "Field level representation with key stakeholders and coordination with other NGOs.",
+        "Excellent communication skills.",
+        "Strong influencing skills and experience in advocacy.",
+        "Fluency in written and spoken English.",
+        "The capacity and willingness to be extremely flexible and accommodating in difficult and sometimes insecure working circumstances.",
+        "Driving license.",
+        "Contract length until: December 31st, 2027.",
+        "The Organisation:",
+        "We employ approximately 25,000 people across the globe and work on the ground in over 100 countries to help children affected by crises, or those that need better healthcare, education and child protection. We also campaign and advocate at the highest levels to realise the right of children and to ensure their voices are heard.",
+        "No child dies from preventable causes before their 5th birthday",
+        "All children learn from a quality basic education and that,",
+        "Violence against children is no longer tolerated",
+        "We know that great people make a great organization, and that our employees play a crucial role in helping us achieve our ambitions for children. We value our people and offer a meaningful and rewarding career, along with a collaborative and inclusive workplace where ambition, creativity, and integrity are highly valued.",
+        "Application Information:",
+        "Please view full profile and apply HERE until January 10th, 2027, by attaching a copy of your CV and Cover Letter with your application.",
+        "We need to keep children safe so our selection process reflects our commitment to the protection of children from abuse."
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Save the Children"
+    },
+    {
+      "slug": "72607",
+      "title": "Programme Manager – Child Rights Governance",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/save-the-children/programme-manager-child-rights-governance",
+      "deadline": "2027-01-10T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1676897707.png",
+      "requirements": [
+        "College/University education and basic knowledge in a professional field in which specialized training is required.",
+        "Minimum 3-7 years of experience in programme coordination in the (I)NGO and in emergency response/humanitarian environments.",
+        "Ability to synthesize and analyse information, and make clear, informed decisions.",
+        "Ability to build relationships quickly with a wide range of people, both internally and externally.",
+        "Strong planning, management and coordination skills, with the ability to organise a substantial workload comprised of complex, diverse tasks and responsibilities.",
+        "Demonstrated ability to work in a changing, multi-cultural environment and establish harmonious and effective working relationships and teambuilding.",
+        "Fluency in written and spoken English.",
+        "Contract length until: December 31st, 2027, with possibility of extension.",
+        "The Organisation:",
+        "We employ approximately 25,000 people across the globe and work on the ground in over 100 countries to help children affected by crises, or those that need better healthcare, education and child protection. We also campaign and advocate at the highest levels to realise the right of children and to ensure their voices are heard.",
+        "No child dies from preventable causes before their 5th birthday",
+        "All children learn from a quality basic education and that,",
+        "Violence against children is no longer tolerated",
+        "We know that great people make a great organization, and that our employees play a crucial role in helping us achieve our ambitions for children. We value our people and offer a meaningful and rewarding career, along with a collaborative and inclusive workplace where ambition, creativity, and integrity are highly valued.",
+        "Application Information:",
+        "Please view full profile and apply HERE until January 10th, 2027, by attaching a copy of your CV and Cover Letter with your application.",
+        "We need to keep children safe so our selection process reflects our commitment to the protection of children from abuse."
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Save the Children"
+    },
+    {
+      "slug": "72606",
+      "title": "Call Center Agent (m/w/d) Deutsch (Prishtinë)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/avedo/call-center-agent-mwd-deutsch-prishtine",
+      "deadline": "2027-01-09T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1669637204.png",
+      "requirements": [
+        "sehr gute Deutschkenntnisse in Wort und Schrift",
+        "gute Kommunikationsskills",
+        "Grundverständnis für Kundenbindung und Vertrieb, sowie Freude am Telefonieren",
+        "idealerweise erste Erfahrung im Call Center Umfeld",
+        "Du suchst einen neuen Job? Dann ist Avedo Pristina dein neuer Arbeitgeber! Wir sind Spezialisten im Dialogmarketing und betreuen mit unseren über 40 Call Centern in Deutschland und Europa den direkten Kontakt zwischen Unternehmen und Kunden. Wir freuen uns auf deine Online-Bewerbung.",
+        "Sämtliche Bezeichnungen richten sich an alle Geschlechter."
+      ],
+      "qualifications": [
+        "sicherer Umgang mit PC-Anwendungen (z.B. MS Office) von Vorteil"
+      ],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Avedo"
+    },
+    {
+      "slug": "72605",
+      "title": "Kundenberater Touristik (m/w/d) (Mitrovicë)",
+      "city": "Mitrovicë",
+      "url": "https://kosovajob.com/avedo/kundenberater-touristik-mwd-mitrovice",
+      "deadline": "2027-01-09T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1669637204.png",
+      "requirements": [
+        "sehr gute Deutschkenntnisse in Wort und Schrift",
+        "idealerweise Erfahrung im Bereich Reise und Touristik oder Kundenberatung",
+        "PC-Anwendungen (z.B. MS Office) sind keine Herausforderung für dich",
+        "Leidenschaft für die Tourismus- und Fluggesellschaftsbranche",
+        "Andere zu beraten ist deine Stärke",
+        "idealerweise erste Erfahrungen im Call Center Umfeld",
+        "Haben wir dein Interesse geweckt? Dann sollten wir uns unbedingt kennenlernen. Mit über 40 Contact Centern in Deutschland und weltweit sind wir ein starker Partner für unsere Kunden. Damit das gelingt, steht Teamwork bei uns an erster Stelle. Gemeinsam sorgen wir dafür, dass wir nicht nur erfolgreich sind, sondern auch bessere Kundenerlebnisse gestalten.",
+        "Also, worauf wartest du noch? Bewirb dich als Kundenberater (m/w/d) Touristik in nur wenigen Minuten ganz ohne Lebenslauf und Anschreiben. Wir freuen uns auf dich!",
+        "Sämtliche Bezeichnungen richten sich an alle Geschlechter."
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Avedo"
+    },
+    {
+      "slug": "72604",
+      "title": "Customer Experience Specialist (Italian)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/elara/customer-experience-specialist-italian",
+      "deadline": "2027-01-09T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1789467323.png",
+      "requirements": [
+        "Italian CI or above, written and spoken",
+        "Comfortable using computers, digital tools and customer management systems"
+      ],
+      "qualifications": [
+        "English B1 or above, written and spoken",
+        "Previous experience in customer service, customer support or a contact centre",
+        "Clear communication, problem-solving skills and attention to detail"
+      ],
+      "criteriaInAttachment": false,
+      "image": "https://kosovajob.com/admin/uploads/1796908766-c8b5b6707ada.png",
+      "company": "Elara",
+      "attachmentCriteria": {
+        "requirements": [
+          "Italian CI or above, written and spoken",
+          "Comfortable using computers, digital tools and customer management systems"
+        ],
+        "qualifications": [
+          "English B1 or above, written and spoken",
+          "Previous experience in customer service, customer support or a contact centre",
+          "Clear communication, problem-solving skills and attention to detail"
+        ],
+        "urls": [
+          "https://kosovajob.com/admin/uploads/1796908766-c8b5b6707ada.png",
+          "https://kosovajob.com/admin/uploads/1796908771-7a4b3a256167.png"
+        ],
+        "checkedAt": 1796919529
+      }
+    },
+    {
+      "slug": "72602",
+      "title": "Shitës (Menaxher Llogarie) (5) (Beograd)",
+      "city": "Jashtë Vendit",
+      "url": "https://kosovajob.com/fortrade/shites-menaxher-llogarie-5-beograd",
+      "deadline": "2027-01-09T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1745499238.png",
+      "requirements": [
+        "Eksperiencë pune në shitje me aftësi të forta në fitimin e klientëve (e preferuar)",
+        "Aftësi të shkëlqyera komunikimi",
+        "Individ i motivuar dhe ambicioz për rritje profesionale në shitje"
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "ForTrade"
+    },
+    {
       "slug": "72601",
       "title": "Pranues / Dorëzues i Automjeteve (Parking)",
       "city": "Prishtinë",
@@ -1360,7 +1561,7 @@
       "title": "Përfaqësues/e i/e Shitjes, Arkëtar/e",
       "city": "Prishtinë",
       "url": "https://kosovajob.com/decathlon/perfaqesuese-ie-shitjes-arketare",
-      "deadline": "2026-12-15T23:55:00+01:00",
+      "deadline": "2027-01-15T23:55:00+01:00",
       "publishedAt": "",
       "field": "general",
       "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1771918768.png",
@@ -9170,29 +9371,6 @@
         ],
         "checkedAt": 1796900516
       }
-    },
-    {
-      "slug": "72173",
-      "title": "Manager - Accounting & Tax Services",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/grant-thornton/manager-accounting-tax-services",
-      "deadline": "2026-12-16T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "computing",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1676463338.png",
-      "requirements": [
-        "University degree in Accounting, Finance, Economics, or a related field",
-        "6+ years of experience in accounting, tax, or professional services, including team leadership",
-        "Strong knowledge of Kosovo tax legislation, accounting regulations, and IFRS",
-        "Excellent client management, leadership, and communication skills",
-        "Professional qualifications (ACCA, CPA, Certified Accountant, or equivalent) are an advantage",
-        "Strong analytical mindset, commercial awareness, and proficiency in accounting software and Microsoft Excel"
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Grant Thornton"
     },
     {
       "slug": "72171",
