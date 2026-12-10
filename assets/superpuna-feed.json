@@ -1,7 +1,87 @@
 {
   "version": 2,
-  "checkedAt": "2026-12-08T00:06:17+00:00",
+  "checkedAt": "2026-12-10T10:09:20+00:00",
   "jobs": [
+    {
+      "slug": "junior-it-support-6",
+      "title": "Junior IT-SUPPORT",
+      "company": "PRI TECH SHPK",
+      "city": "Prishtinë",
+      "published": "2026-12-09",
+      "deadline": "2027-01-08T02:02:46+01:00",
+      "sector": "information_technology",
+      "image": "",
+      "requirements": [
+        "Njohuri bazike në Windows OS dhe hardware",
+        "Njohuri bazike të rrjeteve kompjuterike",
+        "Aftësi për zgjidhje problemesh teknike bazike",
+        "Aftësi të mira komunikimi dhe përgjegjësi profesionale"
+      ],
+      "qualifications": [
+        "Përvojë praktike në IT support (internship ose punë)",
+        "Patent shoferi kategoria B"
+      ],
+      "url": "https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2"
+    },
+    {
+      "slug": "praktikant-e-80",
+      "title": "Praktikant-e",
+      "company": "GOLD STUDIO KSH SH.P.K.",
+      "city": "Prishtinë",
+      "published": "2026-12-08",
+      "deadline": "2027-01-07T20:21:02+01:00",
+      "sector": "other_categories",
+      "image": "",
+      "requirements": [
+        "Të komunikojë hapur dhe me respekt me koleget dhe me menaxheren, të bëjë pyetje kur…",
+        "Të jetë e gatshme të mësojë, t’i pranojë sugjerimet dhe të përmirësohet kur bën ndonjë…",
+        "Ta mbajë…"
+      ],
+      "qualifications": [
+        "Kërkojmë një praktikante që e ka pasion punën me flokë,…",
+        "Përvoja në fenirim, ngjyrosje ose trajtime të flokëve është përparësi"
+      ],
+      "url": "https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2"
+    },
+    {
+      "slug": "praktikant-inxhinieri-elektrike-2",
+      "title": "Praktikant Inxhinieri Elektrike",
+      "company": "Impro Engineering SHPK",
+      "city": "Fushë Kosovë",
+      "published": "2026-12-08",
+      "deadline": "2027-01-07T20:12:43+01:00",
+      "sector": "engineering_and_construction",
+      "image": "",
+      "requirements": [
+        "Kompania jonë kërkon një Praktikant/e në Inxhinieri Elektrike",
+        "Projektim për t’u bashkuar me ekipin tonë teknik",
+        "Roli…",
+        "Kjo pozitë është e përshtatshme për studentë ose të sapodiplomuar që dëshirojnë të zhvillojnë aftësitë…"
+      ],
+      "qualifications": [
+        "Preferohet që kandidati/ja të jetë student/e ose i/e diplomuar në Inxhinieri Elektrike, Energjetikë, Automatikë ose…",
+        "Njohuritë në AutoCAD, Revit, Dialux,…"
+      ],
+      "url": "https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2"
+    },
+    {
+      "slug": "asistente-administrative-financiare-4",
+      "title": "Asistente Administrative Financiare",
+      "company": "IMTAX Accounting & Consulting SH.P.K.",
+      "city": "Fushë Kosovë",
+      "published": "2026-12-08",
+      "deadline": "2027-01-07T20:09:34+01:00",
+      "sector": "administration",
+      "image": "",
+      "requirements": [
+        "Shkollë e mesme e përfunduar",
+        "Njohuri bazë të Microsoft Excel dhe Word",
+        "Njohuri në përdorimin e email-it dhe komunikimit online Internet i qëndrueshëm dhe kompjuter personal",
+        "Aftësi organizimi dhe vëmendje ndaj detajeve"
+      ],
+      "qualifications": [],
+      "url": "https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2"
+    },
     {
       "slug": "pozite-per-praktikant-e-ne-zyren-e-avokatit",
       "title": "Pozite per praktikant/e ne zyren e Avokatit",
@@ -16,7 +96,8 @@
       ],
       "qualifications": [
         "Shkolla e mesme juridike apo fukeltetin juridik"
-      ]
+      ],
+      "url": "https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2"
     },
     {
       "slug": "praktikant-e-ne-ekipin-e-arkives-2",
@@ -36,7 +117,8 @@
       "qualifications": [
         "Dëshmi që jeni student/e ose keni diplomë universitare",
         "Aftësi për të punuar në ekip dhe shkathtësi të mira ndërpersonale"
-      ]
+      ],
+      "url": "https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2"
     },
     {
       "slug": "shites-1155",
@@ -52,7 +134,8 @@
       ],
       "qualifications": [
         "Shkolla e mesme"
-      ]
+      ],
+      "url": "https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2"
     },
     {
       "slug": "bashkepunetor-2",
@@ -71,7 +154,8 @@
       "qualifications": [
         "Fakulteti juridik",
         "Njohja e gjuheve te huaja"
-      ]
+      ],
+      "url": "https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2"
     },
     {
       "slug": "shitese-2252",
@@ -87,7 +171,8 @@
       ],
       "qualifications": [
         "Shkolla e mesme"
-      ]
+      ],
+      "url": "https://epunesimi.rks-gov.net/Home/PublicJobs?activeMeasureId=2"
     }
   ]
 }

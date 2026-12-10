@@ -12,7 +12,9 @@ from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 
-LISTING = 'https://superpuna.rks-gov.net/job-seeker'
+PORTAL = 'https://epunesimi.rks-gov.net'
+PUBLIC_JOBS = PORTAL + '/Home/PublicJobs?activeMeasureId=2'
+JOB_PATH = r'/Home/PublicJobDetails/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}'
 KOSOVO = ZoneInfo('Europe/Belgrade')
 STUDENT_CATEGORIES = {'administration', 'education', 'finance', 'information_technology', 'juridical', 'management', 'marketing'}
 STORY_IMAGE = re.compile(r'https://superpuna\.rks-gov\.net/(?:storage|uploads)/(?:[a-z0-9_-]+/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)', re.I)
@@ -157,46 +159,82 @@ def choose_jobs(jobs, now, previous=()):
     return list({**newest, **retained}.values())
 
 
-def fetch_jobs():
-    for url in (LISTING, LISTING + '?page=2'):
-        request = Request(url, headers={'User-Agent':'FakultetiOnline/1.0 (public job stories)'})
-        with urlopen(request, timeout=15) as response:
-            if response.geturl().split('?', 1)[0] != LISTING:
-                raise ValueError('Unexpected Superpuna redirect')
-            yield from parse_jobs(response.read(2_000_000).decode('utf-8'))
+def portal_page(url):
+    request = Request(url, headers={'User-Agent':'FakultetiOnline/1.0 (public job stories)', 'Accept-Language':'sq-AL,sq;q=0.9'})
+    with urlopen(request, timeout=12) as response:
+        if response.geturl() != url:
+            raise ValueError('Unexpected ePunësimi redirect')
+        return response.read(2_000_000).decode('utf-8')
 
 
-def verify_detail(job, now):
-    url = f"{LISTING}/job-post/{job['slug']}"
-    request = Request(url, headers={'User-Agent':'FakultetiOnline/1.0 (public job stories)'})
+def public_job_paths(html):
+    title = re.search(r'<h1\b[^>]*id="public-jobs-title"[^>]*>(.*?)</h1>', html, flags=re.S | re.I)
+    if not title:
+        raise ValueError('ePunësimi did not return the public listing')
+    paths = list(dict.fromkeys(re.findall(rf'href="({JOB_PATH})"', html, flags=re.I)))
+    count = re.search(r'\((\d+)\)', title[1])
+    if not paths and (not count or int(count[1]) != 0):
+        raise ValueError('Could not read listed Superpuna announcements')
+    return paths
+
+
+def portal_detail(path, html, now):
+    title = re.search(r'<title>\s*(.*?)\s+[—–]\s+(.+?)\s*\|\s*ePunësimi\s*</title>', html, flags=re.S | re.I)
+    body = re.sub(r'<(?:script|style)\b[^>]*>.*?</(?:script|style)>', '', html, flags=re.I | re.S)
+    plain = ' '.join(unescape(re.sub(r'<[^>]+>', ' ', body)).split())
+    if re.search(r'\b(?:Shpallja|Afati i aplikimit) ka (?:përfunduar|skaduar)\b', plain, flags=re.I):
+        return None
+    opened = re.search(r'Postuar më:\s*(\d{2}\.\d{2}\.\d{4})', plain)
+    closes = re.search(r'Apliko deri më\b[^.]{0,60}?(\d{2}\.\d{2}\.\d{4})\s+(\d{2}:\d{2})', plain)
+    city = re.search(r'(?:Prishtinë|Prizren|Pejë|Gjakovë|Ferizaj|Gjilan|Mitrovicë|Podujevë|Vushtrri|Fushë Kosovë|\b[A-ZÇË][a-zçë]+)\s+(?=(?:Me kohë|Orar|Postuar më:))', plain)
+    if not (title and opened and closes and re.search(r'Skema\s+1\.4\s+"Superpuna"', plain, flags=re.I)):
+        raise ValueError('Unexpected ePunësimi job detail')
+    deadline = datetime.strptime(' '.join(closes.groups()), '%d.%m.%Y %H:%M').replace(tzinfo=KOSOVO)
+    if deadline <= now:
+        return None
+    requirements = []
+    education = re.search(r'Niveli i edukimit\s+(.{1,100}?)\s+(?:Përvoja e punës|Kohëzgjatja|Emri i masës)', plain)
+    experience = re.search(r'Përvoja e punës\s+(.{1,100}?)\s+(?:Kohëzgjatja|Emri i masës)', plain)
+    if education:
+        requirements.append('Arsimi: ' + education[1])
+    if experience:
+        requirements.append('Përvoja: ' + experience[1])
+    section = re.search(r'<(?:div|section)\b[^>]*\bid="(?:tab-|pane-|panel-)?(?:requirements|job-requirements)"[^>]*>(.*?)</(?:div|section)>', body, flags=re.I | re.S)
+    if section:
+        requirements.extend(criteria_preview(section[1], 4, 48))
+    name, company = (' '.join(unescape(value).split()) for value in title.groups())
+    return {'slug':path.rsplit('/',1)[-1].lower(), 'title':name, 'company':company, 'city':city[0].strip() if city else 'Kosovë',
+            'published':datetime.strptime(opened[1], '%d.%m.%Y').date().isoformat(), 'deadline':deadline.isoformat(),
+            'url':PORTAL + path, 'sector':'information_technology' if re.search(r'softuer|developer', name, re.I) else '',
+            'image':'', 'requirements':requirements[:6], 'qualifications':[]}
+
+
+def keep_portal_job(job, now):
+    url = job['url']
     try:
-        with urlopen(request, timeout=8) as response:
-            if response.geturl() != url:
-                return job
-            page = response.read(2_000_000).decode('utf-8')
-        parser = ListingPage('JobSeeker/Jobs/Single')
-        parser.feed(page)
-        row = parser.page['props']['job']
-        if row['slug'] != job['slug']:
-            return job
-        deadline = local_time(row['expired_at'])
-        if row['deleted_at'] or deadline <= now or int(row['num_vacancies']) <= 0:
-            return None
-        return {**job, 'deadline':deadline.isoformat(),
-                'requirements':criteria_preview(row.get('requirements'), 4, 32),
-                'qualifications':criteria_preview(row.get('preferred_qualifications'), 2, 20),
-                'image':story_image(row.get('description') or '', 'https://superpuna.rks-gov.net', STORY_IMAGE, page) or job.get('image', '')}
+        return portal_detail(url.removeprefix(PORTAL), portal_page(url), now)
     except HTTPError as error:
-        return None if error.code in (404, 410) else job
-    except (URLError, TimeoutError, ValueError, TypeError, KeyError):
+        return None if error.code in (404,410) else job
+    except (URLError, TimeoutError, ValueError):
         return job
 
 
-def listed_closed(row, now):
-    try:
-        return bool(row['deleted_at']) or local_time(row['expired_at']) <= now or int(row['num_vacancies']) <= int(row['active_work_relationships_count'])
-    except (KeyError, TypeError, ValueError):
-        return False
+def refresh_portal_jobs(now, previous):
+    paths = public_job_paths(portal_page(PUBLIC_JOBS))
+    jobs = {path.rsplit('/',1)[-1].lower():{'url':PORTAL + path} for path in paths}
+    for slug, job in previous.items():
+        url = job.get('url')
+        if isinstance(url,str) and re.fullmatch(re.escape(PORTAL) + JOB_PATH, url, flags=re.I):
+            jobs[slug] = job
+    with ThreadPoolExecutor(max_workers=6) as workers:
+        current = [job for job in workers.map(lambda job:keep_portal_job(job, now), jobs.values()) if job and job.get('slug')]
+    labelled = {(job['title'].casefold(), job['company'].casefold()) for job in current}
+    # The old portal redirects all of its job paths. Keep their published deadlines
+    # and criteria until the cutoff unless the same listing is available in ePunësimi.
+    for slug, job in previous.items():
+        if not re.fullmatch(JOB_PATH.rsplit('/',1)[-1], slug, flags=re.I) and (job['title'].casefold(), job['company'].casefold()) not in labelled:
+            current.append({**job, 'url':PUBLIC_JOBS})
+    return current
 
 
 def main():
@@ -205,18 +243,9 @@ def main():
     cli.add_argument('--source', type=Path, help='Use a locally captured public listing for verification')
     cli.add_argument('--previous', type=Path)
     args = cli.parse_args()
-    rows = parse_jobs(args.source.read_text(encoding='utf-8')) if args.source else list(fetch_jobs())
     now = datetime.now(timezone.utc)
     previous = active_previous(args.previous, now)
-    jobs = choose_jobs(rows, now, previous)
-    if not args.source:
-        published = {job['slug'] for job in jobs}
-        # A job can fall off the first listing pages while applications are still open.
-        listed = {row.get('slug'):row for row in rows}
-        missing = [job for slug, job in previous.items() if slug not in published and not listed_closed(listed.get(slug, {}), now)]
-        with ThreadPoolExecutor(max_workers=6) as workers:
-            checked = workers.map(lambda job:verify_detail(job, now), [*jobs, *missing])
-            jobs = [job for job in checked if job is not None]
+    jobs = choose_jobs(parse_jobs(args.source.read_text(encoding='utf-8')), now, previous) if args.source else refresh_portal_jobs(now, previous)
     result = {'version':2, 'checkedAt':now.replace(microsecond=0).isoformat(), 'jobs':jobs}
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f"Verified {len(result['jobs'])} Superpuna listings")
