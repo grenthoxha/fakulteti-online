@@ -5,8 +5,8 @@ function setup(){const f=fixture();vm.runInContext(fs.readFileSync('assets/media
 const f=setup(),deck=f.element('div'),changes=[];deck.clientHeight=600;deck.scrollTop=0;
 const cleanup=f.feed.bindDeck(deck,{index:1,count:4,onSelect:i=>changes.push(i)});ok(deck.scrollTop===600,'opens the selected video at its exact native scroll slot');
 deck.listeners.touchstart();deck.scrollTop=1250;deck.listeners.scroll();ok(changes.length===0,'dragging does not replace playback before settling');f.timers.forEach(fn=>fn());ok(changes.length===0,'holding a touch does not recreate a player');f.emit('touchend',{});f.timers.forEach(fn=>fn());ok(changes.join(',')==='2','settled scroll selects the nearest video');
-deck.listeners.scroll();f.timers.forEach(fn=>fn());ok(changes.length===1,'same settled position does not recreate the player');
-deck.scrollTop=10000;deck.listeners.scroll();f.timers.forEach(fn=>fn());ok(changes.at(-1)===3,'overscroll cannot select outside the feed');
+deck.listeners.scroll();deck.listeners.scrollend();ok(changes.length===1,'same settled position does not recreate the player');
+deck.scrollTop=10000;deck.listeners.scroll();deck.listeners.scrollend();ok(changes.at(-1)===3&&!f.timers.size,'native settle selects immediately without waiting for the fallback timer');
 deck.scrollTop=-1000;deck.listeners.scroll();f.timers.forEach(fn=>fn());ok(changes.at(-1)===0,'upper edge stays within feed');
 deck.clientHeight=400;f.emit('resize',{});ok(deck.scrollTop===400,'rotation realigns the selected post instead of jumping to another video');
 deck.scrollTop=1200;deck.listeners.scroll();cleanup();f.timers.forEach(fn=>fn());ok(changes.at(-1)===0,'closed feed cannot autoplay a late scroll selection');

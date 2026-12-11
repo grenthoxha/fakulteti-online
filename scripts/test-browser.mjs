@@ -18,6 +18,16 @@ try {
   page.on('console',m=>{if(m.type()==='error' && /violates.*security policy/i.test(m.text()))blocked.push(m.text());});
   await context.route('**/*',async route=>{
     const r=route.request(), target=new URL(r.url());
+    if(target.hostname==='raw.githubusercontent.com' && target.pathname.endsWith('/superpuna-feed.json')){
+      const now=Date.now();
+      const published=new Date(now-86400000).toISOString().slice(0,10);
+      const deadline=new Date(now+5*86400000).toISOString();
+      const jobs=Array.from({length:40},(_,index)=>({
+        slug:'fixture-'+index,title:'Story prove '+index,company:'Test',city:'Prishtinë',published,deadline,
+        image:'',requirements:['Kualifikim prove'],qualifications:[]
+      }));
+      return route.fulfill({json:{version:2,checkedAt:new Date(now).toISOString(),jobs}});
+    }
     if(target.origin===new URL(url).origin || target.protocol==='file:') return route.continue();
     // Private disposable D1 fixture. All off-device requests are intercepted here.
     if(target.hostname==='fakulteti-aprovimet.personalebuds.chatgpt.site'){
@@ -73,6 +83,35 @@ try {
     const open=indexedDB.open(window.FakultetiLocalAccounts.databaseName('phase1-notes'));
     open.onsuccess=()=>{const r=open.result.transaction('notes').objectStore('notes').get('note');r.onsuccess=()=>{open.result.close();resolve(r.result);};};
   })), 'my existing note');
+  await page.locator('.home-videos-minimal button').filter({hasText:'Story prove 0'}).first().tap();
+  const storyDeck=page.locator('#course-video-scroll-feed');
+  const activeStory=storyDeck.locator('.story-slide[aria-hidden="false"]');
+  await activeStory.getByRole('heading',{name:'Story prove 0',exact:true}).waitFor();
+  const picture=await activeStory.locator('.up-story-image').boundingBox();
+  assert.ok(picture);
+  const y=Math.round(picture.y+picture.height/2);
+  const nextX=Math.round(picture.x+picture.width*0.8);
+  const previousX=Math.round(picture.x+picture.width*0.2);
+  const start=performance.now();
+  for(let index=1;index<=6;index++) {
+    await page.touchscreen.tap(nextX,y);
+    await activeStory.getByRole('heading',{name:'Story prove '+index,exact:true}).waitFor({timeout:1000});
+  }
+  console.log('Six consecutive story taps (ms)',Math.round(performance.now()-start));
+  assert.equal(await storyDeck.getAttribute('data-settling'),null);
+  assert.ok(Number(await storyDeck.getAttribute('data-story-count'))>=40);
+  assert.ok(await storyDeck.locator('.story-slide').count()<=5);
+  await page.touchscreen.tap(previousX,y);
+  await activeStory.getByRole('heading',{name:'Story prove 5',exact:true}).waitFor();
+  const touch=await context.newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:nextX,y}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:nextX-20,y}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:previousX,y}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await activeStory.getByRole('heading',{name:'Story prove 6',exact:true}).waitFor({timeout:1000});
+  await touch.detach();
+  await page.keyboard.press('Escape');
+  await storyDeck.waitFor({state:'detached'});
   await page.setViewportSize({width:844,height:390});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.addScriptTag({url:url+'src/features/story-rail.js'});

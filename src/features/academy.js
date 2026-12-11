@@ -9005,7 +9005,13 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const scrollToVideoFeedSlide = (targetIndex, axis = 'vertical', motion = null) => {
     axis = getVideoStoryAxis(courseVideoFeed[courseVideoFeedIndex]?.kind, axis);
     const safeIndex = Math.max(0, Math.min(targetIndex, Math.max(0, courseVideoFeed.length - 1)));
-    if ((!motion && safeIndex === courseVideoFeedIndex) || courseVideoFeedAnimationRef.current) return;
+    const isPhoto = courseVideoFeed[courseVideoFeedIndex]?.kind === 'article';
+    const immediate = isPhoto && !motion;
+    if (!motion && safeIndex === courseVideoFeedIndex) return;
+    if (courseVideoFeedAnimationRef.current) {
+      if (!immediate) return;
+      courseVideoFeedAnimationRef.current.cancel();
+    }
     const feed = document.getElementById('course-video-scroll-feed');
     if (!feed) { setCourseVideoFeedIndex(safeIndex); return; }
     const vertical = axis === 'vertical';
@@ -9025,16 +9031,16 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       courseVideoFeedScrollLockRef.current = 0;
       courseVideoFeedAnimationRef.current = null;
     };
-    const fromIndex = motion?.fromIndex ?? courseVideoFeedIndex;
     feed.dataset.settling = 'true';
-    position(fromIndex);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (immediate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       position(safeIndex);
       restore();
       setCourseVideoFeedIndex(safeIndex);
       return;
     }
-    // Move the outgoing picture with the feed; switch playback only on arrival.
+    // Continue from the finger's position and switch playback on arrival.
+    const fromIndex = motion?.fromIndex ?? courseVideoFeedIndex;
+    position(fromIndex);
     const animation = { frame: null, cancel: () => { cancelAnimationFrame(animation.frame); restore(); } };
     courseVideoFeedAnimationRef.current = animation;
     courseVideoFeedScrollLockRef.current = Date.now() + 1000;
@@ -9069,7 +9075,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   };
   const openExternalStory = story => {
     if (window.FakultetiApprovals && !window.FakultetiApprovals.can('articles')) return;
-    if (story.source === 'university' && !universityStories.some(item => item.id === story.id)) return;
+    if (story.source === 'university' && !currentExternalStories.some(item => item.source === 'university' && item.id === story.id)) return;
     if (story.source === 'superpuna' && !superpunaFeed?.stories.some(item => item.id === story.id)) return;
     if (story.source === 'kosovajob' && (!upStoryFeed.canViewKosovaJobs?.() || !kosovaJobFeed?.stories.some(item => item.id === story.id))) return;
     if (!upStoryFeed.status(story, Date.now(), upStoryOpened[story.id])) return;
@@ -23658,6 +23664,11 @@ Nënshkrimi: _____________________`;
         : appearanceText('Mbush ekranin me fotografinë', 'Fill screen with photo'))
       : (!fullPicture ? appearanceText('Shfaq përmbajtjen e plotë', 'Show full content') : appearanceText('Mbush ekranin', 'Fill screen'));
     const h = React.createElement;
+    const firstSlide = Math.max(0, courseVideoFeedIndex - 2);
+    const endSlide = Math.min(total, courseVideoFeedIndex + 3);
+    const storySpacer = (key, count) => count > 0 && h('div', {
+      key, 'aria-hidden': true, style: { flex: `0 0 ${count * 100}%` }
+    });
 
     return h(ModalPortal, null,
       /* Photo stories page sideways; video gestures keep their current behavior. */
@@ -23725,6 +23736,7 @@ Nënshkrimi: _____________________`;
             id: "course-video-scroll-feed",
             className: "story-stage flex-1 min-h-0 w-full flex overflow-hidden snap-x snap-mandatory scrollbar-none",
             'data-active-index': courseVideoFeedIndex,
+            'data-story-count': total,
             style: { scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' },
             ref: el => {
               if (el && !el.dataset.ready) {
@@ -23743,12 +23755,10 @@ Nënshkrimi: _____________________`;
               if (idx !== courseVideoFeedIndex && idx >= 0 && idx < total) setCourseVideoFeedIndex(idx);
             }
           },
-            courseVideoFeed.map((video, idx) => {
+            storySpacer('before', firstSlide),
+            courseVideoFeed.slice(firstSlide, endSlide).map((video, offset) => {
+              const idx = firstSlide + offset;
               const isActive = idx === courseVideoFeedIndex;
-              if (Math.abs(idx - courseVideoFeedIndex) > 2) return h('section', {
-                key:`slide_${video.id || idx}`, className:'story-slide relative w-full h-full min-h-0 min-w-0 shrink-0 snap-start snap-always',
-                'aria-hidden':true, inert:''
-              });
               const isJob = video.isJob;
               const src = getTopicVideoSource(video.url);
               const isSaved = likedVideoIds.includes(video.id);
@@ -23775,7 +23785,7 @@ Nënshkrimi: _____________________`;
                 video.kind === 'article' ? h('div', { className: 'course-video-player course-video-frame relative w-full bg-black overflow-hidden' },
                   video.externalStory ? h('div', { className:isJob ? 'up-story-layout superpuna-story-layout' : 'up-story-layout' },
                     h('figure', { className:'up-story-image', 'data-fit':video.photoFit || 'cover' },
-                      h(upStoryFeed.StoryArtwork, { story:video, active:isActive })),
+                      h(upStoryFeed.StoryArtwork, { story:video, active:Math.abs(idx - courseVideoFeedIndex) <= 1 })),
                     h('div', { className:isJob ? 'up-story-copy superpuna-story-copy' : 'up-story-copy',
                       'data-swipe-ignore':isJob ? 'true' : undefined, tabIndex:isJob && isActive ? 0 : undefined },
                       h('p', { className:'up-story-category' }, video.category),
@@ -23897,7 +23907,8 @@ Nënshkrimi: _____________________`;
                       appearanceText(' për postimin tjetër', ' for the next story')))
                 )
               );
-            })
+            }),
+            storySpacer('after', total - endSlide)
           )
         )
       )

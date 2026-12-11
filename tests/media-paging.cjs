@@ -44,9 +44,14 @@ f=fixture();ok(!f.emit('wheel',{ctrlKey:true,deltaY:100}).prevented,'browser zoo
 f=fixture();f.emit('wheel',{deltaY:100});f.cleanup();ok(!f.frames.size&&!f.timers.size&&!f.feed.dataset.dragging,'unmount clears pending movement');ok(Object.values(f.listeners).every(v=>!v.length));
 f=fixture();f.swipe(0,-200);f.emit('wheel',{deltaY:500});f.advance(110);f.settle();ok(f.changes.length===1&&f.changes[0]===2,'wheel cannot queue jumps while touch settles');
 // Photo stories page sideways and dismiss on a downward swipe.
-f=fixture(1,false,'article');f.swipe(-130,0);f.settle();ok(f.changes[0]===2&&f.feed.dataset.axis==='horizontal'&&f.feed.scrollLeft===800,'photo swipe left moves to next story');
+f=fixture(1,false,'article');f.swipe(-130,0);f.tick(0);f.tick(112);ok(f.changes[0]===2&&f.feed.dataset.axis==='horizontal'&&f.feed.scrollLeft===800,'photo swipe settles at the next story within 112 ms');
+f=fixture(1,false,'article');f.c.navigate(2,'horizontal');f.c.navigate(3,'horizontal');
+ok(f.changes.join(',')==='2,3'&&!f.frames.size,'rapid photo taps commit without waiting for animation');
+f=fixture(1,false,'article');f.feed.dataset.storyCount='4';f.feed.children=[0,1];f.swipe(-130,0);f.settle();
+ok(f.changes[0]===2,'swipe bounds use the full story count when offscreen slides are omitted');
 f=fixture(1,false,'article');f.swipe(130,0);f.settle();ok(f.changes[0]===0&&f.feed.scrollLeft===0,'photo swipe right returns');
 f=fixture(1,false,'article');f.swipe(0,-200);ok(!f.changes.length&&!f.frames.size&&!f.feed.dataset.dragging,'photo swipe up cannot navigate like a reel');ok(f.emit('click').prevented,'vertical drag cannot become an accidental photo tap');
+f.emit('pointerdown');f.emit('pointerup');ok(!f.emit('click').prevented,'a new tap after a completed swipe is immediately allowed');
 f=fixture(1,false,'article');f.emit('pointerdown');f.advance(100);f.emit('pointermove',{clientY:520});
 ok(f.root.style.transform==='translateY(170px)'&&!f.dismissals.length,'photo follows the finger without closing early');
 f.emit('pointerup',{clientY:520});
