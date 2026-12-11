@@ -8,7 +8,8 @@ import path from 'node:path';
 
 const db=database();
 const {server,url}=await serve('.');
-const browser=await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {});
+// Use Chromium's full browser so mobile touch tests exercise the same input pipeline as Chrome.
+const browser=await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {channel:'chromium'});
 try {
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/142.0 Mobile Safari/537.36'});
   const page=await context.newPage(), errors=[], blocked=[], loaded=[];
@@ -115,7 +116,7 @@ try {
     await circle.waitFor();
     assert.equal(await circle.locator('img').getAttribute('src'),'./assets/story-logo-'+logo+'.webp');
   }
-  await page.locator('.app-notification-bell').click();
+  await page.locator('.app-notification-bell').tap();
   const notices=page.locator('#notification-center');
   await notices.waitFor({timeout:5000});
   for(const title of ['Bursa e provës','Konvikti i provës','Praktika e provës']){
