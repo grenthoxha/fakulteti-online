@@ -56,6 +56,8 @@ The Pages document uses a hashed script policy, restricted worker sources, a ref
 
 ## 4. Repeat the checks
 
+All 62 repository test groups passed locally and in GitHub Actions. Actions also rebuilt the checked-in Pages files, compiled the native Android manifest, resources and 10 Java sources, then ran the Chromium mobile, desktop and offline tests. A Linux CI Lighthouse sample scored 98 with LCP 1.95 s and CLS 0.034. The generated release budget matched the Windows build byte for byte. [CI verification](https://github.com/grenthoxha/fakulteti-online/actions/runs/48756226493)
+
 Use Node 24 and the pinned npm lockfile. Run `npm ci --ignore-scripts`, `npm run build`, `node scripts/check-release.mjs` and `npm test`. The CI workflow lists the pinned OCR packages, language data, Java 21 and the checked Java JSON fixture. Use `npx playwright install chromium` then `node scripts/test-browser.mjs`. Provide `CHROME_PATH` when using an installed Chrome. Reproduce the audit with `node scripts/measure-web.mjs <directory-with-public-entry> 3`. Fetch the baseline from the backup tag for comparisons. Tests use disposable account and database fixtures. Production access is unnecessary.
 
 ## 5. Backup, restoration and rollback
