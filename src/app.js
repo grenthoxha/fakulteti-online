@@ -72,7 +72,7 @@ function BujarRoomsApp({ studentName, onOpenApp, uiLanguage }) {
   return h('div', { className: 'bujar-rooms-shell min-h-screen text-primary', 'data-rooms-fast-start': 'true' },
     h('header', { className: 'bujar-rooms-header' },
       h('button', { type: 'button', onClick: openRoomsHome, 'aria-label': 'Shko te Sallat e Lira', className: 'flex flex-1 min-w-0 items-center gap-3 text-left bg-transparent border-0 p-0' },
-        h('img', { src: isDark ? './assets/fakulteti-online-logo-dark.png?v=6' : './assets/fakulteti-online-logo.png?v=6', alt: 'Fakulteti Online', className: 'w-9 h-9 object-contain shrink-0' }),
+        h('img', { src: isDark ? './assets/fakulteti-online-logo-dark-192.png' : './assets/fakulteti-online-logo-192.png', alt: 'Fakulteti Online', className: 'w-9 h-9 object-contain shrink-0' }),
         h('span', { className: 'flex-1 min-w-0' }, h('span', { className: 'block text-xs text-secondary' }, 'Studenti'), h('span', { className: 'block text-sm font-semibold truncate' }, studentName))),
       h('button', { type: 'button', onClick: toggleTheme, className: 'w-10 h-10 rounded-xl hover-surface text-secondary', 'aria-label': isDark ? 'Aktivizo pamjen e çelët' : 'Aktivizo pamjen e errët' }, isDark ? '☀️' : '🌙'),
       h('button', { type: 'button', onClick: onOpenApp, className: 'w-10 h-10 rounded-xl input-bg border border-default flex items-center justify-center text-brand-700 dark:text-brand-300', 'aria-label': 'Hap aplikacionin e plotë', title: 'Aplikacioni' }, h('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, 'aria-hidden': true }, h('path', { d: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z' })))),

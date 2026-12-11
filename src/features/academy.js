@@ -2430,10 +2430,24 @@ function AcademyApp({
   }, [pomo.endsAt, pomoSettings.awake]);
   const [routineReportModalOpen, setRoutineReportModalOpen] = useState(false);
   const [reportSelectedDate, setReportSelectedDate] = useState(() => dateKey());
-  const [nowMinuteTick, setNowMinuteTick] = useState(() => Date.now());
+  const [, setDisplayedMinute] = useState(() => Math.floor(Date.now() / 60000));
   useEffect(() => {
-    const tickTimer = setInterval(() => setNowMinuteTick(Date.now()), 15000);
-    return () => clearInterval(tickTimer);
+    let timer;
+    const refresh = () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      const now = Date.now();
+      setDisplayedMinute(Math.floor(now / 60000));
+      timer = setTimeout(refresh, 60000 - now % 60000);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
   }, []);
   const [dailyRoutineArchive, setDailyRoutineArchive] = useState(() => {
     try {
@@ -4378,7 +4392,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   
   const branch = BRANCHES.find(b => b.id === branchId);
   // Merge custom courses
-  const branchYears = branch ? branch.years.map(y => ({
+  const branchYears = useMemo(() => branch ? branch.years.map(y => ({
     ...y,
     semesters: y.semesters.map(s => ({
       ...s,
@@ -4387,30 +4401,34 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           ...c,
           ...customData.editedCourses[c.id]
         } : c;
-        if (customData.cases && customData.cases[c.id]) {
-          base.cases = [...(base.cases || []), ...customData.cases[c.id]];
-        }
-        return base;
+        const cases = customData.cases?.[c.id];
+        return cases ? { ...base, cases:[...(base.cases || []), ...cases] } : base;
       }), ...(customData.newCourses && customData.newCourses[s.id] ? customData.newCourses[s.id] : [])]
     }))
-  })) : [];
+  })) : [], [branch, customData.editedCourses, customData.cases, customData.newCourses]);
   const finalProgramYearId = branchYears.at(-1)?.id || 3;
-  const allCourses = branchYears.flatMap(y => y.semesters.flatMap(s => s.courses));
+  const allCourses = useMemo(() => branchYears.flatMap(y => y.semesters.flatMap(s => s.courses)), [branchYears]);
   const isInstructorAccount = actualRole === 'instructor';
-  const instructorCourseIds = isInstructorAccount ? taughtCourses.slice(0, 1) : taughtCourses;
+  const instructorCourseIds = useMemo(() => isInstructorAccount ? taughtCourses.slice(0, 1) : taughtCourses, [isInstructorAccount, taughtCourses]);
   const instructorCourse = allCourses.find(item => instructorCourseIds.includes(item.id)) || null;
   const yr = branchYears.find(y => String(y.id) === String(yearId)) || branchYears[0] || { id: 1, label: "Viti I", semesters: [] };
   const availableSemesters = yr ? yr.semesters : [];
   const activeSemesterObj = availableSemesters.find(s => s.id === semesterId) || availableSemesters[0] || null;
   const activeSemesterId = activeSemesterObj ? activeSemesterObj.id : 1;
   const activeSemesterInfo = getOfficialSemesterInfo(activeSemesterId);
-  const visCourses = yr ? yr.semesters.flatMap(s => s.courses) : [];
+  const visCourses = useMemo(() => availableSemesters.flatMap(s => s.courses), [availableSemesters]);
   const enrollmentScopeKey = `${branchId}:${yearId}`;
   const storedEnrolledCourseIds = enrolledCoursesByScope[enrollmentScopeKey];
-  const hasValidStoredEnrollment = Array.isArray(storedEnrolledCourseIds) && storedEnrolledCourseIds.some(id => visCourses.some(item => item.id === id));
-  const studentEnrolledCourseIds = hasValidStoredEnrollment ? storedEnrolledCourseIds : visCourses.filter(item => item.status !== 'Z').map(item => item.id);
-  const enrolledCourseIds = actualRole === 'admin' ? visCourses.map(item => item.id) : isInstructorAccount ? instructorCourseIds.filter(id => visCourses.some(item => item.id === id)) : studentEnrolledCourseIds.filter(id => visCourses.some(item => item.id === id));
-  const enrolledCourses = visCourses.filter(item => enrolledCourseIds.includes(item.id));
+  const enrolledCourseIds = useMemo(() => {
+    if (actualRole === 'admin') return visCourses.map(item => item.id);
+    const visibleIds = new Set(visCourses.map(item => item.id));
+    if (isInstructorAccount) return instructorCourseIds.filter(id => visibleIds.has(id));
+    if (Array.isArray(storedEnrolledCourseIds) && storedEnrolledCourseIds.some(id => visibleIds.has(id))) {
+      return storedEnrolledCourseIds.filter(id => visibleIds.has(id));
+    }
+    return visCourses.filter(item => item.status !== 'Z').map(item => item.id);
+  }, [actualRole, isInstructorAccount, instructorCourseIds, storedEnrolledCourseIds, visCourses]);
+  const enrolledCourses = useMemo(() => visCourses.filter(item => enrolledCourseIds.includes(item.id)), [visCourses, enrolledCourseIds]);
   const retainedCourseYears = branchYears.filter(year => Number(year.id) <= Number(yearId));
   const retainedCourseSemesters = retainedCourseYears.flatMap(year => {
     const yearCourses = (year.semesters || []).flatMap(semester => semester.courses || []);
@@ -4521,7 +4539,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const nextCourse = enrolledCourses.find(c => !done.includes(c.id)) || enrolledCourses[0];
   const allYearDone = enrolledCourses.length > 0 && enrolledCourses.every(c => done.includes(c.id));
   const canTakeExam = allYearDone && !unlocked.includes(yearId + 1);
-  const scopedSchedule = (() => {
+  const scopedSchedule = useMemo(() => {
     const raw = (Array.isArray(academicSchedule) ? academicSchedule : []).filter(item => item && item.branchId === branchId && String(item.yearId) === String(yearId) && enrolledCourseIds.includes(item.courseId));
     const seen = new Set();
     const unique = [];
@@ -4534,7 +4552,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       }
     });
     return unique.sort((a, b) => Number(a.dayOfWeek) - Number(b.dayOfWeek) || a.start.localeCompare(b.start));
-  })();
+  }, [academicSchedule, branchId, yearId, enrolledCourseIds]);
   const selectedOfficialScheduleSessions = officialSchedulePreview ? officialSchedulePreview.sessions.filter(session => session.group === officialScheduleGroup) : [];
   const reviewedOfficialScheduleSessions = selectedOfficialScheduleSessions.map(session => {
     const candidates = enrolledCourses.map(course => ({
@@ -4915,7 +4933,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const activeExplainTopic = activeExplainCourse ? getCourseSyllabus(activeExplainCourse).topics.find(item => item.id === topicExplainTarget?.topicId) : null;
   const activeExplainKey = activeExplainCourse && activeExplainTopic ? `${activeExplainCourse.id}:${activeExplainTopic.id}` : '';
   const activeExplainVideos = activeExplainKey ? topicExplainResources[activeExplainKey] || [] : [];
-  const curatedPsychologyVideos = (() => {
+  const curatedPsychologyVideos = useMemo(() => {
     const fallbackCourses = enrolledCourses.length ? enrolledCourses : allCourses.slice(0, 3);
     const pickCourse = idx => fallbackCourses[idx % Math.max(1, fallbackCourses.length)] || allCourses[0] || { id: 'psikologji', title: 'Psikologji e Përgjithshme' };
     const pickTopic = (courseObj, tIdx, fallbackLabel) => {
@@ -5009,13 +5027,13 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
         topicTitle: tObj.title || item.category
       };
     });
-  })();
+  }, [allCourses, enrolledCourses, syllabi]);
   const legacySeedUrls = new Set([
     'https://www.youtube.com/watch?v=IlU-zDU6aQ0',
     'https://www.youtube.com/watch?v=5MgBikgcWnY',
     'https://www.youtube.com/watch?v=ukLnPbIffxE'
   ]);
-  const userAndCourseVideos = Object.entries(topicExplainResources).flatMap(([resourceKey, videos]) => {
+  const userAndCourseVideos = useMemo(() => Object.entries(topicExplainResources).flatMap(([resourceKey, videos]) => {
     const linkedCourse = allCourses.find(item => resourceKey.startsWith(`${item.id}:`));
     if (!linkedCourse || !enrolledCourseIds.includes(linkedCourse.id) || !Array.isArray(videos)) return [];
     const topicId = resourceKey.slice(linkedCourse.id.length + 1);
@@ -5036,8 +5054,9 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
         topicId,
         topicTitle: linkedTopic?.title || 'Temë e lëndës'
       }));
-  }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-  const publishedArticles = window.getPublishedEditorialArticles(window.FAKULTETI_EDITORIAL?.articles);
+  }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))), [topicExplainResources, allCourses, enrolledCourseIds, syllabi]);
+  const editorialCatalog = window.FAKULTETI_EDITORIAL?.articles;
+  const publishedArticles = useMemo(() => window.getPublishedEditorialArticles(editorialCatalog), [editorialCatalog]);
   const [editorialStoryTitles, setEditorialStoryTitles] = useState(() => new Map());
   const editorialTitleVersion = useRef(0);
   useEffect(() => {
@@ -5146,16 +5165,23 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       window.removeEventListener('fakulteti:approval', refresh);
     };
   }, [nextUPStoryChange, upStoryWake]);
-  const courseVideoFeed = [
-    ...currentExternalStories,
-    ...publishedArticles.filter(item => item.image).map(item => ({
-      id: `article_${item.id}`, kind: 'article', articleId: item.id, title: item.title, storyTitle: editorialStoryTitle(item),
-      summary: item.summary, thumbnail: item.image, portraitThumbnail: item.portraitImage, fullBleedPortrait: item.fullBleedPortrait, category: 'Artikuj', topicTitle: item.title,
-      author: item.author, duration: `${item.minutes} min lexim`, url: ''
-    })),
-    ...userAndCourseVideos,
-    ...curatedPsychologyVideos.filter(item => !userAndCourseVideos.some(u => u.url === item.url))
-  ];
+  const localStories = useMemo(() => {
+    const uploadedUrls = new Set(userAndCourseVideos.map(item => item.url));
+    return [
+      ...publishedArticles.filter(item => item.image).map(item => ({
+        id: `article_${item.id}`, kind: 'article', articleId: item.id, title: item.title, storyTitle: editorialStoryTitle(item),
+        summary: item.summary, thumbnail: item.image, portraitThumbnail: item.portraitImage, fullBleedPortrait: item.fullBleedPortrait, category: 'Artikuj', topicTitle: item.title,
+        author: item.author, duration: `${item.minutes} min lexim`, url: ''
+      })),
+      ...userAndCourseVideos,
+      ...curatedPsychologyVideos.filter(item => !uploadedUrls.has(item.url))
+    ];
+  }, [publishedArticles, editorialStoryTitles, userAndCourseVideos, curatedPsychologyVideos]);
+  const courseVideoFeed = useMemo(() => [...currentExternalStories, ...localStories], [currentExternalStories, localStories]);
+  const {homeStories,feedIndex} = useMemo(
+    () => homeStoryOrder(courseVideoFeed, currentExternalStories, viewedStoryIds, upStoryStates),
+    [courseVideoFeed, currentExternalStories, viewedStoryIds, upStoryStates]
+  );
   const courseVideoFeedIndex = courseVideoStoryId == null ? 0 : courseVideoFeed.findIndex(item => item.id === courseVideoStoryId);
   const courseVideoStory = courseVideoFeed[courseVideoFeedIndex];
   const setCourseVideoFeedIndex = index => { if (courseVideoFeed[index]) setCourseVideoStoryId(courseVideoFeed[index].id); };
@@ -5194,11 +5220,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     window.addEventListener('keydown', handleVideoFeedKeys);
     return () => window.removeEventListener('keydown', handleVideoFeedKeys);
   }, [courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStoryId, externalStoryQueue]);
-  const learningVideoItems = courseVideoFeed.filter(video => video.kind !== 'article').map(video => {
+  const learningVideoItems = useMemo(() => localStories.filter(video => video.kind !== 'article').map(video => {
     const linkedCourse = allCourses.find(item => item.id === video.courseId);
     const topic = linkedCourse && getCourseSyllabus(linkedCourse).topics.find(item => item.id === video.topicId);
     return { ...video, week: topic?.week || video.week || null };
-  });
+  }), [localStories, allCourses, syllabi]);
   window.FakultetiVideoLearning.useNavigation(courseVideoFeedOpen && courseVideoFeed[courseVideoFeedIndex]?.kind !== 'article', () => setCourseVideoFeedOpen(false));
   const activeViewedStoryId = courseVideoFeedOpen ? courseVideoStory?.id : null;
   useEffect(() => {
@@ -18592,9 +18618,6 @@ Nënshkrimi: _____________________`;
     const isStoryViewed = story => story.externalStory
       ? Boolean(upStoryStates.get(story.id)?.seen)
       : viewedStoryIds.includes(String(story.id));
-    const feedIndex = new Map(courseVideoFeed.map((item,index)=>[item,index]));
-    const homeStories = [...currentExternalStories, ...courseVideoFeed.filter(item => !item.externalStory).slice(0, 8)]
-      .sort((first, second) => Number(isStoryViewed(first)) - Number(isStoryViewed(second)));
     const homeLayout = /*#__PURE__*/React.createElement("div", {
       className: "p-4 sm:p-6 lg:p-8 w-full space-y-4 anim-fade-up pb-24 lg:pb-8"
     },
@@ -23699,7 +23722,7 @@ Nënshkrimi: _____________________`;
             isPhoto && h('div', { className: 'story-status-identity' },
               curVideo.officialNotice ? h('img', { src:curVideo.sourceLogo, alt:'', className:'story-official-logo' })
                 : curVideo.externalStory ? h('span', { className: 'story-up-source-mark', 'aria-hidden': true }, curVideo.sourceMark || 'UP')
-                : h('img', { src: './assets/fakulteti-online-logo-dark.png?v=6', alt: '' }),
+                : h('img', { src: './assets/fakulteti-online-logo-dark-192.png', alt: '' }),
               h('div', null,
                 h('strong', null, curVideo.sourceName || (curVideo.externalStory ? 'Universiteti i Prishtinës' : 'Fakulteti Online')),
                 h('span', null, curVideo.source === 'kosovajob' ? curVideo.category : curVideo.externalStory ? formatDateSq(curVideo.published, { day:'numeric', month:'long', year:'numeric' }) : curVideo.duration || appearanceText('Artikull', 'Article')))),

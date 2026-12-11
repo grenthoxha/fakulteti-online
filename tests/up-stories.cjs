@@ -227,8 +227,9 @@ Object.assign(context, {
   appearanceText:sq => sq, upStoryFeed:context.window.FakultetiUPStories
 });
 context.window.React = context.React;
+vm.runInContext(fs.readFileSync(path.join(root, 'src/features/story-rail.js'), 'utf8'), context);
 vm.runInContext(source.slice(source.indexOf('    const isStoryViewed ='), source.indexOf('    const homeLayout =')) +
-  '\nthis.orderedStories=homeStories;', context);
+  '\nconst {homeStories,feedIndex}=homeStoryOrder(courseVideoFeed,currentExternalStories,viewedStoryIds,upStoryStates);this.orderedStories=homeStories;', context);
 assert.deepEqual(Array.from(context.orderedStories, story=>story.id), [job.id,kosovaJob.id,curated.id,editorial.id,master.id,clip.id]);
 assert.equal(context.courseVideoFeed[0], master);
 vm.runInContext('this.preview=(' + source.slice(previewStart, previewEnd) + '\n});', context);

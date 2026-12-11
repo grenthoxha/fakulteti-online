@@ -1898,7 +1898,7 @@ const recordActivity = (type = 'study', minutes = 1) => {
 const Logo = ({
   size = 32
 }) => /*#__PURE__*/React.createElement("img", {
-  src: "./assets/fakulteti-online-logo.png?v=7",
+  src: "./assets/fakulteti-online-logo-192.png",
   alt: "Fakulteti Online",
   width: size,
   height: size,
