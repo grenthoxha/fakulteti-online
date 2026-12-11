@@ -68,7 +68,7 @@
     };
     try{
       main.setAttribute('data-page-motion',back?'back':'forward');
-      Object.assign(main.style,{position:root.getComputedStyle(main).position==='static'?'relative':root.getComputedStyle(main).position,zIndex:back&&!swipe?'9':'11',willChange:'transform',backgroundColor:saved?.background||root.getComputedStyle(root.document.documentElement).getPropertyValue('--page').trim()||'#f4f7fb'});
+      Object.assign(main.style,{position:root.getComputedStyle(main).position==='static'?'relative':root.getComputedStyle(main).position,zIndex:back&&!swipe?'9':'11',willChange:'transform',backgroundColor:swipe?'transparent':saved?.background||root.getComputedStyle(root.document.documentElement).getPropertyValue('--page').trim()||'#f4f7fb'});
       if(saved&&!swipe){
         root.document.body.appendChild(saved.overlay);
         outgoing=saved.copy.animate([{transform:'translate3d(0,0,0)'},{transform:`translate3d(${back?width:-width*.22}px,0,0)`}],{duration,easing,fill:'forwards'});

@@ -18,6 +18,15 @@ try {
   page.on('console',m=>{if(m.type()==='error' && /violates.*security policy/i.test(m.text()))blocked.push(m.text());});
   await context.route('**/*',async route=>{
     const r=route.request(), target=new URL(r.url());
+    if(target.hostname==='raw.githubusercontent.com' && target.pathname.endsWith('/official-notices-feed.json')){
+      const published=new Date(Date.now()-3600000).toISOString();
+      return route.fulfill({json:{version:1,sources:{
+        mash:[{id:'mash_11111111111111111111',title:'Bursa e provës',url:'https://mash.rks-gov.net/news/bursa/',published}],
+        qs:[{id:'qs_22222222222222222222',title:'Konvikti i provës',url:'https://qs.rks-gov.net/2026/12/11/konvikti/',published}],
+        'kgu-jobs':[{id:'kgu_33333333333333333333',title:'Praktika e provës',url:'https://kosovogenu.com/jobs/0123456789abcdef01234567',published}],
+        'kgu-training':[]
+      }}});
+    }
     if(target.hostname==='raw.githubusercontent.com' && target.pathname.endsWith('/superpuna-feed.json')){
       const now=Date.now();
       const published=new Date(now-86400000).toISOString().slice(0,10);
@@ -83,7 +92,36 @@ try {
     const open=indexedDB.open(window.FakultetiLocalAccounts.databaseName('phase1-notes'));
     open.onsuccess=()=>{const r=open.result.transaction('notes').objectStore('notes').get('note');r.onsuccess=()=>{open.result.close();resolve(r.result);};};
   })), 'my existing note');
-  await page.locator('.home-videos-minimal button').filter({hasText:'Story prove 0'}).first().tap();
+  const background=await page.evaluate(()=>getComputedStyle(document.body,'::before').backgroundImage);
+  assert.match(background,/radial-gradient/);
+  const pageTouch=await context.newCDPSession(page);
+  const main=page.locator('main.app-main');
+  await pageTouch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:350,y:410}]});
+  await pageTouch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:310,y:410}]});
+  await pageTouch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:65,y:410}]});
+  await pageTouch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.locator('main.app-main[data-view="week"]').waitFor({timeout:3000});
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.body,'::before').backgroundImage),background);
+  assert.equal(await page.locator('.page-swipe-outgoing').count(),0);
+  assert.equal(await main.evaluate(element=>getComputedStyle(element).backgroundColor),'rgba(0, 0, 0, 0)');
+  await pageTouch.detach();
+  await nav.getByText('Kreu',{exact:true}).click();
+  const storyRail=page.locator('.home-videos-minimal');
+  for(const [title,logo] of [['Bursa e provës','mash'],['Konvikti i provës','qs'],['Praktika e provës','kgu']]){
+    const circle=storyRail.getByRole('button',{name:title,exact:true});
+    await circle.waitFor();
+    assert.equal(await circle.locator('img').getAttribute('src'),'./assets/story-logo-'+logo+'.webp');
+  }
+  await page.locator('.app-notification-bell').tap();
+  const notices=page.locator('#notification-center');
+  for(const title of ['Bursa e provës','Konvikti i provës','Praktika e provës']){
+    await notices.getByText(title,{exact:true}).waitFor();
+  }
+  await notices.getByText('Bursa e provës',{exact:true}).tap();
+  await page.locator('#course-video-scroll-feed .story-slide[aria-hidden="false"]').getByRole('link',{name:'Lexo njoftimin zyrtar ↗'}).waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#course-video-scroll-feed').waitFor({state:'detached'});
+  await storyRail.locator('button').filter({hasText:'Story prove 0'}).first().tap();
   const storyDeck=page.locator('#course-video-scroll-feed');
   const activeStory=storyDeck.locator('.story-slide[aria-hidden="false"]');
   await activeStory.getByRole('heading',{name:'Story prove 0',exact:true}).waitFor();

@@ -681,7 +681,6 @@ function AcademyApp({
   }, []);
 
   const pageSwipeMotionRef = useRef(null);
-  const pageSwipeOverlayRef = useRef(null);
   const previousAnimatedViewRef = useRef(null);
   const pageRestoreScrollRef = useRef(null);
   const pageAnimationRef = useRef(null);
@@ -1107,7 +1106,6 @@ function AcademyApp({
     const previous = previousAnimatedViewRef.current;
     previousAnimatedViewRef.current = motionRoute;
     const swipe = pageSwipeMotionRef.current; pageSwipeMotionRef.current = null;
-    if (swipe?.view !== view) { pageSwipeOverlayRef.current?.remove(); pageSwipeOverlayRef.current = null; }
     if (previous && mainEl && !document.hidden && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       pageAnimationRef.current = window.FakultetiPageMotion
         ? window.FakultetiPageMotion.play(mainEl, { from: previous, to: motionRoute, swipe: swipe?.view === view ? swipe : null })
@@ -1115,7 +1113,7 @@ function AcademyApp({
     } else window.FakultetiPageMotion?.reset();
     return () => { pageAnimationRef.current?.cancel(); };
   }, [motionKey]);
-  useEffect(() => () => { pageAnimationRef.current?.cancel(); pageSwipeOverlayRef.current?.remove(); window.FakultetiPageMotion?.reset(); }, []);
+  useEffect(() => () => { pageAnimationRef.current?.cancel(); window.FakultetiPageMotion?.reset(); }, []);
   React.useLayoutEffect(() => {
     const nav = document.querySelector('nav.mobile-nav');
     if (!nav) return;
@@ -1148,9 +1146,10 @@ function AcademyApp({
     const cleanStyle = () => { main.style.transform = ''; main.style.willChange = ''; main.style.userSelect = ''; };
     const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const remove = bindUnitSwipe(main, {
+      allowTapAfterSwipe: true,
       enabled: () => window.innerWidth < 1024 && !settling && pageAnimationRef.current?.playState !== 'running' && !document.querySelector('[role="dialog"][aria-modal="true"]'),
       onStart: () => {
-        pageAnimationRef.current?.cancel(); pageSwipeOverlayRef.current?.remove(); pageSwipeOverlayRef.current = null;
+        pageAnimationRef.current?.cancel();
         main.style.willChange = 'transform'; main.style.userSelect = 'none';
         return { width: main.clientWidth, offset: 0 };
       },
@@ -1166,26 +1165,13 @@ function AcademyApp({
         if (!direction || targetIndex < 0 || targetIndex >= routes.length) {
           const from = main.style.transform;
           cleanStyle();
-          if (!reduced()) { settling = main.animate([{ transform: from },{ transform:'translate3d(0,0,0)' }],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'}); settling.finished.then(() => { settling = null; },() => { settling = null; }); }
+          if (!reduced()) { settling = main.animate([{ transform: from },{ transform:'translate3d(0,0,0)' }],{duration:150,easing:'cubic-bezier(.22,1,.36,1)'}); settling.finished.then(() => { settling = null; },() => { settling = null; }); }
           return;
         }
-        const duration = Math.max(180, Math.min(320, 300 - Math.abs(velocity) * 40));
         if (!reduced()) {
-          // Keep a noninteractive snapshot moving out as the destination moves in.
-          const rect = main.getBoundingClientRect(), top = Math.max(0,document.querySelector('header.app-header')?.getBoundingClientRect().bottom || 0);
-          const overlay = document.createElement('div');
-          overlay.className = `page-swipe-outgoing${main.closest('.app-premium') ? ' app-premium' : ''}`; overlay.setAttribute('aria-hidden','true'); overlay.setAttribute('inert','');
-          Object.assign(overlay.style,{position:'fixed',left:`${rect.left - session.offset}px`,top:`${top}px`,width:`${session.width}px`,height:`${Math.max(0,window.innerHeight-top)}px`,overflow:'hidden',pointerEvents:'none',zIndex:'10'});
-          const snapshot = main.cloneNode(true);
-          snapshot.removeAttribute('id'); snapshot.removeAttribute('data-view'); snapshot.removeAttribute('data-page-swipe');
-          snapshot.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-          snapshot.querySelectorAll('iframe,video,audio,script,[role="dialog"]').forEach(node => node.remove());
-          Object.assign(snapshot.style,{position:'absolute',left:'0',top:`${rect.top-top}px`,width:`${session.width}px`,height:`${rect.height}px`,margin:'0',transform:`translate3d(${session.offset}px,0,0)`,willChange:'transform'});
-          overlay.appendChild(snapshot); document.body.appendChild(overlay);
-          pageSwipeOverlayRef.current = overlay;
-          const outgoing = snapshot.animate([{transform:`translate3d(${session.offset}px,0,0)`},{transform:`translate3d(${-direction*session.width}px,0,0)`}],{duration,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'});
-          outgoing.finished.then(() => { overlay.remove(); if (pageSwipeOverlayRef.current === overlay) pageSwipeOverlayRef.current = null; },() => overlay.remove());
-          pageSwipeMotionRef.current = { view: routes[targetIndex], from: direction*session.width + session.offset, duration };
+          const remaining = Math.max(0,session.width - Math.abs(session.offset));
+          const duration = Math.max(95,Math.min(155,remaining / Math.max(2.5,Math.abs(velocity))));
+          pageSwipeMotionRef.current = { view: routes[targetIndex], from: direction * remaining, duration };
         }
         cleanStyle();
         if (routes[targetIndex] === 'student') setStudentTab('exams');
@@ -5081,23 +5067,25 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const [upSourceStatus, setUPSourceStatus] = useState(() => upStoryFeed?.readUniversityAvailability(unitStorage) || null);
   const [upStoryWake, setUPStoryWake] = useState(0);
   const [superpunaFeed, setSuperpunaFeed] = useState(null);
+  const [officialNotices, setOfficialNotices] = useState([]);
   const [kosovaJobFeed, setKosovaJobFeed] = useState(null);
   const [kosovaJobAlerts, setKosovaJobAlerts] = useState(() => upStoryFeed?.readJobAlerts?.(unitStorage) || null);
   const canViewExternalStories = !window.FakultetiApprovals || window.FakultetiApprovals.can('articles');
   const canViewKosovaJobs = canViewExternalStories && upStoryFeed?.canViewKosovaJobs?.();
-  const facultyNewsSources = canViewExternalStories ? upStoryFeed?.facultyNewsSources?.(facultyContext.faculty?.id) || [] : [];
+  const facultyNewsSources = canViewExternalStories && upStoryFeed
+    ? [...upStoryFeed.facultyNewsSources(facultyContext.faculty?.id), ...upStoryFeed.officialSources] : [];
   const {upStoryStates,currentExternalStories,nextUPStoryChange} = useMemo(()=>{
     const upStoryNow=Date.now();
     const universityStories = (upStoryFeed?.storiesForFaculty?.(facultyContext.faculty?.id) || [])
       .filter(story => upSourceStatus?.removed[story.id] !== story.sourceUrl);
     const superpunaStories = superpunaFeed?.stories || [];
     const kosovaJobStories = canViewKosovaJobs && kosovaJobFeed ? kosovaJobFeed.stories : [];
-    const availableExternalStories = canViewExternalStories ? [...universityStories.slice(0, 1), ...superpunaStories, ...universityStories.slice(1), ...kosovaJobStories] : [];
+    const availableExternalStories = canViewExternalStories ? [...universityStories.slice(0, 1), ...officialNotices, ...superpunaStories, ...universityStories.slice(1), ...kosovaJobStories] : [];
     const upStoryStates = new Map(availableExternalStories.map(item => [item.id, upStoryFeed.status(item, upStoryNow, upStoryOpened[item.id])]));
     const currentExternalStories = availableExternalStories.filter(item => upStoryStates.get(item.id));
     const nextUPStoryChange=availableExternalStories.reduce((next,item)=>Math.min(next,upStoryFeed.nextChange(item,upStoryNow,upStoryOpened[item.id])),Infinity);
     return {upStoryStates,currentExternalStories,nextUPStoryChange};
-  },[canViewExternalStories,canViewKosovaJobs,facultyContext.faculty?.id,upSourceStatus,superpunaFeed,kosovaJobFeed,upStoryOpened,upStoryWake,upStoryFeed]);
+  },[canViewExternalStories,canViewKosovaJobs,facultyContext.faculty?.id,upSourceStatus,officialNotices,superpunaFeed,kosovaJobFeed,upStoryOpened,upStoryWake,upStoryFeed]);
   const kosovaJobArrivals = canViewKosovaJobs && kosovaJobAlerts ? currentExternalStories.filter(story =>
     story.source === 'kosovajob' && Number.isFinite(kosovaJobAlerts.arrivals[story.id])) : [];
   useEffect(() => {
@@ -5125,6 +5113,9 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       nextCheck = Date.now() + 30 * 60000;
       upStoryFeed.loadUniversityAvailability().then(data => {
         if (active && data) setUPSourceStatus(previous => Date.parse(previous?.checkedAt) >= Date.parse(data.checkedAt) ? previous : data);
+      });
+      upStoryFeed.loadOfficialNotices().then(notices => {
+        if (active && notices) setOfficialNotices(previous => JSON.stringify(previous) === JSON.stringify(notices) ? previous : notices);
       });
       upStoryFeed.loadJobs().then(feed => {
         if (active && feed) setSuperpunaFeed(previous => previous?.checkedAt > feed.checkedAt ? previous : feed);
@@ -9075,7 +9066,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   };
   const openExternalStory = story => {
     if (window.FakultetiApprovals && !window.FakultetiApprovals.can('articles')) return;
-    if (story.source === 'university' && !currentExternalStories.some(item => item.source === 'university' && item.id === story.id)) return;
+    if ((story.source === 'university' || story.officialNotice) && !currentExternalStories.some(item => item.source === story.source && item.id === story.id)) return;
     if (story.source === 'superpuna' && !superpunaFeed?.stories.some(item => item.id === story.id)) return;
     if (story.source === 'kosovajob' && (!upStoryFeed.canViewKosovaJobs?.() || !kosovaJobFeed?.stories.some(item => item.id === story.id))) return;
     if (!upStoryFeed.status(story, Date.now(), upStoryOpened[story.id])) return;
@@ -18660,7 +18651,7 @@ Nënshkrimi: _____________________`;
                     onError: e => { e.currentTarget.style.display = 'none'; },
                     className: 'absolute inset-0 w-full h-full object-cover'
                   })),
-                vid.sourceLogo && React.createElement('img', {
+                vid.sourceLogo && !vid.officialNotice && React.createElement('img', {
                   className:'up-story-source-badge', src:vid.sourceLogo, alt:'', loading:'lazy', decoding:'async', draggable:false,
                   'data-source':vid.source, onError:event=>{ event.currentTarget.hidden = true; }
                 })),
@@ -21726,14 +21717,16 @@ Nënshkrimi: _____________________`;
   /* ── 11 · NJOFTIMET ── */
   const notificationNow = Date.now();
   const notificationExpiresAt = item => item.unread ? Infinity : (item.readAt ?? 0) + 86400000;
-  const notificationFeed = currentExternalStories.filter(story => story.source === 'university').map(story => {
+  const notificationFeed = currentExternalStories.filter(story => story.source === 'university' || story.officialNotice)
+    .sort((first,second) => (second.startsAt ?? Date.parse(second.published)) - (first.startsAt ?? Date.parse(first.published)))
+    .map(story => {
     const reminder = upStoryStates.get(story.id).phase === 'reminder';
     const id = reminder ? `${story.id}_last24h` : story.id;
     const storyReadAt = reminder ? upStoryOpened[story.id]?.final : upStoryOpened[story.id]?.first;
     const readAt = Math.min(notificationOpenedAt.get(id) ?? Infinity, storyReadAt ?? Infinity);
     return {
       id, icon: UNIT_UI_ICONS.calendar, sourceLogo: story.sourceLogo, title: story.title,
-      sub: story.deadlineLabel ? `${reminder ? '24 orët e fundit' : story.deadlineCaption || 'Afati'} · ${story.deadlineLabel}` : story.summary,
+      sub: story.deadlineLabel ? `${reminder ? '24 orët e fundit' : story.deadlineCaption || 'Afati'} · ${story.deadlineLabel}` : story.summary || story.category,
       unread: !Number.isFinite(readAt) && !notificationReadIds.includes(id),
       readAt: Number.isFinite(readAt) ? readAt : undefined,
       action: () => { setNotificationCenterOpen(false); setNotificationPreviewOpen(false); openExternalStory(story); }
@@ -23704,7 +23697,8 @@ Nënshkrimi: _____________________`;
               'aria-label': appearanceText('Mbyll postimin', 'Close story')
             }, h('svg', { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', 'aria-hidden': true }, h('path', { d: 'M14 5l-7 7 7 7' }))),
             isPhoto && h('div', { className: 'story-status-identity' },
-              curVideo.externalStory ? h('span', { className: 'story-up-source-mark', 'aria-hidden': true }, curVideo.sourceMark || 'UP')
+              curVideo.officialNotice ? h('img', { src:curVideo.sourceLogo, alt:'', className:'story-official-logo' })
+                : curVideo.externalStory ? h('span', { className: 'story-up-source-mark', 'aria-hidden': true }, curVideo.sourceMark || 'UP')
                 : h('img', { src: './assets/fakulteti-online-logo-dark.png?v=6', alt: '' }),
               h('div', null,
                 h('strong', null, curVideo.sourceName || (curVideo.externalStory ? 'Universiteti i Prishtinës' : 'Fakulteti Online')),
@@ -23883,7 +23877,7 @@ Nënshkrimi: _____________________`;
                     className:'shorts-action story-status-read', href:video.sourceUrl, target:'_blank', rel:'noopener noreferrer'
                   }, h('span', null, video.source === 'superpuna'
                     ? (video.searchPosting ? 'Kërko shpalljen në ePunësimi ↗' : 'Hap shpalljen në ePunësimi ↗')
-                    : video.isJob ? `Shiko në ${video.sourceName} ↗` : 'Hap njoftimin në uni-pr.edu ↗'))
+                    : video.officialNotice ? 'Lexo njoftimin zyrtar ↗' : video.isJob ? `Shiko në ${video.sourceName} ↗` : 'Hap njoftimin në uni-pr.edu ↗'))
                   : video.kind === 'article' ? h('button', {
     "data-access-hidden": typeof window !== 'undefined' && window.FakultetiApprovals && !(window.FakultetiApprovals.canView("articles")) ? 'true' : undefined,
                     type: 'button', className: 'shorts-action story-status-read', 'aria-label': appearanceText('Lexo artikullin →', 'Read article →'),

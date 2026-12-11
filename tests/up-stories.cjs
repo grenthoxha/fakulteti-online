@@ -209,7 +209,7 @@ context.window.FakultetiApprovals = approvedAdmin;
 context.openExternalStory(kosovaJob);
 assert.deepEqual(calls.slice(8), ['home','scroll',kosovaJob.id,true]);
 delete context.window.FakultetiApprovals;
-assert.match(html, /const notificationFeed = currentExternalStories\.filter\(story => story\.source === 'university'\)/);
+assert.match(html, /currentExternalStories\.filter\(story => story\.source === 'university' \|\| story\.officialNotice\)/);
 assert.match(html, /\$\{story\.id\}_last24h/);
 assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
 const source = html.replace(/\r\n/g, '\n');
