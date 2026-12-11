@@ -172,15 +172,32 @@ assert.deepEqual(Object.entries(readJobAlerts(alertStore).arrivals), [[laterJob.
 writeJobAlerts(alertStore, null);
 assert.equal(readJobAlerts(alertStore), null);
 assert.equal(observeJobAlerts(null, [laterJob], alertTime), null);
+const preferences = context.window.FakultetiUPStories;
+assert.equal(preferences.storySources.length, 6);
+const sourceSettings = preferences.readSourceSettings(storage);
+sourceSettings.mash.alerts = false;
+sourceSettings.kosovajob.stories = false;
+preferences.writeSourceSettings(storage, sourceSettings);
+const savedSources = preferences.readSourceSettings(storage);
+assert.equal(preferences.sourceEnabled({externalStory:true, source:'mash'}, savedSources, 'alerts'), false);
+assert.equal(preferences.sourceEnabled({externalStory:true, source:'mash'}, savedSources, 'stories'), true);
+assert.equal(preferences.sourceEnabled(kosovaJob, savedSources, 'stories'), false);
+assert.equal(preferences.sourceEnabled(job, savedSources, 'stories'), true);
+assert.equal(preferences.sourceEnabled({source:'kosovajob'}, savedSources, 'stories'), true);
+writeJobAlerts(alertStore, baseline);
+writeJobAlerts(alertStore, withNew, 'superpuna');
+writeJobAlerts(alertStore, null);
+assert.equal(readJobAlerts(alertStore), null);
+assert.deepEqual(Object.entries(readJobAlerts(alertStore, 'superpuna').arrivals), [[laterJob.id, alertTime]]);
 
-const from = html.indexOf('  const openExternalStory =');
+const from = html.indexOf('  const openStoryQueue =');
 const to = html.indexOf('  const addCourseVideo =', from);
 const calls = [];
 let clock = Date.parse('2026-12-05T14:00:00+01:00');
 Object.assign(context, {
   Date:class extends Date { static now() { return clock; } },
   view:'courses', upStoryFeed:context.window.FakultetiUPStories, upStoryOpened:{}, superpunaFeed:jobFeed, kosovaJobFeed,
-  currentExternalStories:storiesForFaculty('filozofik'),
+  currentExternalStories:storiesForFaculty('filozofik'), visibleHomeStories:[], setStoryQueueIds:()=>{},
   setView: value => calls.push(value), setCourseVideoMode: value => calls.push(value),
   setCourseVideoStoryId: value => calls.push(value), setCourseVideoFeedOpen: value => calls.push(value)
 });
@@ -209,7 +226,7 @@ context.window.FakultetiApprovals = approvedAdmin;
 context.openExternalStory(kosovaJob);
 assert.deepEqual(calls.slice(8), ['home','scroll',kosovaJob.id,true]);
 delete context.window.FakultetiApprovals;
-assert.match(html, /currentExternalStories\.filter\(story => story\.source === 'university' \|\| story\.officialNotice\)/);
+assert.match(html, /sourceEnabled\(story, storySources, 'alerts'\)/);
 assert.match(html, /\$\{story\.id\}_last24h/);
 assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
 const source = html.replace(/\r\n/g, '\n');
@@ -232,6 +249,15 @@ vm.runInContext(source.slice(source.indexOf('    const isStoryViewed ='), source
   '\nconst {homeStories,feedIndex}=homeStoryOrder(courseVideoFeed,currentExternalStories,viewedStoryIds,upStoryStates);this.orderedStories=homeStories;', context);
 assert.deepEqual(Array.from(context.orderedStories, story=>story.id), [job.id,kosovaJob.id,curated.id,editorial.id,master.id,clip.id]);
 assert.equal(context.courseVideoFeed[0], master);
+const {matchesStorySector,readStorySector,writeStorySector}=context.window.FakultetiUPStories;
+assert.equal(matchesStorySector({isJob:true,source:'superpuna',title:'Zyrtar i TI-së'},'computing'),true);
+assert.equal(matchesStorySector({isJob:true,source:'superpuna',sector:'information_technology',title:'Inxhinier'},'computing'),true);
+assert.equal(matchesStorySector({isJob:true,source:'kosovajob',field:'computing'},'computing'),true);
+assert.equal(matchesStorySector({isJob:true,source:'kosovajob',title:'Arkëtar'},'computing'),false);
+assert.equal(matchesStorySector(master,'computing'),false);
+assert.equal(readStorySector(storage),'all');
+writeStorySector(storage,'computing');
+assert.equal(readStorySector(storage),'computing');
 vm.runInContext('this.preview=(' + source.slice(previewStart, previewEnd) + '\n});', context);
 const card = context.preview(master), regular = context.preview(clip);
 assert.equal(card.props['data-story-seen'], 'true');
@@ -253,6 +279,8 @@ const StoryArtwork = context.window.FakultetiUPStories.StoryArtwork;
 const EmployerLogo = context.window.FakultetiUPStories.EmployerLogo;
 const kjCover = artwork(context.preview(kjStory)).children[1];
 assert.equal(kjCover.props.src, kjSource.thumbnail);
+assert.equal(kjCover.props.loading, 'eager');
+assert.equal(artwork(context.preview(kjStory)).children[0], false);
 assert.match(kjCover.props.className, /up-story-company-logo/);
 assert.equal(StoryArtwork({ story:kjStory }).children[1].props.src, kjSource.image);
 assert.equal(EmployerLogo({ story:kjStory }).props.src, kjSource.thumbnail);
@@ -260,7 +288,7 @@ assert.equal(StoryArtwork({ story:{ ...kjStory, thumbnail:'' } }).children[1].pr
 const [invalidCompanyLogo] = parseJobFeed({ ...kosovaJobSnapshot, jobs:[{
   ...kjSource, thumbnail:'https://cdn.kosovajob.com.example.org/admin/companyLogos/logo.png'
 }] }, kosovaJobCheckedAt, 'kosovajob').stories;
-assert.equal(StoryArtwork({ story:invalidCompanyLogo, circle:true }).children[1], '');
+assert.equal(StoryArtwork({ story:invalidCompanyLogo, circle:true }).children[1].props.src, kosovaJob.sourceLogo);
 assert.notEqual(master.sourceLogo, master.thumbnail);
 assert.equal(card.children[1].children[0], 'Bursa Master');
 assert.equal(card.children.length, 2);
@@ -277,9 +305,11 @@ const artFallback = context.window.FakultetiUPStories.StoryArtwork({ story:{ ...
 assert.equal(artFallback.children[0].props['data-theme'], 'creative');
 assert.equal(artFallback.children[1], '');
 const photo = artwork(card).children[1];
-const image = { dataset:{} };
+const image = { dataset:{}, getAttribute:()=>image.src };
 photo.props.onLoad({ currentTarget:image });
 assert.equal(image.dataset.loaded, 'true');
+photo.props.onError({ currentTarget:image });
+assert.equal(image.src, master.sourceLogo);
 photo.props.onError({ currentTarget:image });
 assert.equal(image.dataset.loaded, undefined);
 assert.match(html, /href:video\.sourceUrl, target:'_blank', rel:'noopener noreferrer'/);

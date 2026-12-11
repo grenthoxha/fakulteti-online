@@ -6,6 +6,11 @@
   const defaults={enabled:true,exams:true,deadlines:true,schedule:true,routines:true};
   const settings=()=>{try{return {...defaults,...JSON.parse(root.FakultetiLocalAccounts.storage.getItem(KEY)||'{}')};}catch{return {...defaults};}};
   const update=value=>{root.FakultetiLocalAccounts.storage.setItem(KEY,JSON.stringify({...settings(),...value}));root.dispatchEvent(new Event('fakulteti:reminder-settings'));};
+  const canDeliverJobAlert=job=>{
+    if(job.id.startsWith('reminder:kosovajob:'))return root.FakultetiUPStories?.canViewKosovaJobs?.()===true;
+    if(job.id.startsWith('reminder:superpuna:'))return root.FakultetiApprovals?.can?.('articles')===true;
+    return false;
+  };
   root.addEventListener('fakulteti:reminders-permission',event=>{if(event.detail?.granted)update({enabled:true});});
   const stamp=(day,time)=>root.FakultetiWidgets.stamp(day,time);
   function plan(options,now=Date.now()){
@@ -53,7 +58,7 @@
     if(root.FakultetiLocalAccounts.current?.()===null)return false;
     if(expectedAccountId&&root.FakultetiLocalAccounts.current()?.id!==expectedAccountId)return false;
     if(job.target==='freerooms'&&root.FakultetiApprovals?.isAdmin?.()!==true)return false;
-    if(job.id.startsWith('reminder:kosovajob:')&&!root.FakultetiUPStories?.canViewKosovaJobs?.())return false;
+    if(/^reminder:(kosovajob|superpuna):/.test(job.id)&&!canDeliverJobAlert(job))return false;
     if(registration){await registration.showNotification(job.title,options);return true;}
     const notification=new root.Notification(job.title,options);notification.onclick=()=>{root.focus?.();root.dispatchEvent(new CustomEvent('fakulteti:notification-open',{detail:job.id}));notification.close();};return true;
   }
@@ -79,7 +84,7 @@
           const flutter=root.fakultetiFlutter?.syncReminders ? root.fakultetiFlutter : null;
           const pending=root.__fakultetiPendingReminder;
           if(approved&&pending?.scope===current.scope&&typeof pending.id==='string'&&pending.id.startsWith('reminder:')){delete root.__fakultetiPendingReminder;root.dispatchEvent(new CustomEvent('fakulteti:notification-open',{detail:pending.id}));root.fakultetiFlutter?.ackReminder?.();}
-          const jobAlerts=approved&&root.FakultetiUPStories?.canViewKosovaJobs?.() ? (current.jobAlerts||[]).filter(job=>job.at>=Date.now()-480000) : [];
+          const jobAlerts=approved ? (current.jobAlerts||[]).filter(job=>job.at>=Date.now()-480000&&canDeliverJobAlert(job)) : [];
           if(!android&&!flutter&&(!approved||(!prefs.enabled&&!jobAlerts.length)||root.Notification?.permission!=='granted'))return;
           let jobs=approved?plan({...current,settings:prefs}):[];
           if(approved&&root.fakultetiFlutter&&current.pomoSettings?.notify&&Number(current.pomo?.endsAt)>Date.now()){

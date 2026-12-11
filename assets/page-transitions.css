@@ -1,7 +1,11 @@
-/* Keep the app gradient anchored to the viewport while the content moves. */
-body:has(.app-shell) { isolation:isolate; }
+/* Paint the viewport itself so a short page or a scroll reset cannot expose a white canvas. */
+html:has(.app-shell) { background:var(--page); }
+body:has(.app-shell) { isolation:isolate; background-color:var(--page); }
 body:has(.app-shell)::before {
   content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:inherit;
+}
+@media (max-width:1023px) {
+  main.app-main[data-view="week"] :is(.schedule-page,.schedule-min) { background:transparent; }
 }
 
 /* A page has one entrance animation; frozen outgoing content never restarts its own animations. */

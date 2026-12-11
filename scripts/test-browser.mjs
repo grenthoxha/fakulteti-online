@@ -8,10 +8,12 @@ import path from 'node:path';
 
 const db=database();
 const {server,url}=await serve('.');
-const browser=await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {});
+// Use Chromium's full browser so mobile touch tests exercise the same input pipeline as Chrome.
+const browser=await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {channel:'chromium'});
 try {
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/142.0 Mobile Safari/537.36'});
   const page=await context.newPage(), errors=[], blocked=[], loaded=[];
+  let includeNewSuperpunaJob=false;
   page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error',e.message);});
   page.on('console',m=>{if(m.type()==='error' && m.text().includes('Fakulteti Online UI error')) console.error(m.text());});
   page.on('request',r=>loaded.push(r.url()));
@@ -31,9 +33,9 @@ try {
       const now=Date.now();
       const published=new Date(now-86400000).toISOString().slice(0,10);
       const deadline=new Date(now+5*86400000).toISOString();
-      const jobs=Array.from({length:40},(_,index)=>({
-        slug:'fixture-'+index,title:'Story prove '+index,company:'Test',city:'Prishtinë',published,deadline,
-        image:'',requirements:['Kualifikim prove'],qualifications:[]
+      const jobs=Array.from({length:includeNewSuperpunaJob ? 41 : 40},(_,index)=>({
+        slug:'fixture-'+index,title:index===40 ? 'Shpallje e re nga Superpuna' : 'Story prove '+index,company:'Test',city:'Prishtinë',published,deadline,
+        image:'',sector:index<8?'information_technology':'administration',requirements:['Kualifikim prove'],qualifications:[]
       }));
       return route.fulfill({json:{version:2,checkedAt:new Date(now).toISOString(),jobs}});
     }
@@ -99,11 +101,14 @@ try {
   await pageTouch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:350,y:410}]});
   await pageTouch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:310,y:410}]});
   await pageTouch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:65,y:410}]});
+  assert.equal(await main.evaluate(element=>getComputedStyle(element).transform),'none');
   await pageTouch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await page.locator('main.app-main[data-view="week"]').waitFor({timeout:3000});
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body,'::before').backgroundImage),background);
   assert.equal(await page.locator('.page-swipe-outgoing').count(),0);
   assert.equal(await main.evaluate(element=>getComputedStyle(element).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await page.locator('.schedule-page').evaluate(element=>getComputedStyle(element).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await main.getAttribute('data-page-motion'),null);
   await pageTouch.detach();
   await nav.getByText('Kreu',{exact:true}).click();
   const storyRail=page.locator('.home-videos-minimal');
@@ -112,12 +117,13 @@ try {
     await circle.waitFor();
     assert.equal(await circle.locator('img').getAttribute('src'),'./assets/story-logo-'+logo+'.webp');
   }
-  await page.locator('.app-notification-bell').tap();
+  await page.locator('.app-notification-bell').click();
   const notices=page.locator('#notification-center');
+  await notices.waitFor({timeout:5000});
   for(const title of ['Bursa e provës','Konvikti i provës','Praktika e provës']){
     await notices.getByText(title,{exact:true}).waitFor();
   }
-  await notices.getByText('Bursa e provës',{exact:true}).tap();
+  await notices.getByText('Bursa e provës',{exact:true}).click();
   await page.locator('#course-video-scroll-feed .story-slide[aria-hidden="false"]').getByRole('link',{name:'Lexo njoftimin zyrtar ↗'}).waitFor();
   await page.keyboard.press('Escape');
   await page.locator('#course-video-scroll-feed').waitFor({state:'detached'});
@@ -125,6 +131,7 @@ try {
   const storyDeck=page.locator('#course-video-scroll-feed');
   const activeStory=storyDeck.locator('.story-slide[aria-hidden="false"]');
   await activeStory.getByRole('heading',{name:'Story prove 0',exact:true}).waitFor();
+  assert.match(await page.locator('.story-status-identity img').getAttribute('src'), /story-logo-superpuna/);
   const picture=await activeStory.locator('.up-story-image').boundingBox();
   assert.ok(picture);
   const y=Math.round(picture.y+picture.height/2);
@@ -147,9 +154,94 @@ try {
   await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:previousX,y}]});
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await activeStory.getByRole('heading',{name:'Story prove 6',exact:true}).waitFor({timeout:1000});
+  // A new touch right after a swipe still works even when Chromium suppresses click synthesis.
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:nextX,y}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await activeStory.getByRole('heading',{name:'Story prove 7',exact:true}).waitFor({timeout:1000});
+  const copy=await activeStory.locator('[data-story-scroll]').boundingBox();
+  assert.ok(copy);
+  const copyY=Math.round(copy.y+copy.height/2);
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:previousX,y:copyY}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:previousX+20,y:copyY}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:nextX,y:copyY}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await activeStory.getByRole('heading',{name:'Story prove 6',exact:true}).waitFor({timeout:1000});
   await touch.detach();
+  const progress=page.locator('.story-status-progress > span');
+  await page.mouse.move(nextX,y);
+  await page.mouse.down();
+  await page.locator('.course-video-stories[data-holding="true"]').waitFor();
+  assert.equal(await progress.evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+  await page.mouse.up();
+  await progress.evaluate(el=>el.getAnimations()[0].finish());
+  await activeStory.getByRole('heading',{name:'Story prove 7',exact:true}).waitFor({timeout:1500});
   await page.keyboard.press('Escape');
   await storyDeck.waitFor({state:'detached'});
+  const sector=storyRail.getByLabel('Sektori i story-ve');
+  await sector.selectOption('computing');
+  await storyRail.getByRole('button',{name:'Story prove 0',exact:true}).waitFor();
+  assert.equal(await storyRail.locator('button[data-story-seen]').count(),8);
+  assert.equal(await storyRail.getByRole('button',{name:'Bursa e provës',exact:true}).count(),0);
+  await storyRail.getByRole('button',{name:'Story prove 0',exact:true}).tap();
+  await storyDeck.waitFor();
+  assert.equal(await storyDeck.getAttribute('data-story-count'),'8');
+  const firstPosition=Number(await storyDeck.getAttribute('data-active-index'));
+  for(let position=firstPosition+1;position<8;position++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(expected=>Number(document.getElementById('course-video-scroll-feed')?.dataset.activeIndex)===expected,position);
+  }
+  await storyDeck.getByRole('button',{name:'Mbyll story-t',exact:true}).tap();
+  await storyDeck.waitFor({state:'detached'});
+  await page.reload();
+  await sector.waitFor();
+  assert.equal(await sector.inputValue(),'computing');
+  await sector.selectOption('psychology');
+  await storyRail.getByText('Nuk ka shpallje aktive në këtë sektor.').waitFor();
+  await sector.selectOption('all');
+
+  await storyRail.getByRole('button',{name:'Burimet e story-ve'}).click();
+  const sourceToggle=(name,label)=>notices.getByRole('checkbox',{name:name+' · '+label,exact:true});
+  assert.equal(await sourceToggle('KosovaJob','Njoftimet').count(),0,'KosovaJob selection retains verified administrator access');
+  assert.equal(await sourceToggle('Superpuna','Njoftimet').isChecked(),false);
+  await sourceToggle('MAShTI','Njoftimet').uncheck();
+  await sourceToggle('Superpuna','Njoftimet').check();
+  await notices.getByRole('button',{name:'Kthehu te njoftimet'}).click();
+  await notices.getByText('Konvikti i provës',{exact:true}).waitFor();
+  assert.equal(await notices.getByText('Bursa e provës',{exact:true}).count(),0);
+  assert.equal(await notices.getByText('Story prove 0',{exact:true}).count(),0,'subscriptions do not notify historical jobs');
+  await notices.getByRole('button',{name:'Mbyll njoftimet'}).click();
+  await storyRail.getByRole('button',{name:'Bursa e provës',exact:true}).waitFor();
+  await storyRail.getByRole('button',{name:'Burimet e story-ve'}).click();
+  await sourceToggle('Superpuna','Story-t').uncheck();
+  await notices.getByRole('button',{name:'Kthehu te njoftimet'}).click();
+  await notices.getByRole('button',{name:'Mbyll njoftimet'}).click();
+  includeNewSuperpunaJob=true;
+  await page.reload();
+  await storyRail.getByRole('button',{name:'Burimet e story-ve'}).waitFor();
+  await page.locator('.app-notification-bell').click();
+  await notices.getByText('Shpallje e re nga Superpuna',{exact:true}).waitFor();
+  assert.equal(await storyRail.getByRole('button',{name:'Shpallje e re nga Superpuna',exact:true}).count(),0);
+  await notices.getByText('Shpallje e re nga Superpuna',{exact:true}).click();
+  await activeStory.getByRole('heading',{name:'Shpallje e re nga Superpuna',exact:true}).waitFor();
+  await page.keyboard.press('Escape');
+  await storyDeck.waitFor({state:'detached'});
+
+  const tasks=page.locator('#today-activities');
+  await tasks.getByRole('button',{name:'Shto detyrë',exact:true}).click();
+  const taskTitle='Detyrë e provës pa mesazh suksesi';
+  await tasks.getByRole('textbox',{name:'Emri i detyrës'}).fill(taskTitle);
+  await tasks.getByRole('button',{name:'Shto',exact:true}).click();
+  await tasks.getByRole('button',{name:'Shiko të gjitha',exact:true}).click();
+  await tasks.getByText(taskTitle,{exact:true}).waitFor();
+  assert.equal(await page.getByText(/u shtua|u regjistrua me sukses/i).count(),0);
+  await tasks.getByRole('button',{name:'Ndrysho detyrat',exact:true}).click();
+  await tasks.getByLabel('Veprimet për: '+taskTitle,{exact:true}).click();
+  await tasks.getByRole('button',{name:'Fshij',exact:true}).click();
+  const removal=page.getByRole('dialog',{name:/heqësh aktivitetin|largojmë aktivitetin/i});
+  await removal.getByRole('button',{name:/^(Hiqe|Largoje)$/}).click();
+  await tasks.getByText(taskTitle,{exact:true}).waitFor({state:'detached'});
+  assert.equal(await page.getByText(/Detyra u largua|u fshi me sukses/i).count(),0);
+  assert.equal(await page.getByText('Shto çfarë do të bësh sot.',{exact:true}).count(),0);
   await page.setViewportSize({width:844,height:390});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.addScriptTag({url:url+'src/features/story-rail.js'});

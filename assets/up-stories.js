@@ -11,6 +11,38 @@
     kosovajob:{ name:'KosovaJob', mark:'KJ', logo:'./assets/story-logo-kosovajob.svg' }
   };
   const jobFields = { computing:'Shkenca Kompjuterike', psychology:'Psikologji', general:'Vend pune' };
+  const storySectors = {
+    all:'Të gjithë sektorët', computing:jobFields.computing, psychology:jobFields.psychology,
+    business:'Administratë dhe financa', education:'Arsim', health:'Shëndetësi',
+    commerce:'Shitje dhe shërbime', creative:'Marketing dhe dizajn', other:'Sektorë të tjerë'
+  };
+  function jobStorySector(story) {
+    if (story.field === 'computing' || story.field === 'psychology') return story.field;
+    const name = String(story.title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if (/psikolog|psycholog|psikoterap/.test(name)) return 'psychology';
+    if (/informatik|softuer|software|programues|developer|devops|sysadmin|help ?desk|data (?:analyst|engineer|scientist)|rrjet(?:eve|it)|cyber|sistem(?:eve|it) informativ|sistem(?:eve|it) kompjuterik|\b(?:it|ict|ti|tikt|qa)\b/.test(name) ||
+        story.sector === 'information_technology') return 'computing';
+    if (/arsim|mesues|mesimdhen|edukator|teacher|profesor/.test(name)) return 'education';
+    if (/infermier|mjek|dentist|farmaci|fizioterap|health|laborant/.test(name)) return 'health';
+    if (/marketing|dizajn|designer|grafik|content|komunikim/.test(name) || story.sector === 'marketing') return 'creative';
+    if (/administrat|financ|kontabil|accountant|bank|zyrtar|menaxher/.test(name) ||
+        ['administration','finance','accounting','banking','juridical'].includes(story.sector)) return 'business';
+    if (/shit|sales|kamerier|kuzhin|barist|sherbim|customer service|retail/.test(name)) return 'commerce';
+    return 'other';
+  }
+  const matchesStorySector = (story, sector) => sector === 'all' || Boolean(story.isJob && jobStorySector(story) === sector);
+  const storySectorKey = 'u_story_sector_v1';
+  function readStorySector(storage) {
+    try {
+      const saved = storage.getItem(storySectorKey);
+      if (Object.hasOwn(storySectors,saved)) return saved;
+    } catch {}
+    return 'all';
+  }
+  function writeStorySector(storage, sector) {
+    if (!Object.hasOwn(storySectors,sector)) return;
+    try { storage.setItem(storySectorKey,sector); } catch {}
+  }
   const companyLogoUrl = /^https:\/\/cdn\.kosovajob\.com\/admin\/companyLogos\/[\w.-]+\.(?:png|jpe?g|webp)$/i;
   const jobPhotos = {
     superpuna:/^https:\/\/superpuna\.rks-gov\.net\/(?:storage|uploads)\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)$/i,
@@ -27,6 +59,26 @@
   };
   const officialSources = Object.values(officialPublishers);
   const officialSections = {mash:'mash', qs:'qs', 'kgu-jobs':'kgu', 'kgu-training':'kgu'};
+  const storySources = [
+    {id:'university', label:'Universiteti i Prishtinës', logo:universityLogo},
+    ...Object.entries(officialPublishers).map(([id, publisher]) => ({id, label:publisher.label, logo:publisher.sourceLogo})),
+    ...Object.entries(jobSources).map(([id, publisher]) => ({id, label:publisher.name, logo:publisher.logo}))
+  ];
+  const sourceSettingsKey = 'u_story_sources_v1';
+  function readSourceSettings(storage) {
+    let saved;
+    try { saved = JSON.parse(storage.getItem(sourceSettingsKey)); } catch {}
+    return Object.fromEntries(storySources.map(({id}) => [id, {
+      stories: saved?.[id]?.stories !== false,
+      alerts: saved?.[id]?.alerts !== false
+    }]));
+  }
+  function writeSourceSettings(storage, settings) {
+    try { storage.setItem(sourceSettingsKey, JSON.stringify(settings)); } catch {}
+  }
+  function sourceEnabled(story, settings, channel) {
+    return !story.externalStory || settings[story.source]?.[channel] !== false;
+  }
 
   function officialUrl(value, publisher, path) {
     try {
@@ -124,20 +176,25 @@
     const theme = artworkTheme(story);
     const showCompanyLogo = story.source === 'kosovajob' && (circle || !story.thumbnail);
     const showOfficialLogo = story.officialNotice && (circle || !story.thumbnail);
-    const image = showOfficialLogo ? story.sourceLogo : showCompanyLogo ? story.companyLogo : story.thumbnail;
+    const image = showOfficialLogo ? story.sourceLogo : showCompanyLogo ? story.companyLogo || story.sourceLogo : story.thumbnail;
+    const logo = showOfficialLogo || showCompanyLogo;
     const position = circle ? story.focus || (story.isJob ? '50% 26%' : 'center') : story.photoFit === 'contain' ? 'center' : story.focus;
     return h(global.React.Fragment, null,
-      h('span', { className:'up-story-artwork', 'data-theme':theme, 'aria-hidden':true },
+      !logo && h('span', { className:'up-story-artwork', 'data-theme':theme, 'aria-hidden':true },
         h('span', { className:'up-story-artwork-symbol' },
           h('svg', { viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:1.65, strokeLinecap:'round', strokeLinejoin:'round' },
             h('path', { d:artworkIcons[theme] })))),
       image && h('img', {
         key:image, className:`up-story-artwork-photo${showOfficialLogo ? ' up-story-official-logo' : showCompanyLogo ? ' up-story-company-logo' : ''}`,
         src:image, alt:circle ? '' : showCompanyLogo ? story.company : story.photoAlt,
-        loading:active ? 'eager' : 'lazy', decoding:'async', draggable:false, referrerPolicy:'no-referrer',
+        loading:active || circle ? 'eager' : 'lazy', decoding:'async', draggable:false, referrerPolicy:'no-referrer',
         style:{ objectPosition:showCompanyLogo || showOfficialLogo ? 'center' : position },
         onLoad:event => { event.currentTarget.dataset.loaded = 'true'; },
-        onError:event => { delete event.currentTarget.dataset.loaded; }
+        onError:event => {
+          const photo = event.currentTarget;
+          if (story.sourceLogo && photo.getAttribute('src') !== story.sourceLogo) photo.src = story.sourceLogo;
+          else delete photo.dataset.loaded;
+        }
       }));
   }
 
@@ -334,17 +391,18 @@
     return fallback;
   }
 
-  function readJobAlerts(storage) {
+  function readJobAlerts(storage, source = 'kosovajob') {
     try {
-      const state = JSON.parse(storage.getItem(jobAlertKey));
+      const state = JSON.parse(storage.getItem(source === 'kosovajob' ? jobAlertKey : 'u_superpuna_alerts_v1'));
       return Number.isFinite(state?.since) && (state.known === null || Array.isArray(state.known)) && state.arrivals ? state : null;
     } catch { return null; }
   }
 
-  function writeJobAlerts(storage, state) {
+  function writeJobAlerts(storage, state, source = 'kosovajob') {
+    const key = source === 'kosovajob' ? jobAlertKey : 'u_superpuna_alerts_v1';
     try {
-      if (state) storage.setItem(jobAlertKey, JSON.stringify(state));
-      else storage.removeItem(jobAlertKey);
+      if (state) storage.setItem(key, JSON.stringify(state));
+      else storage.removeItem(key);
     } catch {}
   }
 
@@ -440,5 +498,5 @@
     }
     return null;
   }
-  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, parseUniversityAvailability, readUniversityAvailability, writeUniversityAvailability, loadUniversityAvailability, officialSources, parseOfficialNotices, loadOfficialNotices, StoryArtwork, EmployerLogo };
+  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, parseUniversityAvailability, readUniversityAvailability, writeUniversityAvailability, loadUniversityAvailability, officialSources, parseOfficialNotices, loadOfficialNotices, storySectors, matchesStorySector, readStorySector, writeStorySector, storySources, readSourceSettings, writeSourceSettings, sourceEnabled, StoryArtwork, EmployerLogo };
 })(window);

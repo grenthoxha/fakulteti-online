@@ -7665,10 +7665,10 @@ const unitSwipeCommit = (delta, velocity, extent) => {
   return Math.abs(delta) >= Math.max(50, extent * .23) || (Math.abs(delta) >= 24 && Math.abs(velocity) >= .45) ? (delta < 0 ? 1 : -1) : 0;
 };
 const unitSwipeClickGuard = { until: 0 };
-function bindUnitSwipe(root, { bothAxes = false, allowTapAfterSwipe = false, enabled = () => true, onStart, onMove, onEnd }) {
+function bindUnitSwipe(root, { bothAxes = false, allowTapAfterSwipe = false, enabled = () => true, onStart, onMove, onEnd, onTap }) {
   let pointer = null;
   const excluded = target => {
-    if (target?.closest?.('input,select,textarea,[contenteditable="true"],[data-swipe-ignore],.story-topbar,.shorts-action-rail,.story-player-controls,.story-native-toggle')) return true;
+    if (target?.closest?.('a,input,select,textarea,[contenteditable="true"],[data-swipe-ignore],.story-topbar,.shorts-action-rail,.story-player-controls,.story-native-toggle')) return true;
     for (let node = target; node && node !== root; node = node.parentElement) {
       if (node.scrollWidth > node.clientWidth + 3 && typeof getComputedStyle === 'function' && /auto|scroll/.test(getComputedStyle(node).overflowX)) return true;
     }
@@ -7678,7 +7678,14 @@ function bindUnitSwipe(root, { bothAxes = false, allowTapAfterSwipe = false, ena
     const active = pointer; pointer = null;
     if (!active) return;
     try { if (root.hasPointerCapture?.(active.id)) root.releasePointerCapture(active.id); } catch {}
-    if (!active.session) return;
+    if (!active.session) {
+      if (!cancelled && event?.pointerType === 'touch' &&
+          event.timeStamp - active.samples[0].time < 260 &&
+          Math.hypot(event.clientX-active.x,event.clientY-active.y)<10 && onTap?.(event,active.target)) {
+        unitSwipeClickGuard.until = Date.now() + 450;
+      }
+      return;
+    }
     unitSwipeClickGuard.until = Date.now() + 450;
     const sample = active.samples[0];
     const elapsed = (event?.timeStamp ?? active.time) - sample.time;
@@ -7694,7 +7701,7 @@ function bindUnitSwipe(root, { bothAxes = false, allowTapAfterSwipe = false, ena
     if (!enabled() || excluded(event.target)) return;
     if (event.target?.tagName === 'VIDEO' && event.clientY > event.target.getBoundingClientRect().bottom - 48) return;
     if (pointer) finish(event, true);
-    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, axis: null, session: null, delta: 0, samples: [{ time: event.timeStamp, delta: 0 }] };
+    pointer = { id: event.pointerId, target:event.target, x: event.clientX, y: event.clientY, time: event.timeStamp, axis: null, session: null, delta: 0, samples: [{ time: event.timeStamp, delta: 0 }] };
   };
   const move = event => {
     if (!pointer || pointer.id !== event.pointerId) return;
@@ -7973,14 +7980,18 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    const syncStoryClockVisibility = () => root.toggleAttribute?.('data-story-clock-hidden', document.hidden);
+    syncStoryClockVisibility();
+    document.addEventListener?.('visibilitychange', syncStoryClockVisibility);
     const removeHold = bindVideoStoryHold(root, { getPlaying: () => actionsRef.current.playing, onPlayingChange: playing => actionsRef.current.onPlayingChange?.(playing) });
     const feed = root.querySelector('#course-video-scroll-feed');
     let edgeAnimation = null;
     let dismissAnimation = null;
     const storyCount = () => Number(feed.dataset.storyCount) || feed.children.length;
     const enabled = () => Boolean(feed && !feed.dataset.settling && !feed.dataset.dragging);
+    const photoNavigation = () => root.dataset.storyGallery === 'true' || root.dataset.storyKind === 'article';
     const start = ({ axis: inputAxis }) => {
-      const axis = getVideoStoryAxis(root.dataset.storyKind, inputAxis);
+      const axis = photoNavigation() ? 'horizontal' : inputAxis;
       edgeAnimation?.cancel();
       const index = Number(feed.dataset.activeIndex || 0);
       const session = { index, axis, inputAxis, previousSnap: feed.style.scrollSnapType, previousBehavior: feed.style.scrollBehavior };
@@ -8026,10 +8037,18 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
       if (transform && !teardown && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) edgeAnimation = feed.animate?.([{transform},{transform:'none'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
       if (teardown) { delete feed.dataset.dragging; feed.style.scrollSnapType = session.previousSnap; feed.style.scrollBehavior = session.previousBehavior; return; }
       const direction = cancelled ? 0 : unitStorySwipeCommit(delta,velocity,extent);
-      const target = Math.max(0,Math.min(storyCount() - 1,session.index + direction));
+      const last = storyCount() - 1;
+      if (root.dataset.storyGallery === 'true' && session.index === last && direction === 1) {
+        delete feed.dataset.dragging;
+        feed.style.scrollSnapType = session.previousSnap;
+        feed.style.scrollBehavior = session.previousBehavior;
+        actionsRef.current.next?.(session.axis);
+        return;
+      }
+      const target = Math.max(0,Math.min(last,session.index + direction));
       const fromIndex = session.fromIndex ?? session.index;
       const remaining = Math.abs(target - fromIndex) * extent;
-      const isPhoto = root.dataset.storyKind === 'article';
+      const isPhoto = photoNavigation();
       const travelTime = remaining / Math.max(isPhoto ? 3.5 : 1.2, Math.abs(velocity));
       const duration = isPhoto ? Math.max(55, Math.min(110, travelTime)) : Math.max(140, Math.min(300, travelTime));
       const motion = { ...session, fromIndex, duration };
@@ -8038,8 +8057,18 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
     const removeWheel = bindVideoStoryWheel(root, { enabled, start, move, end });
     const removeSwipe = bindUnitSwipe(root, {
       bothAxes: true, allowTapAfterSwipe: true, enabled,
+      onTap: (event,target) => {
+        if (!photoNavigation()) return false;
+        const button = target?.closest?.('[data-story-navigation]');
+        if (!button || !button.contains(event.target)) return false;
+        const direction = button.dataset.storyNavigation === 'previous' ? -1 :
+          button.dataset.storyNavigation === 'next' ? 1 : getPhotoStoryTapDirection({ currentTarget:button, clientX:event.clientX, detail:1 });
+        (direction > 0 ? actionsRef.current.next : actionsRef.current.previous)?.('horizontal');
+        return true;
+      },
       onStart: gesture => {
-        if (root.dataset.storyKind !== 'article' || gesture.axis !== 'vertical') return start(gesture);
+        if (!photoNavigation() || gesture.axis !== 'vertical') return start(gesture);
+        if (gesture.event.target?.closest?.('[data-story-scroll]')) return null;
         feed.dataset.dragging = 'true';
         return { dismiss:true };
       },
@@ -8065,6 +8094,7 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
     }) : null;
     if (resizeObserver) resizeObserver.observe(feed);
     return () => {
+      document.removeEventListener?.('visibilitychange', syncStoryClockVisibility);
       removeHold();
       removeSwipe();
       edgeAnimation?.cancel();

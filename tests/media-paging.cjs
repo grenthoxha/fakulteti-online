@@ -15,6 +15,7 @@ function fixture(index=1,reduced=false,kind='video'){
  const FakeDate=class extends Date{static now(){return now;}};
  const c=vm.createContext({Date:FakeDate,document:{documentElement:{classList:{add(){},remove(){}}},getElementById:()=>feed},window:{matchMedia:()=>({matches:reduced}),addEventListener(){},removeEventListener(){}},React:{createElement:()=>null},useRef:()=>({current:root}),useEffect:f=>cleanups.push(f()),ResizeObserver:class{observe(){}disconnect(){}},setTimeout:(fn,delay)=>{timers.set(++serial,{fn,due:now+delay});return serial},clearTimeout:id=>timers.delete(id),requestAnimationFrame:fn=>{frames.set(++serial,fn);return serial},cancelAnimationFrame:id=>frames.delete(id),courseVideoFeed:[0,1,2,3].map(id=>({id,kind})),courseVideoFeedIndex:index,courseVideoFeedAnimationRef:{current:null},courseVideoFeedScrollLockRef:{current:0},setCourseVideoFeedIndex:i=>{changes.push(i);c.courseVideoFeedIndex=i;feed.dataset.activeIndex=String(i);}});
  vm.runInContext(slice('const unitSwipeCommit =','function UnitYouTubeReelPlayer(')+'\nbindVideoStoryHold=()=>()=>{};bindVideoStoryChrome=()=>()=>{};this.mount=UnitVideoStoryGestures;',c);
+ c.viewerStories=c.courseVideoFeed;c.storyQueueIds=null;c.setStoryQueueIds=ids=>{c.storyQueueIds=ids;};c.setCourseVideoStoryId=id=>c.setCourseVideoFeedIndex(id);
  vm.runInContext(slice('  const scrollToVideoFeedSlide =','  const openCourseVideoFeed =')+'this.navigate=scrollToVideoFeedSlide;',c);
  c.mount({onNext:(axis,motion)=>c.navigate(c.courseVideoFeedIndex+1,axis,motion),onPrevious:(axis,motion)=>c.navigate(c.courseVideoFeedIndex-1,axis,motion),onSettle:(axis,motion)=>c.navigate(c.courseVideoFeedIndex,axis,motion),onClose:()=>dismissals.push(c.courseVideoFeedIndex)});
  const emit=(t,extra={})=>{const e={target,pointerId:1,isPrimary:true,button:0,clientX:200,clientY:350,timeStamp:now,cancelable:true,deltaMode:0,deltaX:0,deltaY:0,preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true},...extra};for(const fn of [...listeners[t]||[]])fn(e);return e};
@@ -47,6 +48,16 @@ f=fixture();f.swipe(0,-200);f.emit('wheel',{deltaY:500});f.advance(110);f.settle
 f=fixture(1,false,'article');f.swipe(-130,0);f.tick(0);f.tick(112);ok(f.changes[0]===2&&f.feed.dataset.axis==='horizontal'&&f.feed.scrollLeft===800,'photo swipe settles at the next story within 112 ms');
 f=fixture(1,false,'article');f.c.navigate(2,'horizontal');f.c.navigate(3,'horizontal');
 ok(f.changes.join(',')==='2,3'&&!f.frames.size,'rapid photo taps commit without waiting for animation');
+f=fixture(1,false,'article');f.c.storyQueueIds=[0,1,2,3];f.root.dataset.storyGallery='true';
+f.swipe(-130,0);
+f.c.viewerStories[2].kind='video';f.root.dataset.storyKind='video';
+f.swipe(-130,0);
+ok(f.changes.join(',')==='2,3'&&!f.frames.size,'two consecutive swipes across photos and clips keep the same gallery');
+f=fixture(1,false,'article');f.c.storyQueueIds=[0,1,2,3];f.root.dataset.storyGallery='true';
+const button={dataset:{storyNavigation:'next'},contains:()=>true};
+f.target.closest=selector=>selector==='[data-story-navigation]'?button:null;
+f.emit('pointerdown',{pointerType:'touch'});f.emit('pointerup',{pointerType:'touch'});
+ok(f.changes.join(',')==='2'&&f.emit('click').prevented,'touch selects once even if the browser sends a follow-up click');
 f=fixture(1,false,'article');f.feed.dataset.storyCount='4';f.feed.children=[0,1];f.swipe(-130,0);f.settle();
 ok(f.changes[0]===2,'swipe bounds use the full story count when offscreen slides are omitted');
 f=fixture(1,false,'article');f.swipe(130,0);f.settle();ok(f.changes[0]===0&&f.feed.scrollLeft===0,'photo swipe right returns');
