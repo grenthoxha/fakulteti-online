@@ -224,5 +224,17 @@ const denied = sharedCourse('?course=course-a',false,[course]);
 ok(denied.opened.length===0&&denied.messages.length===0,'accounts without course permissions do not process course links');
 const missing = sharedCourse('?course=unknown',true,[course]);
 ok(missing.opened.length===0&&missing.messages.length===1,'unknown course links leave navigation intact and explain the missing subject');
+const originalCourse={id:'sample',cases:[{id:'base'}]};
+const sampleBranch={years:[{semesters:[{id:'first',courses:[originalCourse]}]}]};
+const catalogContext=vm.createContext({
+ branch:sampleBranch, customData:{cases:{sample:[{id:'custom'}]}}, useMemo:read=>read()
+});
+const catalogSource=html.slice(html.indexOf('  const branchYears = useMemo('),html.indexOf('  const finalProgramYearId ='));
+const deriveCatalog=vm.runInContext('()=>{'+catalogSource+'return branchYears;}',catalogContext);
+for(let count=0;count<3;count++) {
+ const cases=deriveCatalog()[0].semesters[0].courses[0].cases;
+ ok(cases.map(item=>item.id).join(',')==='base,custom','catalog rebuild never duplicates a custom case');
+}
+ok(originalCourse.cases.length===1,'user cases do not mutate the original programme');
 console.log(`PASS: ${checks} course card checks — staff roles, programme/year/group scope, missing names, progress and navigation.`);
 module.exports={html,h,nodes,text,context:c,selected,course};

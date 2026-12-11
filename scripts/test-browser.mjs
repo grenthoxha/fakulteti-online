@@ -18,6 +18,25 @@ try {
   page.on('console',m=>{if(m.type()==='error' && /violates.*security policy/i.test(m.text()))blocked.push(m.text());});
   await context.route('**/*',async route=>{
     const r=route.request(), target=new URL(r.url());
+    if(target.hostname==='raw.githubusercontent.com' && target.pathname.endsWith('/official-notices-feed.json')){
+      const published=new Date(Date.now()-3600000).toISOString();
+      return route.fulfill({json:{version:1,sources:{
+        mash:[{id:'mash_11111111111111111111',title:'Bursa e provës',url:'https://mash.rks-gov.net/news/bursa/',published}],
+        qs:[{id:'qs_22222222222222222222',title:'Konvikti i provës',url:'https://qs.rks-gov.net/2026/12/11/konvikti/',published}],
+        'kgu-jobs':[{id:'kgu_33333333333333333333',title:'Praktika e provës',url:'https://kosovogenu.com/jobs/0123456789abcdef01234567',published}],
+        'kgu-training':[]
+      }}});
+    }
+    if(target.hostname==='raw.githubusercontent.com' && target.pathname.endsWith('/superpuna-feed.json')){
+      const now=Date.now();
+      const published=new Date(now-86400000).toISOString().slice(0,10);
+      const deadline=new Date(now+5*86400000).toISOString();
+      const jobs=Array.from({length:40},(_,index)=>({
+        slug:'fixture-'+index,title:'Story prove '+index,company:'Test',city:'Prishtinë',published,deadline,
+        image:'',requirements:['Kualifikim prove'],qualifications:[]
+      }));
+      return route.fulfill({json:{version:2,checkedAt:new Date(now).toISOString(),jobs}});
+    }
     if(target.origin===new URL(url).origin || target.protocol==='file:') return route.continue();
     // Private disposable D1 fixture. All off-device requests are intercepted here.
     if(target.hostname==='fakulteti-aprovimet.personalebuds.chatgpt.site'){
@@ -73,6 +92,64 @@ try {
     const open=indexedDB.open(window.FakultetiLocalAccounts.databaseName('phase1-notes'));
     open.onsuccess=()=>{const r=open.result.transaction('notes').objectStore('notes').get('note');r.onsuccess=()=>{open.result.close();resolve(r.result);};};
   })), 'my existing note');
+  const background=await page.evaluate(()=>getComputedStyle(document.body,'::before').backgroundImage);
+  assert.match(background,/radial-gradient/);
+  const pageTouch=await context.newCDPSession(page);
+  const main=page.locator('main.app-main');
+  await pageTouch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:350,y:410}]});
+  await pageTouch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:310,y:410}]});
+  await pageTouch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:65,y:410}]});
+  await pageTouch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.locator('main.app-main[data-view="week"]').waitFor({timeout:3000});
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.body,'::before').backgroundImage),background);
+  assert.equal(await page.locator('.page-swipe-outgoing').count(),0);
+  assert.equal(await main.evaluate(element=>getComputedStyle(element).backgroundColor),'rgba(0, 0, 0, 0)');
+  await pageTouch.detach();
+  await nav.getByText('Kreu',{exact:true}).click();
+  const storyRail=page.locator('.home-videos-minimal');
+  for(const [title,logo] of [['Bursa e provës','mash'],['Konvikti i provës','qs'],['Praktika e provës','kgu']]){
+    const circle=storyRail.getByRole('button',{name:title,exact:true});
+    await circle.waitFor();
+    assert.equal(await circle.locator('img').getAttribute('src'),'./assets/story-logo-'+logo+'.webp');
+  }
+  await page.locator('.app-notification-bell').tap();
+  const notices=page.locator('#notification-center');
+  for(const title of ['Bursa e provës','Konvikti i provës','Praktika e provës']){
+    await notices.getByText(title,{exact:true}).waitFor();
+  }
+  await notices.getByText('Bursa e provës',{exact:true}).tap();
+  await page.locator('#course-video-scroll-feed .story-slide[aria-hidden="false"]').getByRole('link',{name:'Lexo njoftimin zyrtar ↗'}).waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#course-video-scroll-feed').waitFor({state:'detached'});
+  await storyRail.locator('button').filter({hasText:'Story prove 0'}).first().tap();
+  const storyDeck=page.locator('#course-video-scroll-feed');
+  const activeStory=storyDeck.locator('.story-slide[aria-hidden="false"]');
+  await activeStory.getByRole('heading',{name:'Story prove 0',exact:true}).waitFor();
+  const picture=await activeStory.locator('.up-story-image').boundingBox();
+  assert.ok(picture);
+  const y=Math.round(picture.y+picture.height/2);
+  const nextX=Math.round(picture.x+picture.width*0.8);
+  const previousX=Math.round(picture.x+picture.width*0.2);
+  const start=performance.now();
+  for(let index=1;index<=6;index++) {
+    await page.touchscreen.tap(nextX,y);
+    await activeStory.getByRole('heading',{name:'Story prove '+index,exact:true}).waitFor({timeout:1000});
+  }
+  console.log('Six consecutive story taps (ms)',Math.round(performance.now()-start));
+  assert.equal(await storyDeck.getAttribute('data-settling'),null);
+  assert.ok(Number(await storyDeck.getAttribute('data-story-count'))>=40);
+  assert.ok(await storyDeck.locator('.story-slide').count()<=5);
+  await page.touchscreen.tap(previousX,y);
+  await activeStory.getByRole('heading',{name:'Story prove 5',exact:true}).waitFor();
+  const touch=await context.newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:nextX,y}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:nextX-20,y}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:previousX,y}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await activeStory.getByRole('heading',{name:'Story prove 6',exact:true}).waitFor({timeout:1000});
+  await touch.detach();
+  await page.keyboard.press('Escape');
+  await storyDeck.waitFor({state:'detached'});
   await page.setViewportSize({width:844,height:390});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.addScriptTag({url:url+'src/features/story-rail.js'});

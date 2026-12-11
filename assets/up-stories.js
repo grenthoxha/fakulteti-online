@@ -20,6 +20,78 @@
     superpuna:/^https:\/\/(?:superpuna|epunesimi)\.rks-gov\.net\/(?:storage|uploads)\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.pdf$/i,
     kosovajob:/^https:\/\/(?:cdn\.|www\.)?kosovajob\.com\/admin\/uploads\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.pdf$/i
   };
+  const officialPublishers = {
+    mash: {label:'MAShTI', sourceLogo:'./assets/story-logo-mash.webp', url:'https://mash.rks-gov.net/lajme/', path:/^\/(?:news|alldocuments)\/[a-z0-9-]+\/?$/},
+    qs: {label:'Qendra e Studentëve', sourceLogo:'./assets/story-logo-qs.webp', url:'https://qs.rks-gov.net/njoftimet/', path:/^\/\d{4}\/\d{2}\/\d{2}\/[\w%-]+\/?$/},
+    kgu: {label:'Kosovo Generation Unlimited', sourceLogo:'./assets/story-logo-kgu.webp', url:'https://kosovogenu.com/opportunitiesinterships', path:/^\/(?:jobs|trainings)\/[a-f0-9]{24}\/?$/}
+  };
+  const officialSources = Object.values(officialPublishers);
+  const officialSections = {mash:'mash', qs:'qs', 'kgu-jobs':'kgu', 'kgu-training':'kgu'};
+
+  function officialUrl(value, publisher, path) {
+    try {
+      const url = new URL(value);
+      if (url.origin === new URL(publisher.url).origin && !url.username && !url.password &&
+          !url.search && !url.hash && path.test(url.pathname)) return url.href;
+    } catch {}
+    return '';
+  }
+
+  function parseOfficialNotices(data, now = Date.now()) {
+    if (data?.version !== 1 || !data.sources || !Object.keys(officialSections).every(key => Array.isArray(data.sources[key]))) return null;
+    const notices = new Map();
+    const formatDeadline = new Intl.DateTimeFormat('sq', {timeZone:'Europe/Belgrade',dateStyle:'long'});
+    for (const [section,source] of Object.entries(officialSections)) {
+      const publisher = officialPublishers[source];
+      for (const item of data.sources[section].slice(0,12)) {
+        const sourceUrl = officialUrl(item?.url, publisher, publisher.path);
+        const startsAt = Date.parse(item?.published);
+        const deadline = Date.parse(item?.deadline);
+        const ends = item?.deadline ? deadline : startsAt + 7 * 86400000;
+        if (!sourceUrl || !new RegExp('^'+source+'_[a-f0-9]{20}$').test(item.id) ||
+            !Number.isFinite(startsAt) || !Number.isFinite(ends) || startsAt > now || ends <= now ||
+            typeof item.title !== 'string' || !item.title.trim() || item.title.length > 230) continue;
+        const thumbnail = source === 'mash' ? officialUrl(item.image,publisher,/^\/wp-content\/uploads\/[\w./%-]+\.(?:png|jpe?g|webp|avif)$/i) : '';
+        notices.set(item.id,{
+          id:item.id, title:item.title, label:item.title, startsAt, endsAt:new Date(ends).toISOString(),
+          published:new Date(startsAt).toISOString().slice(0,10),
+          deadline:Number.isFinite(deadline) ? new Date(deadline).toISOString() : undefined,
+          deadlineLabel:Number.isFinite(deadline) ? formatDeadline.format(deadline) : undefined,
+          source, sourceUrl, sourceName:publisher.label, sourceLogo:publisher.sourceLogo, thumbnail,
+          summary:typeof item.summary === 'string' ? item.summary.slice(0,160) : '',
+          category:typeof item.category === 'string' ? item.category.slice(0,80) : publisher.label,
+          kind:'article', externalStory:true, officialNotice:true, url:''
+        });
+      }
+    }
+    return [...notices.values()].sort((a,b)=>b.startsAt-a.startsAt);
+  }
+
+  let officialRequest, lastOfficialNotices, officialRefreshAt = 0;
+  function loadOfficialNotices() {
+    if (officialRequest) return officialRequest;
+    if (Date.now() < officialRefreshAt) return Promise.resolve(lastOfficialNotices);
+    const filename = 'official-notices-feed.json';
+    const remote = 'https://raw.githubusercontent.com/grenthoxha/fakulteti-online/refs/heads/official-notices-feed/'+filename;
+    officialRequest = (async () => {
+      for (const url of [remote,'./assets/'+filename]) {
+        try {
+          const response = await global.fetch(url,{signal:AbortSignal.timeout(4000),cache:'no-cache',credentials:'omit'});
+          if (!response.ok) continue;
+          const notices = parseOfficialNotices(await response.json());
+          if (notices) {
+            lastOfficialNotices = notices;
+            officialRefreshAt = Date.now() + (url === remote ? 15 : 2) * 60000;
+            return notices;
+          }
+        } catch {}
+      }
+      officialRefreshAt = Date.now() + 2 * 60000;
+      return lastOfficialNotices;
+    })().finally(()=>{ officialRequest = null; });
+    return officialRequest;
+  }
+
   const artworkIcons = {
     bursary:'M2 9l10-5 10 5-10 5-10-5zm4 2v5c3 3 9 3 12 0v-5m4-2v6',
     exchange:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20Z',
@@ -51,7 +123,8 @@
     const h = global.React.createElement;
     const theme = artworkTheme(story);
     const showCompanyLogo = story.source === 'kosovajob' && (circle || !story.thumbnail);
-    const image = showCompanyLogo ? story.companyLogo : story.thumbnail;
+    const showOfficialLogo = story.officialNotice && (circle || !story.thumbnail);
+    const image = showOfficialLogo ? story.sourceLogo : showCompanyLogo ? story.companyLogo : story.thumbnail;
     const position = circle ? story.focus || (story.isJob ? '50% 26%' : 'center') : story.photoFit === 'contain' ? 'center' : story.focus;
     return h(global.React.Fragment, null,
       h('span', { className:'up-story-artwork', 'data-theme':theme, 'aria-hidden':true },
@@ -59,10 +132,10 @@
           h('svg', { viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:1.65, strokeLinecap:'round', strokeLinejoin:'round' },
             h('path', { d:artworkIcons[theme] })))),
       image && h('img', {
-        key:image, className:`up-story-artwork-photo${showCompanyLogo ? ' up-story-company-logo' : ''}`,
+        key:image, className:`up-story-artwork-photo${showOfficialLogo ? ' up-story-official-logo' : showCompanyLogo ? ' up-story-company-logo' : ''}`,
         src:image, alt:circle ? '' : showCompanyLogo ? story.company : story.photoAlt,
         loading:active ? 'eager' : 'lazy', decoding:'async', draggable:false, referrerPolicy:'no-referrer',
-        style:{ objectPosition:showCompanyLogo ? 'center' : position },
+        style:{ objectPosition:showCompanyLogo || showOfficialLogo ? 'center' : position },
         onLoad:event => { event.currentTarget.dataset.loaded = 'true'; },
         onError:event => { delete event.currentTarget.dataset.loaded; }
       }));
@@ -367,5 +440,5 @@
     }
     return null;
   }
-  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, parseUniversityAvailability, readUniversityAvailability, writeUniversityAvailability, loadUniversityAvailability, StoryArtwork, EmployerLogo };
+  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, parseUniversityAvailability, readUniversityAvailability, writeUniversityAvailability, loadUniversityAvailability, officialSources, parseOfficialNotices, loadOfficialNotices, StoryArtwork, EmployerLogo };
 })(window);

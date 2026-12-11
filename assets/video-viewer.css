@@ -346,6 +346,13 @@
 }
 .up-story-source-badge[data-source="kosovajob"] { width:25px; height:16px; }
 .up-story-source-badge[data-source="superpuna"] { background:#080808; }
+.up-story-artwork-photo.up-story-official-logo {
+  object-fit:contain; padding:8px; background:#fff; box-sizing:border-box;
+}
+.course-video-stories .up-story-image .up-story-official-logo { padding:clamp(20px,8vw,48px); }
+.course-video-stories .story-status-identity .story-official-logo {
+  object-fit:contain; padding:4px; background:#fff;
+}
 .up-story-source-badge[hidden] { display:none; }
 .course-video-stories .story-slide[data-up-story="true"]::after { display:none; }
 .course-video-stories .story-status-identity .story-up-source-mark {

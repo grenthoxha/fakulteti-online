@@ -180,7 +180,7 @@ let clock = Date.parse('2026-12-05T14:00:00+01:00');
 Object.assign(context, {
   Date:class extends Date { static now() { return clock; } },
   view:'courses', upStoryFeed:context.window.FakultetiUPStories, upStoryOpened:{}, superpunaFeed:jobFeed, kosovaJobFeed,
-  universityStories:storiesForFaculty('filozofik'),
+  currentExternalStories:storiesForFaculty('filozofik'),
   setView: value => calls.push(value), setCourseVideoMode: value => calls.push(value),
   setCourseVideoStoryId: value => calls.push(value), setCourseVideoFeedOpen: value => calls.push(value)
 });
@@ -209,7 +209,7 @@ context.window.FakultetiApprovals = approvedAdmin;
 context.openExternalStory(kosovaJob);
 assert.deepEqual(calls.slice(8), ['home','scroll',kosovaJob.id,true]);
 delete context.window.FakultetiApprovals;
-assert.match(html, /const notificationFeed = currentExternalStories\.filter\(story => story\.source === 'university'\)/);
+assert.match(html, /currentExternalStories\.filter\(story => story\.source === 'university' \|\| story\.officialNotice\)/);
 assert.match(html, /\$\{story\.id\}_last24h/);
 assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
 const source = html.replace(/\r\n/g, '\n');
@@ -227,8 +227,9 @@ Object.assign(context, {
   appearanceText:sq => sq, upStoryFeed:context.window.FakultetiUPStories
 });
 context.window.React = context.React;
+vm.runInContext(fs.readFileSync(path.join(root, 'src/features/story-rail.js'), 'utf8'), context);
 vm.runInContext(source.slice(source.indexOf('    const isStoryViewed ='), source.indexOf('    const homeLayout =')) +
-  '\nthis.orderedStories=homeStories;', context);
+  '\nconst {homeStories,feedIndex}=homeStoryOrder(courseVideoFeed,currentExternalStories,viewedStoryIds,upStoryStates);this.orderedStories=homeStories;', context);
 assert.deepEqual(Array.from(context.orderedStories, story=>story.id), [job.id,kosovaJob.id,curated.id,editorial.id,master.id,clip.id]);
 assert.equal(context.courseVideoFeed[0], master);
 vm.runInContext('this.preview=(' + source.slice(previewStart, previewEnd) + '\n});', context);

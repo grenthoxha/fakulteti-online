@@ -1,3 +1,9 @@
+/* Keep the app gradient anchored to the viewport while the content moves. */
+body:has(.app-shell) { isolation:isolate; }
+body:has(.app-shell)::before {
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:inherit;
+}
+
 /* A page has one entrance animation; frozen outgoing content never restarts its own animations. */
 main.app-main[data-page-motion] .anim-fade-up,
 .page-motion-outgoing :is(.anim-fade-up,.anim-fade-in){animation:none!important}

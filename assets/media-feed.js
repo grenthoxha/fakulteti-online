@@ -7,16 +7,23 @@
   function bindDeck(element,{index,count,onSelect}){
     let alive=true,timer=null,last=index,height=element.clientHeight,dragging=false;
     const position=()=>{clearTimeout(timer);height=element.clientHeight;if(height)element.scrollTop=index*height;};
-    const scroll=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!alive||!height||dragging)return;const next=Math.max(0,Math.min(count-1,Math.round(element.scrollTop/height)));if(next!==last){last=next;onSelect(next);}},120);};
+    const settle=()=>{
+      clearTimeout(timer);
+      if(!alive||!height||dragging)return;
+      const next=Math.max(0,Math.min(count-1,Math.round(element.scrollTop/height)));
+      if(next!==last){last=next;onSelect(next);}
+    };
+    const scroll=()=>{clearTimeout(timer);timer=setTimeout(settle,120);};
     const touch=()=>{dragging=true;clearTimeout(timer);},release=()=>{if(dragging){dragging=false;scroll();}},mouse=event=>{if(event.pointerType==='mouse')touch();};
     const resize=()=>{if(height!==element.clientHeight)position();};
-    const observer=root.ResizeObserver?new root.ResizeObserver(resize):null;observer?.observe(element);root.addEventListener('resize',resize);element.addEventListener('scroll',scroll,{passive:true});element.addEventListener('touchstart',touch,{passive:true});element.addEventListener('pointerdown',mouse,{passive:true});root.addEventListener('touchend',release,{passive:true});root.addEventListener('touchcancel',release,{passive:true});root.addEventListener('pointerup',release,{passive:true});position();
-    return()=>{alive=false;clearTimeout(timer);observer?.disconnect();root.removeEventListener('resize',resize);element.removeEventListener('scroll',scroll);element.removeEventListener('touchstart',touch);element.removeEventListener('pointerdown',mouse);root.removeEventListener('touchend',release);root.removeEventListener('touchcancel',release);root.removeEventListener('pointerup',release);};
+    const observer=root.ResizeObserver?new root.ResizeObserver(resize):null;observer?.observe(element);root.addEventListener('resize',resize);element.addEventListener('scroll',scroll,{passive:true});element.addEventListener('scrollend',settle);element.addEventListener('touchstart',touch,{passive:true});element.addEventListener('pointerdown',mouse,{passive:true});root.addEventListener('touchend',release,{passive:true});root.addEventListener('touchcancel',release,{passive:true});root.addEventListener('pointerup',release,{passive:true});position();
+    return()=>{alive=false;clearTimeout(timer);observer?.disconnect();root.removeEventListener('resize',resize);element.removeEventListener('scroll',scroll);element.removeEventListener('scrollend',settle);element.removeEventListener('touchstart',touch);element.removeEventListener('pointerdown',mouse);root.removeEventListener('touchend',release);root.removeEventListener('touchcancel',release);root.removeEventListener('pointerup',release);};
   }
   function Deck({video,videos,sourceOf,onOpen,captionTrack,onStudy,savedIds=[],onToggleSaved,controlsRef,onPlayback}){
     const feed=root.React.useRef(null),index=Math.max(0,videos.findIndex(v=>learning().key(v)===learning().key(video)));
-    root.React.useLayoutEffect(()=>feed.current?bindDeck(feed.current,{index,count:videos.length,onSelect:i=>{controlsRef?.current?.flush?.();onOpen(videos[i].id);}}):undefined,[video.id,videos.length,index]);
-    const step=delta=>{const next=Math.max(0,Math.min(videos.length-1,index+delta));if(next===index)return;feed.current?.scrollTo({top:next*feed.current.clientHeight,behavior:root.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
+    const select=index=>{controlsRef?.current?.flush?.();onOpen(videos[index].id);};
+    root.React.useLayoutEffect(()=>feed.current?bindDeck(feed.current,{index,count:videos.length,onSelect:select}):undefined,[video.id,videos.length,index]);
+    const step=delta=>{const next=index+delta;if(next>=0&&next<videos.length)select(next);};
     return h('div',{className:'mf-scroll-deck',ref:feed,tabIndex:0,role:'feed','aria-label':'Videot me scroll',onKeyDown:e=>{if(/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target?.tagName))return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();step(e.key==='ArrowDown'?1:-1);}}},videos.map((item,i)=>{
       const active=i===index,source=sourceOf(item.url),thumb=item.thumbnail||source?.thumbnail;
       return h('article',{className:'mf-slide',key:learning().key(item),'aria-label':item.title,'aria-posinset':i+1,'aria-setsize':videos.length,'aria-hidden':!active,inert:active?undefined:''},

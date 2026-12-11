@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "sources": {
+    "mash": [
+      {
+        "id": "mash_c5a691d76406e5979a87",
+        "title": "Zgjatet afati i aplikimit për bursën e mobilitetit",
+        "url": "https://mash.rks-gov.net/news/zgjatet-afati-i-aplikimit-per-bursen-e-mobilitetit/",
+        "published": "2026-12-10T00:00:00+00:00",
+        "category": "Njoftim nga MAShTI",
+        "image": "https://mash.rks-gov.net/wp-content/uploads/2026/11/IMG_5657.jpeg"
+      },
+      {
+        "id": "mash_f6eb2f98d3feb00727d4",
+        "title": "Shënohet 25-vjetori i themelimit të Departamentit të Psikologjisë",
+        "url": "https://mash.rks-gov.net/news/shenohet-25-vjetori-i-themelimit-te-departamentit-te-psikologjise/",
+        "published": "2026-12-09T00:00:00+00:00",
+        "category": "Njoftim nga MAShTI",
+        "image": "https://mash.rks-gov.net/wp-content/uploads/2026/12/917001300_1521713200055513_350010578357743530_n.jpg"
+      },
+      {
+        "id": "mash_f4f069ad067eed4e421d",
+        "title": "Publikohen listat e përfituesve të bursave për studime master dhe të doktoratës",
+        "url": "https://mash.rks-gov.net/news/publikohen-listat-e-perfituesve-te-bursave-per-studime-master-dhe-te-doktorates/",
+        "published": "2026-12-07T00:00:00+00:00",
+        "category": "Njoftim nga MAShTI",
+        "image": "https://mash.rks-gov.net/wp-content/uploads/2026/11/IMG_5657.jpeg"
+      }
+    ],
+    "qs": [
+      {
+        "id": "qs_6f5dbc1a0e172ba22d44",
+        "title": "Aplikimi për lirim nga pagesa e konviktit",
+        "url": "https://qs.rks-gov.net/2026/12/11/njoftim-135/",
+        "published": "2026-12-11T12:44:38+00:00",
+        "category": "Njoftim nga Qendra e Studentëve"
+      },
+      {
+        "id": "qs_899a9a7dcc6bce74c1b0",
+        "title": "NJOFTIM PËR REZULTATET E KONKURSIT TË PUNËS DHE ANULIMIN E KONKURSIT",
+        "url": "https://qs.rks-gov.net/2026/12/11/njoftim-per-rezultatet-e-konkursit-te-punes-dhe-anulimin-e-konkursit/",
+        "published": "2026-12-11T12:41:23+00:00",
+        "category": "Njoftim nga Qendra e Studentëve"
+      },
+      {
+        "id": "qs_8aa224745d26d92e0a3b",
+        "title": "NJOFTIM PUBLIK",
+        "url": "https://qs.rks-gov.net/2026/12/07/njoftim-publik/",
+        "published": "2026-12-07T13:50:02+00:00",
+        "category": "Njoftim nga Qendra e Studentëve"
+      }
+    ],
+    "kgu-jobs": [
+      {
+        "id": "kgu_803c93b8b105fcdd659a",
+        "title": "Praktikant/e për Front Desk/Regjistrim dhe Administrim te Pacienteve",
+        "url": "https://kosovogenu.com/jobs/6b1c05ed9f5cf34895148d6a",
+        "published": "2026-12-11T14:17:17.864000+00:00",
+        "category": "Punë praktike",
+        "summary": "GENT DENTAL SH.P.K.",
+        "deadline": "2026-12-31T14:15:16.440000+00:00"
+      },
+      {
+        "id": "kgu_6fdb3501242c66800d13",
+        "title": "Praktikant/e për Administrim te Zyres",
+        "url": "https://kosovogenu.com/jobs/6b1bb0ed9f5cf34895145d58",
+        "published": "2026-12-11T08:14:37.820000+00:00",
+        "category": "Punë praktike",
+        "summary": "Vizioni Rinor i Shalës",
+        "deadline": "2026-12-11T23:00:00+00:00"
+      },
+      {
+        "id": "kgu_59ec62c4a71b6f1b4431",
+        "title": "Praktikant/e për Praktikant/e për Turizëm Kreativ – PRN Urban Walks",
+        "url": "https://kosovogenu.com/jobs/6b1afe6a9f5cf3489514371b",
+        "published": "2026-12-10T19:32:58.525000+00:00",
+        "category": "Punë praktike",
+        "summary": "Qendra per Zhvillimin e Artit-Q'art",
+        "deadline": "2026-12-24T19:26:48.761000+00:00"
+      },
+      {
+        "id": "kgu_6e01108daa9868476afb",
+        "title": "Praktikant/e për agjent te shitjes",
+        "url": "https://kosovogenu.com/jobs/6b1ada969f5cf34895142d25",
+        "published": "2026-12-10T17:00:06.173000+00:00",
+        "category": "Punë praktike",
+        "summary": "Europa Travel Sh.P.K.",
+        "deadline": "2026-12-13T16:58:09.781000+00:00"
+      },
+      {
+        "id": "kgu_18298f9ad582b2671180",
+        "title": "Pripravnik za rad u auto servis",
+        "url": "https://kosovogenu.com/jobs/6b1991489f5cf3489513b42d",
+        "published": "2026-12-09T17:35:04.669000+00:00",
+        "category": "Punë praktike",
+        "summary": "Dejan Stošic B.I.",
+        "deadline": "2026-12-15T17:31:58.048000+00:00"
+      },
+      {
+        "id": "kgu_2f8860d69217d7fbab09",
+        "title": "Praktikant/e për RROBAQEPSI",
+        "url": "https://kosovogenu.com/jobs/6b197bf29f5cf3489513a82b",
+        "published": "2026-12-09T16:04:02.724000+00:00",
+        "category": "Punë praktike",
+        "summary": "Gentiana Idrizaj Xheladini B.I",
+        "deadline": "2026-12-30T16:00:32.642000+00:00"
+      },
+      {
+        "id": "kgu_5331288ff29917c609f5",
+        "title": "Praktikant/e për IT DHE DIZAJN GRAFIK",
+        "url": "https://kosovogenu.com/jobs/6b194a189f5cf348951380b8",
+        "published": "2026-12-09T12:31:20.804000+00:00",
+        "category": "Punë praktike",
+        "summary": "OJQ LIZA-R Gjilan",
+        "deadline": "2026-12-18T12:27:14.432000+00:00"
+      },
+      {
+        "id": "kgu_bed7f2217989149b705f",
+        "title": "Praktikant/e për demostrues i shitjes",
+        "url": "https://kosovogenu.com/jobs/6b1936f59f5cf34895136c22",
+        "published": "2026-12-09T11:09:41.601000+00:00",
+        "category": "Punë praktike",
+        "summary": "MEDITERAN GROUP",
+        "deadline": "2026-12-23T11:10:03.881000+00:00"
+      },
+      {
+        "id": "kgu_1a7e2000f1be6a89f8fc",
+        "title": "Praktikant/e për Rrobaqepsi",
+        "url": "https://kosovogenu.com/jobs/6b1905e59f5cf3489513342d",
+        "published": "2026-12-09T07:40:21.602000+00:00",
+        "category": "Punë praktike",
+        "summary": "BUKUR Group L.L.C",
+        "deadline": "2026-12-16T07:39:00.180000+00:00"
+      },
+      {
+        "id": "kgu_3643be854236ee5b0454",
+        "title": "Praktikant/e për Junior në Siguri Kibernetike (Cybersecurity Intern)",
+        "url": "https://kosovogenu.com/jobs/6b17dc0c9f5cf3489512df37",
+        "published": "2026-12-08T10:29:32.046000+00:00",
+        "category": "Punë praktike",
+        "summary": "DigIT Consulting GmbH Dega në Kosovë",
+        "deadline": "2026-12-31T10:22:59.362000+00:00"
+      },
+      {
+        "id": "kgu_02d4dac193449ee82be7",
+        "title": "Praktikant/e për Praktikant/e për Hulumtime, Anketim dhe Përgatitje të Raporteve",
+        "url": "https://kosovogenu.com/jobs/6b17c4ff9f5cf3489512b8c3",
+        "published": "2026-12-08T08:51:11.731000+00:00",
+        "category": "Punë praktike",
+        "summary": "CATION LLC",
+        "deadline": "2026-12-22T08:47:36.578000+00:00"
+      },
+      {
+        "id": "kgu_19b83c89bbb9b15bce76",
+        "title": "Praktikant/e për administrate",
+        "url": "https://kosovogenu.com/jobs/6b16c14b9f5cf348951267ac",
+        "published": "2026-12-07T14:23:07.502000+00:00",
+        "category": "Punë praktike",
+        "summary": "Tog Chocolate",
+        "deadline": "2026-12-15T14:22:50.575000+00:00"
+      }
+    ],
+    "kgu-training": [
+      {
+        "id": "kgu_c37bcc080dd8690501f1",
+        "title": "Trajnimi për Montim",
+        "url": "https://kosovogenu.com/trainings/6ade1530d4fa9f2506fecfe7",
+        "published": "2026-10-25T14:41:52.443000+00:00",
+        "category": "Trajnim",
+        "summary": "N.T.P. \" Rina\"",
+        "deadline": "2027-10-01T13:40:27.913000+00:00"
+      }
+    ]
+  }
+}

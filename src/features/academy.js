@@ -681,7 +681,6 @@ function AcademyApp({
   }, []);
 
   const pageSwipeMotionRef = useRef(null);
-  const pageSwipeOverlayRef = useRef(null);
   const previousAnimatedViewRef = useRef(null);
   const pageRestoreScrollRef = useRef(null);
   const pageAnimationRef = useRef(null);
@@ -1107,7 +1106,6 @@ function AcademyApp({
     const previous = previousAnimatedViewRef.current;
     previousAnimatedViewRef.current = motionRoute;
     const swipe = pageSwipeMotionRef.current; pageSwipeMotionRef.current = null;
-    if (swipe?.view !== view) { pageSwipeOverlayRef.current?.remove(); pageSwipeOverlayRef.current = null; }
     if (previous && mainEl && !document.hidden && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       pageAnimationRef.current = window.FakultetiPageMotion
         ? window.FakultetiPageMotion.play(mainEl, { from: previous, to: motionRoute, swipe: swipe?.view === view ? swipe : null })
@@ -1115,7 +1113,7 @@ function AcademyApp({
     } else window.FakultetiPageMotion?.reset();
     return () => { pageAnimationRef.current?.cancel(); };
   }, [motionKey]);
-  useEffect(() => () => { pageAnimationRef.current?.cancel(); pageSwipeOverlayRef.current?.remove(); window.FakultetiPageMotion?.reset(); }, []);
+  useEffect(() => () => { pageAnimationRef.current?.cancel(); window.FakultetiPageMotion?.reset(); }, []);
   React.useLayoutEffect(() => {
     const nav = document.querySelector('nav.mobile-nav');
     if (!nav) return;
@@ -1148,9 +1146,10 @@ function AcademyApp({
     const cleanStyle = () => { main.style.transform = ''; main.style.willChange = ''; main.style.userSelect = ''; };
     const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const remove = bindUnitSwipe(main, {
+      allowTapAfterSwipe: true,
       enabled: () => window.innerWidth < 1024 && !settling && pageAnimationRef.current?.playState !== 'running' && !document.querySelector('[role="dialog"][aria-modal="true"]'),
       onStart: () => {
-        pageAnimationRef.current?.cancel(); pageSwipeOverlayRef.current?.remove(); pageSwipeOverlayRef.current = null;
+        pageAnimationRef.current?.cancel();
         main.style.willChange = 'transform'; main.style.userSelect = 'none';
         return { width: main.clientWidth, offset: 0 };
       },
@@ -1166,26 +1165,13 @@ function AcademyApp({
         if (!direction || targetIndex < 0 || targetIndex >= routes.length) {
           const from = main.style.transform;
           cleanStyle();
-          if (!reduced()) { settling = main.animate([{ transform: from },{ transform:'translate3d(0,0,0)' }],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'}); settling.finished.then(() => { settling = null; },() => { settling = null; }); }
+          if (!reduced()) { settling = main.animate([{ transform: from },{ transform:'translate3d(0,0,0)' }],{duration:150,easing:'cubic-bezier(.22,1,.36,1)'}); settling.finished.then(() => { settling = null; },() => { settling = null; }); }
           return;
         }
-        const duration = Math.max(180, Math.min(320, 300 - Math.abs(velocity) * 40));
         if (!reduced()) {
-          // Keep a noninteractive snapshot moving out as the destination moves in.
-          const rect = main.getBoundingClientRect(), top = Math.max(0,document.querySelector('header.app-header')?.getBoundingClientRect().bottom || 0);
-          const overlay = document.createElement('div');
-          overlay.className = `page-swipe-outgoing${main.closest('.app-premium') ? ' app-premium' : ''}`; overlay.setAttribute('aria-hidden','true'); overlay.setAttribute('inert','');
-          Object.assign(overlay.style,{position:'fixed',left:`${rect.left - session.offset}px`,top:`${top}px`,width:`${session.width}px`,height:`${Math.max(0,window.innerHeight-top)}px`,overflow:'hidden',pointerEvents:'none',zIndex:'10'});
-          const snapshot = main.cloneNode(true);
-          snapshot.removeAttribute('id'); snapshot.removeAttribute('data-view'); snapshot.removeAttribute('data-page-swipe');
-          snapshot.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-          snapshot.querySelectorAll('iframe,video,audio,script,[role="dialog"]').forEach(node => node.remove());
-          Object.assign(snapshot.style,{position:'absolute',left:'0',top:`${rect.top-top}px`,width:`${session.width}px`,height:`${rect.height}px`,margin:'0',transform:`translate3d(${session.offset}px,0,0)`,willChange:'transform'});
-          overlay.appendChild(snapshot); document.body.appendChild(overlay);
-          pageSwipeOverlayRef.current = overlay;
-          const outgoing = snapshot.animate([{transform:`translate3d(${session.offset}px,0,0)`},{transform:`translate3d(${-direction*session.width}px,0,0)`}],{duration,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'});
-          outgoing.finished.then(() => { overlay.remove(); if (pageSwipeOverlayRef.current === overlay) pageSwipeOverlayRef.current = null; },() => overlay.remove());
-          pageSwipeMotionRef.current = { view: routes[targetIndex], from: direction*session.width + session.offset, duration };
+          const remaining = Math.max(0,session.width - Math.abs(session.offset));
+          const duration = Math.max(95,Math.min(155,remaining / Math.max(2.5,Math.abs(velocity))));
+          pageSwipeMotionRef.current = { view: routes[targetIndex], from: direction * remaining, duration };
         }
         cleanStyle();
         if (routes[targetIndex] === 'student') setStudentTab('exams');
@@ -2444,10 +2430,24 @@ function AcademyApp({
   }, [pomo.endsAt, pomoSettings.awake]);
   const [routineReportModalOpen, setRoutineReportModalOpen] = useState(false);
   const [reportSelectedDate, setReportSelectedDate] = useState(() => dateKey());
-  const [nowMinuteTick, setNowMinuteTick] = useState(() => Date.now());
+  const [, setDisplayedMinute] = useState(() => Math.floor(Date.now() / 60000));
   useEffect(() => {
-    const tickTimer = setInterval(() => setNowMinuteTick(Date.now()), 15000);
-    return () => clearInterval(tickTimer);
+    let timer;
+    const refresh = () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      const now = Date.now();
+      setDisplayedMinute(Math.floor(now / 60000));
+      timer = setTimeout(refresh, 60000 - now % 60000);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
   }, []);
   const [dailyRoutineArchive, setDailyRoutineArchive] = useState(() => {
     try {
@@ -4392,7 +4392,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   
   const branch = BRANCHES.find(b => b.id === branchId);
   // Merge custom courses
-  const branchYears = branch ? branch.years.map(y => ({
+  const branchYears = useMemo(() => branch ? branch.years.map(y => ({
     ...y,
     semesters: y.semesters.map(s => ({
       ...s,
@@ -4401,30 +4401,34 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           ...c,
           ...customData.editedCourses[c.id]
         } : c;
-        if (customData.cases && customData.cases[c.id]) {
-          base.cases = [...(base.cases || []), ...customData.cases[c.id]];
-        }
-        return base;
+        const cases = customData.cases?.[c.id];
+        return cases ? { ...base, cases:[...(base.cases || []), ...cases] } : base;
       }), ...(customData.newCourses && customData.newCourses[s.id] ? customData.newCourses[s.id] : [])]
     }))
-  })) : [];
+  })) : [], [branch, customData.editedCourses, customData.cases, customData.newCourses]);
   const finalProgramYearId = branchYears.at(-1)?.id || 3;
-  const allCourses = branchYears.flatMap(y => y.semesters.flatMap(s => s.courses));
+  const allCourses = useMemo(() => branchYears.flatMap(y => y.semesters.flatMap(s => s.courses)), [branchYears]);
   const isInstructorAccount = actualRole === 'instructor';
-  const instructorCourseIds = isInstructorAccount ? taughtCourses.slice(0, 1) : taughtCourses;
+  const instructorCourseIds = useMemo(() => isInstructorAccount ? taughtCourses.slice(0, 1) : taughtCourses, [isInstructorAccount, taughtCourses]);
   const instructorCourse = allCourses.find(item => instructorCourseIds.includes(item.id)) || null;
   const yr = branchYears.find(y => String(y.id) === String(yearId)) || branchYears[0] || { id: 1, label: "Viti I", semesters: [] };
   const availableSemesters = yr ? yr.semesters : [];
   const activeSemesterObj = availableSemesters.find(s => s.id === semesterId) || availableSemesters[0] || null;
   const activeSemesterId = activeSemesterObj ? activeSemesterObj.id : 1;
   const activeSemesterInfo = getOfficialSemesterInfo(activeSemesterId);
-  const visCourses = yr ? yr.semesters.flatMap(s => s.courses) : [];
+  const visCourses = useMemo(() => availableSemesters.flatMap(s => s.courses), [availableSemesters]);
   const enrollmentScopeKey = `${branchId}:${yearId}`;
   const storedEnrolledCourseIds = enrolledCoursesByScope[enrollmentScopeKey];
-  const hasValidStoredEnrollment = Array.isArray(storedEnrolledCourseIds) && storedEnrolledCourseIds.some(id => visCourses.some(item => item.id === id));
-  const studentEnrolledCourseIds = hasValidStoredEnrollment ? storedEnrolledCourseIds : visCourses.filter(item => item.status !== 'Z').map(item => item.id);
-  const enrolledCourseIds = actualRole === 'admin' ? visCourses.map(item => item.id) : isInstructorAccount ? instructorCourseIds.filter(id => visCourses.some(item => item.id === id)) : studentEnrolledCourseIds.filter(id => visCourses.some(item => item.id === id));
-  const enrolledCourses = visCourses.filter(item => enrolledCourseIds.includes(item.id));
+  const enrolledCourseIds = useMemo(() => {
+    if (actualRole === 'admin') return visCourses.map(item => item.id);
+    const visibleIds = new Set(visCourses.map(item => item.id));
+    if (isInstructorAccount) return instructorCourseIds.filter(id => visibleIds.has(id));
+    if (Array.isArray(storedEnrolledCourseIds) && storedEnrolledCourseIds.some(id => visibleIds.has(id))) {
+      return storedEnrolledCourseIds.filter(id => visibleIds.has(id));
+    }
+    return visCourses.filter(item => item.status !== 'Z').map(item => item.id);
+  }, [actualRole, isInstructorAccount, instructorCourseIds, storedEnrolledCourseIds, visCourses]);
+  const enrolledCourses = useMemo(() => visCourses.filter(item => enrolledCourseIds.includes(item.id)), [visCourses, enrolledCourseIds]);
   const retainedCourseYears = branchYears.filter(year => Number(year.id) <= Number(yearId));
   const retainedCourseSemesters = retainedCourseYears.flatMap(year => {
     const yearCourses = (year.semesters || []).flatMap(semester => semester.courses || []);
@@ -4535,7 +4539,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const nextCourse = enrolledCourses.find(c => !done.includes(c.id)) || enrolledCourses[0];
   const allYearDone = enrolledCourses.length > 0 && enrolledCourses.every(c => done.includes(c.id));
   const canTakeExam = allYearDone && !unlocked.includes(yearId + 1);
-  const scopedSchedule = (() => {
+  const scopedSchedule = useMemo(() => {
     const raw = (Array.isArray(academicSchedule) ? academicSchedule : []).filter(item => item && item.branchId === branchId && String(item.yearId) === String(yearId) && enrolledCourseIds.includes(item.courseId));
     const seen = new Set();
     const unique = [];
@@ -4548,7 +4552,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       }
     });
     return unique.sort((a, b) => Number(a.dayOfWeek) - Number(b.dayOfWeek) || a.start.localeCompare(b.start));
-  })();
+  }, [academicSchedule, branchId, yearId, enrolledCourseIds]);
   const selectedOfficialScheduleSessions = officialSchedulePreview ? officialSchedulePreview.sessions.filter(session => session.group === officialScheduleGroup) : [];
   const reviewedOfficialScheduleSessions = selectedOfficialScheduleSessions.map(session => {
     const candidates = enrolledCourses.map(course => ({
@@ -4929,7 +4933,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const activeExplainTopic = activeExplainCourse ? getCourseSyllabus(activeExplainCourse).topics.find(item => item.id === topicExplainTarget?.topicId) : null;
   const activeExplainKey = activeExplainCourse && activeExplainTopic ? `${activeExplainCourse.id}:${activeExplainTopic.id}` : '';
   const activeExplainVideos = activeExplainKey ? topicExplainResources[activeExplainKey] || [] : [];
-  const curatedPsychologyVideos = (() => {
+  const curatedPsychologyVideos = useMemo(() => {
     const fallbackCourses = enrolledCourses.length ? enrolledCourses : allCourses.slice(0, 3);
     const pickCourse = idx => fallbackCourses[idx % Math.max(1, fallbackCourses.length)] || allCourses[0] || { id: 'psikologji', title: 'Psikologji e Përgjithshme' };
     const pickTopic = (courseObj, tIdx, fallbackLabel) => {
@@ -5023,13 +5027,13 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
         topicTitle: tObj.title || item.category
       };
     });
-  })();
+  }, [allCourses, enrolledCourses, syllabi]);
   const legacySeedUrls = new Set([
     'https://www.youtube.com/watch?v=IlU-zDU6aQ0',
     'https://www.youtube.com/watch?v=5MgBikgcWnY',
     'https://www.youtube.com/watch?v=ukLnPbIffxE'
   ]);
-  const userAndCourseVideos = Object.entries(topicExplainResources).flatMap(([resourceKey, videos]) => {
+  const userAndCourseVideos = useMemo(() => Object.entries(topicExplainResources).flatMap(([resourceKey, videos]) => {
     const linkedCourse = allCourses.find(item => resourceKey.startsWith(`${item.id}:`));
     if (!linkedCourse || !enrolledCourseIds.includes(linkedCourse.id) || !Array.isArray(videos)) return [];
     const topicId = resourceKey.slice(linkedCourse.id.length + 1);
@@ -5050,8 +5054,9 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
         topicId,
         topicTitle: linkedTopic?.title || 'Temë e lëndës'
       }));
-  }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-  const publishedArticles = window.getPublishedEditorialArticles(window.FAKULTETI_EDITORIAL?.articles);
+  }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))), [topicExplainResources, allCourses, enrolledCourseIds, syllabi]);
+  const editorialCatalog = window.FAKULTETI_EDITORIAL?.articles;
+  const publishedArticles = useMemo(() => window.getPublishedEditorialArticles(editorialCatalog), [editorialCatalog]);
   const [editorialStoryTitles, setEditorialStoryTitles] = useState(() => new Map());
   const editorialTitleVersion = useRef(0);
   useEffect(() => {
@@ -5081,23 +5086,25 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const [upSourceStatus, setUPSourceStatus] = useState(() => upStoryFeed?.readUniversityAvailability(unitStorage) || null);
   const [upStoryWake, setUPStoryWake] = useState(0);
   const [superpunaFeed, setSuperpunaFeed] = useState(null);
+  const [officialNotices, setOfficialNotices] = useState([]);
   const [kosovaJobFeed, setKosovaJobFeed] = useState(null);
   const [kosovaJobAlerts, setKosovaJobAlerts] = useState(() => upStoryFeed?.readJobAlerts?.(unitStorage) || null);
   const canViewExternalStories = !window.FakultetiApprovals || window.FakultetiApprovals.can('articles');
   const canViewKosovaJobs = canViewExternalStories && upStoryFeed?.canViewKosovaJobs?.();
-  const facultyNewsSources = canViewExternalStories ? upStoryFeed?.facultyNewsSources?.(facultyContext.faculty?.id) || [] : [];
+  const facultyNewsSources = canViewExternalStories && upStoryFeed
+    ? [...upStoryFeed.facultyNewsSources(facultyContext.faculty?.id), ...upStoryFeed.officialSources] : [];
   const {upStoryStates,currentExternalStories,nextUPStoryChange} = useMemo(()=>{
     const upStoryNow=Date.now();
     const universityStories = (upStoryFeed?.storiesForFaculty?.(facultyContext.faculty?.id) || [])
       .filter(story => upSourceStatus?.removed[story.id] !== story.sourceUrl);
     const superpunaStories = superpunaFeed?.stories || [];
     const kosovaJobStories = canViewKosovaJobs && kosovaJobFeed ? kosovaJobFeed.stories : [];
-    const availableExternalStories = canViewExternalStories ? [...universityStories.slice(0, 1), ...superpunaStories, ...universityStories.slice(1), ...kosovaJobStories] : [];
+    const availableExternalStories = canViewExternalStories ? [...universityStories.slice(0, 1), ...officialNotices, ...superpunaStories, ...universityStories.slice(1), ...kosovaJobStories] : [];
     const upStoryStates = new Map(availableExternalStories.map(item => [item.id, upStoryFeed.status(item, upStoryNow, upStoryOpened[item.id])]));
     const currentExternalStories = availableExternalStories.filter(item => upStoryStates.get(item.id));
     const nextUPStoryChange=availableExternalStories.reduce((next,item)=>Math.min(next,upStoryFeed.nextChange(item,upStoryNow,upStoryOpened[item.id])),Infinity);
     return {upStoryStates,currentExternalStories,nextUPStoryChange};
-  },[canViewExternalStories,canViewKosovaJobs,facultyContext.faculty?.id,upSourceStatus,superpunaFeed,kosovaJobFeed,upStoryOpened,upStoryWake,upStoryFeed]);
+  },[canViewExternalStories,canViewKosovaJobs,facultyContext.faculty?.id,upSourceStatus,officialNotices,superpunaFeed,kosovaJobFeed,upStoryOpened,upStoryWake,upStoryFeed]);
   const kosovaJobArrivals = canViewKosovaJobs && kosovaJobAlerts ? currentExternalStories.filter(story =>
     story.source === 'kosovajob' && Number.isFinite(kosovaJobAlerts.arrivals[story.id])) : [];
   useEffect(() => {
@@ -5125,6 +5132,9 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       nextCheck = Date.now() + 30 * 60000;
       upStoryFeed.loadUniversityAvailability().then(data => {
         if (active && data) setUPSourceStatus(previous => Date.parse(previous?.checkedAt) >= Date.parse(data.checkedAt) ? previous : data);
+      });
+      upStoryFeed.loadOfficialNotices().then(notices => {
+        if (active && notices) setOfficialNotices(previous => JSON.stringify(previous) === JSON.stringify(notices) ? previous : notices);
       });
       upStoryFeed.loadJobs().then(feed => {
         if (active && feed) setSuperpunaFeed(previous => previous?.checkedAt > feed.checkedAt ? previous : feed);
@@ -5155,16 +5165,23 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       window.removeEventListener('fakulteti:approval', refresh);
     };
   }, [nextUPStoryChange, upStoryWake]);
-  const courseVideoFeed = [
-    ...currentExternalStories,
-    ...publishedArticles.filter(item => item.image).map(item => ({
-      id: `article_${item.id}`, kind: 'article', articleId: item.id, title: item.title, storyTitle: editorialStoryTitle(item),
-      summary: item.summary, thumbnail: item.image, portraitThumbnail: item.portraitImage, fullBleedPortrait: item.fullBleedPortrait, category: 'Artikuj', topicTitle: item.title,
-      author: item.author, duration: `${item.minutes} min lexim`, url: ''
-    })),
-    ...userAndCourseVideos,
-    ...curatedPsychologyVideos.filter(item => !userAndCourseVideos.some(u => u.url === item.url))
-  ];
+  const localStories = useMemo(() => {
+    const uploadedUrls = new Set(userAndCourseVideos.map(item => item.url));
+    return [
+      ...publishedArticles.filter(item => item.image).map(item => ({
+        id: `article_${item.id}`, kind: 'article', articleId: item.id, title: item.title, storyTitle: editorialStoryTitle(item),
+        summary: item.summary, thumbnail: item.image, portraitThumbnail: item.portraitImage, fullBleedPortrait: item.fullBleedPortrait, category: 'Artikuj', topicTitle: item.title,
+        author: item.author, duration: `${item.minutes} min lexim`, url: ''
+      })),
+      ...userAndCourseVideos,
+      ...curatedPsychologyVideos.filter(item => !uploadedUrls.has(item.url))
+    ];
+  }, [publishedArticles, editorialStoryTitles, userAndCourseVideos, curatedPsychologyVideos]);
+  const courseVideoFeed = useMemo(() => [...currentExternalStories, ...localStories], [currentExternalStories, localStories]);
+  const {homeStories,feedIndex} = useMemo(
+    () => homeStoryOrder(courseVideoFeed, currentExternalStories, viewedStoryIds, upStoryStates),
+    [courseVideoFeed, currentExternalStories, viewedStoryIds, upStoryStates]
+  );
   const courseVideoFeedIndex = courseVideoStoryId == null ? 0 : courseVideoFeed.findIndex(item => item.id === courseVideoStoryId);
   const courseVideoStory = courseVideoFeed[courseVideoFeedIndex];
   const setCourseVideoFeedIndex = index => { if (courseVideoFeed[index]) setCourseVideoStoryId(courseVideoFeed[index].id); };
@@ -5203,11 +5220,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     window.addEventListener('keydown', handleVideoFeedKeys);
     return () => window.removeEventListener('keydown', handleVideoFeedKeys);
   }, [courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStoryId, externalStoryQueue]);
-  const learningVideoItems = courseVideoFeed.filter(video => video.kind !== 'article').map(video => {
+  const learningVideoItems = useMemo(() => localStories.filter(video => video.kind !== 'article').map(video => {
     const linkedCourse = allCourses.find(item => item.id === video.courseId);
     const topic = linkedCourse && getCourseSyllabus(linkedCourse).topics.find(item => item.id === video.topicId);
     return { ...video, week: topic?.week || video.week || null };
-  });
+  }), [localStories, allCourses, syllabi]);
   window.FakultetiVideoLearning.useNavigation(courseVideoFeedOpen && courseVideoFeed[courseVideoFeedIndex]?.kind !== 'article', () => setCourseVideoFeedOpen(false));
   const activeViewedStoryId = courseVideoFeedOpen ? courseVideoStory?.id : null;
   useEffect(() => {
@@ -9005,7 +9022,13 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const scrollToVideoFeedSlide = (targetIndex, axis = 'vertical', motion = null) => {
     axis = getVideoStoryAxis(courseVideoFeed[courseVideoFeedIndex]?.kind, axis);
     const safeIndex = Math.max(0, Math.min(targetIndex, Math.max(0, courseVideoFeed.length - 1)));
-    if ((!motion && safeIndex === courseVideoFeedIndex) || courseVideoFeedAnimationRef.current) return;
+    const isPhoto = courseVideoFeed[courseVideoFeedIndex]?.kind === 'article';
+    const immediate = isPhoto && !motion;
+    if (!motion && safeIndex === courseVideoFeedIndex) return;
+    if (courseVideoFeedAnimationRef.current) {
+      if (!immediate) return;
+      courseVideoFeedAnimationRef.current.cancel();
+    }
     const feed = document.getElementById('course-video-scroll-feed');
     if (!feed) { setCourseVideoFeedIndex(safeIndex); return; }
     const vertical = axis === 'vertical';
@@ -9025,16 +9048,16 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       courseVideoFeedScrollLockRef.current = 0;
       courseVideoFeedAnimationRef.current = null;
     };
-    const fromIndex = motion?.fromIndex ?? courseVideoFeedIndex;
     feed.dataset.settling = 'true';
-    position(fromIndex);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (immediate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       position(safeIndex);
       restore();
       setCourseVideoFeedIndex(safeIndex);
       return;
     }
-    // Move the outgoing picture with the feed; switch playback only on arrival.
+    // Continue from the finger's position and switch playback on arrival.
+    const fromIndex = motion?.fromIndex ?? courseVideoFeedIndex;
+    position(fromIndex);
     const animation = { frame: null, cancel: () => { cancelAnimationFrame(animation.frame); restore(); } };
     courseVideoFeedAnimationRef.current = animation;
     courseVideoFeedScrollLockRef.current = Date.now() + 1000;
@@ -9069,7 +9092,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   };
   const openExternalStory = story => {
     if (window.FakultetiApprovals && !window.FakultetiApprovals.can('articles')) return;
-    if (story.source === 'university' && !universityStories.some(item => item.id === story.id)) return;
+    if ((story.source === 'university' || story.officialNotice) && !currentExternalStories.some(item => item.source === story.source && item.id === story.id)) return;
     if (story.source === 'superpuna' && !superpunaFeed?.stories.some(item => item.id === story.id)) return;
     if (story.source === 'kosovajob' && (!upStoryFeed.canViewKosovaJobs?.() || !kosovaJobFeed?.stories.some(item => item.id === story.id))) return;
     if (!upStoryFeed.status(story, Date.now(), upStoryOpened[story.id])) return;
@@ -18595,9 +18618,6 @@ Nënshkrimi: _____________________`;
     const isStoryViewed = story => story.externalStory
       ? Boolean(upStoryStates.get(story.id)?.seen)
       : viewedStoryIds.includes(String(story.id));
-    const feedIndex = new Map(courseVideoFeed.map((item,index)=>[item,index]));
-    const homeStories = [...currentExternalStories, ...courseVideoFeed.filter(item => !item.externalStory).slice(0, 8)]
-      .sort((first, second) => Number(isStoryViewed(first)) - Number(isStoryViewed(second)));
     const homeLayout = /*#__PURE__*/React.createElement("div", {
       className: "p-4 sm:p-6 lg:p-8 w-full space-y-4 anim-fade-up pb-24 lg:pb-8"
     },
@@ -18654,7 +18674,7 @@ Nënshkrimi: _____________________`;
                     onError: e => { e.currentTarget.style.display = 'none'; },
                     className: 'absolute inset-0 w-full h-full object-cover'
                   })),
-                vid.sourceLogo && React.createElement('img', {
+                vid.sourceLogo && !vid.officialNotice && React.createElement('img', {
                   className:'up-story-source-badge', src:vid.sourceLogo, alt:'', loading:'lazy', decoding:'async', draggable:false,
                   'data-source':vid.source, onError:event=>{ event.currentTarget.hidden = true; }
                 })),
@@ -21720,14 +21740,16 @@ Nënshkrimi: _____________________`;
   /* ── 11 · NJOFTIMET ── */
   const notificationNow = Date.now();
   const notificationExpiresAt = item => item.unread ? Infinity : (item.readAt ?? 0) + 86400000;
-  const notificationFeed = currentExternalStories.filter(story => story.source === 'university').map(story => {
+  const notificationFeed = currentExternalStories.filter(story => story.source === 'university' || story.officialNotice)
+    .sort((first,second) => (second.startsAt ?? Date.parse(second.published)) - (first.startsAt ?? Date.parse(first.published)))
+    .map(story => {
     const reminder = upStoryStates.get(story.id).phase === 'reminder';
     const id = reminder ? `${story.id}_last24h` : story.id;
     const storyReadAt = reminder ? upStoryOpened[story.id]?.final : upStoryOpened[story.id]?.first;
     const readAt = Math.min(notificationOpenedAt.get(id) ?? Infinity, storyReadAt ?? Infinity);
     return {
       id, icon: UNIT_UI_ICONS.calendar, sourceLogo: story.sourceLogo, title: story.title,
-      sub: story.deadlineLabel ? `${reminder ? '24 orët e fundit' : story.deadlineCaption || 'Afati'} · ${story.deadlineLabel}` : story.summary,
+      sub: story.deadlineLabel ? `${reminder ? '24 orët e fundit' : story.deadlineCaption || 'Afati'} · ${story.deadlineLabel}` : story.summary || story.category,
       unread: !Number.isFinite(readAt) && !notificationReadIds.includes(id),
       readAt: Number.isFinite(readAt) ? readAt : undefined,
       action: () => { setNotificationCenterOpen(false); setNotificationPreviewOpen(false); openExternalStory(story); }
@@ -23658,6 +23680,11 @@ Nënshkrimi: _____________________`;
         : appearanceText('Mbush ekranin me fotografinë', 'Fill screen with photo'))
       : (!fullPicture ? appearanceText('Shfaq përmbajtjen e plotë', 'Show full content') : appearanceText('Mbush ekranin', 'Fill screen'));
     const h = React.createElement;
+    const firstSlide = Math.max(0, courseVideoFeedIndex - 2);
+    const endSlide = Math.min(total, courseVideoFeedIndex + 3);
+    const storySpacer = (key, count) => count > 0 && h('div', {
+      key, 'aria-hidden': true, style: { flex: `0 0 ${count * 100}%` }
+    });
 
     return h(ModalPortal, null,
       /* Photo stories page sideways; video gestures keep their current behavior. */
@@ -23693,8 +23720,9 @@ Nënshkrimi: _____________________`;
               'aria-label': appearanceText('Mbyll postimin', 'Close story')
             }, h('svg', { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', 'aria-hidden': true }, h('path', { d: 'M14 5l-7 7 7 7' }))),
             isPhoto && h('div', { className: 'story-status-identity' },
-              curVideo.externalStory ? h('span', { className: 'story-up-source-mark', 'aria-hidden': true }, curVideo.sourceMark || 'UP')
-                : h('img', { src: './assets/fakulteti-online-logo-dark.png?v=6', alt: '' }),
+              curVideo.officialNotice ? h('img', { src:curVideo.sourceLogo, alt:'', className:'story-official-logo' })
+                : curVideo.externalStory ? h('span', { className: 'story-up-source-mark', 'aria-hidden': true }, curVideo.sourceMark || 'UP')
+                : h('img', { src: './assets/fakulteti-online-logo-dark-192.png', alt: '' }),
               h('div', null,
                 h('strong', null, curVideo.sourceName || (curVideo.externalStory ? 'Universiteti i Prishtinës' : 'Fakulteti Online')),
                 h('span', null, curVideo.source === 'kosovajob' ? curVideo.category : curVideo.externalStory ? formatDateSq(curVideo.published, { day:'numeric', month:'long', year:'numeric' }) : curVideo.duration || appearanceText('Artikull', 'Article')))),
@@ -23725,6 +23753,7 @@ Nënshkrimi: _____________________`;
             id: "course-video-scroll-feed",
             className: "story-stage flex-1 min-h-0 w-full flex overflow-hidden snap-x snap-mandatory scrollbar-none",
             'data-active-index': courseVideoFeedIndex,
+            'data-story-count': total,
             style: { scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' },
             ref: el => {
               if (el && !el.dataset.ready) {
@@ -23743,12 +23772,10 @@ Nënshkrimi: _____________________`;
               if (idx !== courseVideoFeedIndex && idx >= 0 && idx < total) setCourseVideoFeedIndex(idx);
             }
           },
-            courseVideoFeed.map((video, idx) => {
+            storySpacer('before', firstSlide),
+            courseVideoFeed.slice(firstSlide, endSlide).map((video, offset) => {
+              const idx = firstSlide + offset;
               const isActive = idx === courseVideoFeedIndex;
-              if (Math.abs(idx - courseVideoFeedIndex) > 2) return h('section', {
-                key:`slide_${video.id || idx}`, className:'story-slide relative w-full h-full min-h-0 min-w-0 shrink-0 snap-start snap-always',
-                'aria-hidden':true, inert:''
-              });
               const isJob = video.isJob;
               const src = getTopicVideoSource(video.url);
               const isSaved = likedVideoIds.includes(video.id);
@@ -23775,7 +23802,7 @@ Nënshkrimi: _____________________`;
                 video.kind === 'article' ? h('div', { className: 'course-video-player course-video-frame relative w-full bg-black overflow-hidden' },
                   video.externalStory ? h('div', { className:isJob ? 'up-story-layout superpuna-story-layout' : 'up-story-layout' },
                     h('figure', { className:'up-story-image', 'data-fit':video.photoFit || 'cover' },
-                      h(upStoryFeed.StoryArtwork, { story:video, active:isActive })),
+                      h(upStoryFeed.StoryArtwork, { story:video, active:Math.abs(idx - courseVideoFeedIndex) <= 1 })),
                     h('div', { className:isJob ? 'up-story-copy superpuna-story-copy' : 'up-story-copy',
                       'data-swipe-ignore':isJob ? 'true' : undefined, tabIndex:isJob && isActive ? 0 : undefined },
                       h('p', { className:'up-story-category' }, video.category),
@@ -23873,7 +23900,7 @@ Nënshkrimi: _____________________`;
                     className:'shorts-action story-status-read', href:video.sourceUrl, target:'_blank', rel:'noopener noreferrer'
                   }, h('span', null, video.source === 'superpuna'
                     ? (video.searchPosting ? 'Kërko shpalljen në ePunësimi ↗' : 'Hap shpalljen në ePunësimi ↗')
-                    : video.isJob ? `Shiko në ${video.sourceName} ↗` : 'Hap njoftimin në uni-pr.edu ↗'))
+                    : video.officialNotice ? 'Lexo njoftimin zyrtar ↗' : video.isJob ? `Shiko në ${video.sourceName} ↗` : 'Hap njoftimin në uni-pr.edu ↗'))
                   : video.kind === 'article' ? h('button', {
     "data-access-hidden": typeof window !== 'undefined' && window.FakultetiApprovals && !(window.FakultetiApprovals.canView("articles")) ? 'true' : undefined,
                     type: 'button', className: 'shorts-action story-status-read', 'aria-label': appearanceText('Lexo artikullin →', 'Read article →'),
@@ -23897,7 +23924,8 @@ Nënshkrimi: _____________________`;
                       appearanceText(' për postimin tjetër', ' for the next story')))
                 )
               );
-            })
+            }),
+            storySpacer('after', total - endSlide)
           )
         )
       )
