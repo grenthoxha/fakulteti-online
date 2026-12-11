@@ -16,7 +16,8 @@
         "url": "https://mash.rks-gov.net/news/zgjatet-afati-i-aplikimit-per-bursen-e-mobilitetit/",
         "published": "2026-12-10T00:00:00+00:00",
         "category": "Njoftim nga MAShTI",
-        "image": "https://mash.rks-gov.net/wp-content/uploads/2026/11/IMG_5657.jpeg"
+        "image": "https://mash.rks-gov.net/wp-content/uploads/2026/11/IMG_5657.jpeg",
+        "deadline": "2026-12-20T23:59:59.999+01:00"
       },
       {
         "id": "mash_f6eb2f98d3feb00727d4",
@@ -41,7 +42,8 @@
         "title": "Aplikimi për lirim nga pagesa e konviktit",
         "url": "https://qs.rks-gov.net/2026/12/11/njoftim-135/",
         "published": "2026-12-11T12:44:38+00:00",
-        "category": "Njoftim nga Qendra e Studentëve"
+        "category": "Njoftim nga Qendra e Studentëve",
+        "deadline": "2026-12-16T23:59:59.999+01:00"
       },
       {
         "id": "qs_899a9a7dcc6bce74c1b0",
