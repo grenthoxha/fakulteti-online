@@ -32,3 +32,22 @@ test('invalid input and disallowed origins do not contact ASK', async () => {
   assert.equal((await handler(request('Arta', 'https://example.com'))).status, 403);
   assert.equal((await handler(new Request('https://name-check.test/api/ask-name?name=Arta&surname=Hoxha'))).status, 400);
 });
+
+test('lookup quota limits upstream misses, leaves cached matches available and resets', async () => {
+  let clock=0, calls=0;
+  const handler=createAskNameHandler({now:()=>clock,fetchImpl:async()=>{
+    calls++;
+    return Response.json({status:0,data:[{genderCount:{total:1}}]});
+  }});
+  for(let i=0;i<120;i++){
+    const name='Emri'+String.fromCharCode(65+Math.floor(i/26),65+i%26);
+    assert.equal((await handler(request(name))).status,200);
+  }
+  const full=await handler(request('Arta'));
+  assert.equal(full.status,429);
+  assert.equal(full.headers.get('Retry-After'),'60');
+  assert.equal((await handler(request('EmriAA'))).status,200);
+  assert.equal(calls,120);
+  clock=60000;
+  assert.equal((await handler(request('Arta'))).status,200);
+});

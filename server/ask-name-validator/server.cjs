@@ -18,6 +18,7 @@ function createAskNameServer({
 } = {}) {
   const origins = new Set(allowedOrigins);
   const cache = new Map();
+  const quota = import('./lookup-quota.mjs').then(({createLookupQuota}) => createLookupQuota(now));
 
   return http.createServer(async (request, response) => {
     const origin = request.headers.origin;
@@ -32,7 +33,9 @@ function createAskNameServer({
     if (request.method === 'OPTIONS') { response.writeHead(204, headers); return response.end(); }
     if (request.method !== 'GET') return send(405, { error: 'METHOD_NOT_ALLOWED' });
 
-    const url = new URL(request.url, 'http://localhost');
+    let url;
+    try { url = new URL(request.url, 'http://localhost'); }
+    catch { return send(400, { error: 'INVALID_NAME' }); }
     if (url.pathname === '/health') return send(200, { status: 'ok' });
     if (url.pathname !== '/api/ask-name') return send(404, { error: 'NOT_FOUND' });
     // This endpoint accepts a given name only. It never receives surnames or ID documents.
@@ -45,6 +48,11 @@ function createAskNameServer({
     const saved = cache.get(key);
     if (saved && saved.expiresAt > now()) return send(200, { name, exists: saved.total > 0, total: saved.total, source: 'ASK' });
 
+    const seconds = (await quota)(request.socket.remoteAddress || 'local');
+    if (seconds) {
+      headers['Retry-After'] = String(seconds);
+      return send(429, { error: 'RATE_LIMITED' });
+    }
     try {
       const target = new URL(ASK_LOOKUP_URL);
       target.searchParams.set('Name', name);

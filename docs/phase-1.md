@@ -30,10 +30,12 @@ Three cold Lighthouse mobile navigations per version ran locally on the same Win
 | Cumulative Layout Shift | 0.0182 | 0 |
 | Total Blocking Time | 764 ms | 59 ms |
 | Network requests | 70 | 13 |
-| External script transfer, including first-party script files | 352,068 B | 80,236 B |
+| Script-file transfer, all origins | 352,068 B | 80,236 B |
 | HTML transfer, including inline application code | 570,571 B | 2,282 B |
 
 The independent gzip budget check measures **80,585 B of initial JavaScript**, including inline snippets. The workspace and Academy chunks cost another **264,011 B** and **282,105 B** compressed when needed. A returning authenticated visitor needs both to reach the dashboard. The single lab form interaction measured 56 ms before and 72 ms after. These samples do not establish a field INP percentile. No telemetry was added. In a separate authenticated fixture run, navigation through the five main screens took 189–311 ms per action including Playwright waiting and rendering. Real devices, network conditions and user state will affect these results.
+
+A separate before/after comparison signed in the same synthetic student on both versions at 390 × 844. The header, bottom navigation, main panel position, width and height, Albanian navigation labels and font family matched on all five primary screens. No horizontal page overflow was detected. This comparison measures the page structure and typography, not every pixel or every state.
 
 The repository already uses PDF workers, selective page rendering, paged material searches and feature-triggered native capabilities. Browser testing also covers scroll/resize cleanup, IndexedDB continuity, scoped localStorage, portrait/landscape, both Pages entry URLs, local-file startup and the offline screen. A clean Android resources/Java compilation exercises the native wrapper. The separate local Flutter wrapper's two navigation tests passed. Flutter's source and CI belong to its own project.
 
@@ -46,6 +48,7 @@ The Pages document uses a hashed script policy, restricted worker sources, a ref
 **Residual risks and coverage limits**
 
 - Browser device identities use the existing exportable P-256 key stored in the account namespace. A compromise of trusted same-origin JavaScript or the device can expose it. A switch to non-exportable keys requires a separate migration and recovery rehearsal with existing accounts.
+- The public ASK given-name lookup limits each peer to 120 uncached upstream queries per minute and caps the number of tracked peers. The Node adapter uses the socket address and the Worker uses the edge-provided peer address. Only aggregate public name counts enter the server cache. An edge deployment may run multiple isolates, so this quota is per process or isolate.
 - The approval service trusts authenticated owner headers supplied by its deployment platform. The live reverse-proxy configuration and D1 permissions require operator visibility. A local SQLite fixture proves application behavior and SQL compatibility. It cannot attest to those production controls.
 - The legacy PDF.js 3.11 reader still requires its compatibility option. The newer local reader uses a separate worker. Optional CDN scripts and frames remain dependencies for some features. The strict script policy mitigates injection while preserving these features. GitHub Pages does not expose arbitrary per-site HTTP response headers such as CSP frame-ancestors. [PDF.js advisory](https://github.com/advisories/GHSA-wgrm-67xf-hhpq)
 - Publicly published release assets can be accessed by people with their URLs. Protected API responses and local student data have different access rules. The separate preview APK build has a conventional preview signing password, and its private keystore must be protected. A production signing change needs a continuity plan for installed devices.

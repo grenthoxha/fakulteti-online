@@ -1,8 +1,11 @@
+import { createLookupQuota } from './lookup-quota.mjs';
+
 const ASK_URL = 'https://ask.rks-gov.net/NameSearch/GetNamesCount/';
 const ALLOWED_ORIGINS = new Set(['https://grenthoxha.github.io', 'null']);
 
 export function createAskNameHandler({ fetchImpl = (input, init) => globalThis.fetch(input, init), now = Date.now } = {}) {
   const cache = new Map();
+  const retryAfter = createLookupQuota(now);
   return async function handleAskNameRequest(request) {
     const origin = request.headers.get('Origin');
     const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin' };
@@ -19,6 +22,11 @@ export function createAskNameHandler({ fetchImpl = (input, init) => globalThis.f
     const key = name.toLocaleLowerCase('sq');
     const saved = cache.get(key);
     if (saved && saved.expiresAt > now()) return reply({ name, exists: saved.total >= 1, total: saved.total, source: 'ASK' });
+    const seconds = retryAfter(request.headers.get('CF-Connecting-IP') || 'local');
+    if (seconds) {
+      headers['Retry-After'] = String(seconds);
+      return reply({ error: 'RATE_LIMITED' }, 429);
+    }
     let upstreamStatus = null;
     let upstreamContentType = null;
     let stage = 'prepare';

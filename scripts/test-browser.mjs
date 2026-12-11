@@ -111,7 +111,18 @@ try {
   await desktop.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await desktop.evaluate(async()=>{await fetch('./assets/not-an-api-fixture?q=private',{cache:'no-store'});});
   assert.deepEqual(await desktop.evaluate(async()=>{const names=await caches.keys();const keys=(await Promise.all(names.map(async n=>(await(await caches.open(n)).keys()).map(r=>r.url)))).flat();return keys.filter(u=>!/\/assets\/web-[\w-]+\.min\.(css|js)\?v=[0-9a-f]+$/.test(u));}),[]);
+  const publicAsset = await desktop.locator('script[src*="web-entry.min.js"]').getAttribute('src');
+  const onlineBytes = await desktop.evaluate(async file=>{
+    const response=await fetch(file);
+    const data=await response.arrayBuffer();
+    const hit=await caches.match(new URL(file,document.baseURI));
+    if (!hit || !response.ok) throw new Error('Public build missing from scoped cache');
+    return data.byteLength;
+  },publicAsset);
   await fresh.setOffline(true);
+  const offlineBytes=await desktop.evaluate(async file=>(await (await fetch(file)).arrayBuffer()).byteLength,publicAsset);
+  assert.equal(offlineBytes,onlineBytes);
+  assert.ok(onlineBytes>0);
   const offline=await desktop.reload();
   assert.equal(offline.status(),503);await desktop.getByRole('heading',{name:'Lidhu me internetin'}).waitFor();
   await fresh.setOffline(false);
