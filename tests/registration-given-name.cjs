@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync('fakulteti-online.html','utf8');
+const html=require('../scripts/app-source.cjs')();
 const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
 const calls=[];let exists=true,available=true;

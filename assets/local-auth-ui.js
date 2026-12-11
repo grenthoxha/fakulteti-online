@@ -106,7 +106,7 @@
       h('input', { type: showPassword ? 'text' : 'password', value, onChange: e => setValue(e.target.value), autoComplete, minLength: autoComplete === 'new-password' ? 8 : undefined, maxLength: 128, required: true, disabled: busy, 'aria-invalid': Boolean(error), 'aria-describedby': error ? 'local-auth-error' : undefined }),
       h('button', { type: 'button', disabled: busy, onClick: () => setShowPassword(v => !v), 'aria-label': showPassword ? 'Fshih fjalëkalimin' : 'Shfaq fjalëkalimin', 'aria-pressed': showPassword }, icon(showPassword ? 'M3 3l18 18M10.5 10.5a2 2 0 002.8 2.8M9.9 5.2A11 11 0 0112 5c7 0 10 7 10 7a16 16 0 01-4 4.8M6.5 6.5A18 18 0 002 12s3 7 10 7a11 11 0 005.5-1.5' : 'M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7zM15 12a3 3 0 11-6 0 3 3 0 016 0'))));
     const isRegistration = mode === 'signup' && !created;
-    const brand = h('div', { className: 'local-auth-brand' }, h('img', { src: root.document.documentElement.classList.contains('dark') ? './assets/fakulteti-online-logo-dark.png' : './assets/fakulteti-online-logo.png', alt: 'Fakulteti', width: 42, height: 42 }), h('span', null, 'Fakulteti'));
+    const brand = h('div', { className: 'local-auth-brand' }, h('img', { src: root.document.documentElement.classList.contains('dark') ? './assets/fakulteti-online-logo-dark-192.png' : './assets/fakulteti-online-logo-192.png', alt: 'Fakulteti', width: 42, height: 42 }), h('span', null, 'Fakulteti'));
     if (mode === 'intro') return h('main', { className: 'local-auth-page local-intro-page' },
       h('div', { className: 'local-intro-wrap' },
         h('nav', { className: 'local-intro-nav', 'aria-label': 'Mirë se vjen' }, brand,

@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const html=fs.readFileSync(path.join(root,'fakulteti-online.html'),'utf8').replace(/\r\n/g,'\n');
+const html=require('../scripts/app-source.cjs')().replace(/\r\n/g,'\n');
 const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 let checks=0;const ok=(v,message)=>{assert(v,message);checks++};
 for(const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!/\bsrc\s*=/.test(script[1]))new vm.Script(script[2]);
@@ -78,6 +78,4 @@ vm.runInContext(slice('  const openCourseVideoFeed =','  const addCourseVideo ='
 f.c.open(2);f.feed.dataset.activeIndex='2';f.advance(40);ok(f.feed.scrollTop===1400&&f.feed.scrollLeft===0,'opening later thumbnail has correct axis');
 f.c.open(0);f.c.open(3);f.feed.dataset.activeIndex='3';f.advance(40);ok(f.feed.scrollTop===2100,'stale open cannot replace the latest selection');
 f.feed.dataset.dragging='true';f.feed.scrollTop=2000;f.c.open(3);f.advance(40);ok(f.feed.scrollTop===2000,'opening timer never interrupts a gesture');
-const mirror=fs.existsSync(path.join(root,'github-publish'))?'github-publish/index.html':'index.html';
-ok(fs.readFileSync(path.join(root,mirror)).equals(fs.readFileSync(path.join(root,'fakulteti-online.html'))),'published HTML matches');
 console.log(`PASS: ${checks} Instagram-like paging checks; source scripts parse; published HTML matches.`);

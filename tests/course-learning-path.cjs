@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'assets/course-learning-path.js'),'utf8'),html=fs.readFileSync(path.join(root,'fakulteti-online.html'),'utf8');
+const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'assets/course-learning-path.js'),'utf8'),html=require('../scripts/app-source.cjs')();
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(v=>v!=null&&v!==false)}),nodes=t=>t&&typeof t==='object'?[t,...t.children.flatMap(nodes)]:[],text=t=>t&&typeof t==='object'?t.children.map(text).join(''):String(t??'');
 let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
 let now=new Date('2026-11-25T12:00:00').getTime();const intervals=new Map(),listeners=new Map();let sequence=0;
@@ -108,5 +108,4 @@ for(const selected of ['read','lecture']){const route=vm.createContext({tab:sele
 ok(html.includes("currentTab === 'lecture' && renderCourseLecture()")&&html.includes("onClose: () => openCourseTab('lecture')"),'lecture stays inside the existing course shell and reading returns to its lecture');
 const restorePosition=part('    let frac = Math.min','    scroller.scrollTop = 0;');
 for(const[value,done,expected]of[[.98,false,.98],[.98,true,0],[-1,false,0],[3,false,1],['invalid',false,0]]){const restore=vm.createContext({unitReadJson:()=>({page:value}),UNIT_POS_KEY:'positions',posKey:'page',isRead:done});vm.runInContext(restorePosition+'this.position=frac;',restore);ok(restore.position===expected,'reading resume preserves an unfinished near-end position and safely clamps saved data');}
-for(const file of ['course-learning-path.js','course-learning-path.css'])ok(fs.readFileSync(path.join(root,'assets',file),'utf8')===fs.readFileSync(path.join(root,'github-publish/assets',file),'utf8'),'published mirror matches '+file);
 console.log(`PASS: ${checks} weekly learning checks — personal start, schedule scope, sequential reading, durable unlocks, account isolation and deep-link guards.`);

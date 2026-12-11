@@ -5,3 +5,14 @@ node_modules/
 Thumbs.db
 android-native/build/
 android-native/.signing/
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.keystore
+*.jks
+.dev.vars*
+.wrangler/

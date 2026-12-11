@@ -1,0 +1,5 @@
+/index.html text eol=lf
+/fakulteti-online.html text eol=lf
+/sw-static.js text eol=lf
+/assets/web-*.min.* text eol=lf
+/assets/fonts/*.woff2 binary

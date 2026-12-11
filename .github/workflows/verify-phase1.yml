@@ -1,0 +1,66 @@
+name: Verify Fakulteti Online
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [codex/phase-1-github-optimization]
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_THREAD_LIMIT: 1
+      WIDGET_JSON_JAR: ${{ github.workspace }}/.build/widget-tests/json.jar
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --ignore-scripts && npm audit --audit-level=high && npm --prefix assets/brain audit --audit-level=high
+      - name: Verify reproducible Pages files
+        run: |
+          npm run build
+          git diff --exit-code -- index.html fakulteti-online.html sw-static.js assets
+          node scripts/check-release.mjs
+      - name: Install Java test fixture and OCR language data
+        run: |
+          mkdir -p .build/widget-tests
+          curl --fail --retry 3 --silent --show-error https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar -o "$WIDGET_JSON_JAR"
+          echo "3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796  $WIDGET_JSON_JAR" | sha256sum --check
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-dejavu-core tesseract-ocr-sqi tesseract-ocr-eng tesseract-ocr-deu tesseract-ocr-srp-latn
+          python3 -m venv "$RUNNER_TEMP/ocr"
+          "$RUNNER_TEMP/ocr/bin/pip" install --only-binary=:all: Pillow==11.3.0 PyMuPDF==1.26.7 tesserocr==2.13.0
+          echo "PYTHON=$RUNNER_TEMP/ocr/bin/python" >> "$GITHUB_ENV"
+      - run: npm test
+      - name: Compile native WebView wrapper
+        run: |
+          export ANDROID_BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          python3 scripts/test-android-compile.py
+      - name: Mobile and desktop end-to-end, PWA and offline
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          node scripts/test-browser.mjs
+      - name: Mobile Lighthouse sample
+        run: |
+          CHROME_PATH=$(which google-chrome) node scripts/measure-web.mjs . 1 | tee .build/lighthouse.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-1-checks
+          path: |
+            .build/test-results.json
+            .build/lighthouse.jsonl

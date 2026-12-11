@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync('assets/phone-entry.js','utf8'),html=fs.readFileSync('fakulteti-online.html','utf8');let checks=0;
+const source=fs.readFileSync('assets/phone-entry.js','utf8'),html=require('../scripts/app-source.cjs')();let checks=0;
 const ok=(v,m)=>{assert(v,m);checks++;};
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(v=>v!=null&&v!==false)});
 const nodes=t=>t&&typeof t==='object'?[t,...t.children.flatMap(nodes)]:[];

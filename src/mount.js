@@ -1,0 +1,1 @@
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(AppErrorBoundary, null, React.createElement(window.FakultetiPhoneEntry?.Entry || window.FakultetiPhoneEntry?.View || (() => React.createElement('main', null, 'Kthehu në telefon')), { App })));

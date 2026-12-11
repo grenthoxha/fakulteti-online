@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync('fakulteti-online.html','utf8');
+const html=require('../scripts/app-source.cjs')();
 const source=html.slice(html.indexOf('function getFilozofikuDateForDay('),html.indexOf('function searchFilozofikuProfessors('));
 const c=vm.createContext({});vm.runInContext(source+'this.allowed=canFilterMasterRooms;this.master=getFilozofikuMasterSessions;',c);
 let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync('fakulteti-online.html','utf8');
+const html=require('../scripts/app-source.cjs')();
 const start=html.indexOf('function readPersonalExamRecords('),end=html.indexOf('const COURSE_LEARNING_EXAMPLE_KEY',start);
 const saved=new Map(),storage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,String(v))};
 const context=vm.createContext({unitStorage:storage});vm.runInContext(html.slice(start,end),context);

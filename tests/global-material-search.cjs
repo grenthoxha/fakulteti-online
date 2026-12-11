@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'fakulteti-online.html'),'utf8');
+const root=path.resolve(__dirname,'..'),html=require('../scripts/app-source.cjs')();
 let checks=0;const ok=(value,label)=>{assert(value,label);checks++;};
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(x=>x!=null&&x!==false)});
 const nodes=t=>t&&typeof t==='object'?[t,...t.children.flatMap(nodes)]:[],text=t=>t&&typeof t==='object'?t.children.map(text).join(''):String(t??'');
@@ -68,7 +68,7 @@ function mount(env,props){
  ok(gate.includes('retainedEnrolledCourseIds')&&gate.includes("can('courses')")&&gate.includes('instructorCourseIds'),'search keeps student enrollment, instructor and course permission boundaries');
  ok(html.includes("g.items.slice(0, searchMaterialLimit)")&&html.includes('setSearchMaterialLimit(value => value + 36)'),'large material result lists stay bounded with a show-more action');
  const rows=Array.from({length:80},(_,i)=>({key:'resource_'+i,title:'Material '+i,sub:'PDF · Lënda',action(){}}));
- const panel=vm.createContext({React:{createElement:h,Fragment:'Fragment'},search:'PDF',searchFilter:'materials',searchMaterialLimit:36,recentSearches:[],courseMaterialSearch:{loading:false,failed:0},buildSearchGroups:()=>[{id:'materials',label:'Materiale',items:rows}],unitUiIcon:()=>null,UNIT_UI_ICONS:{},closeSearchPage(){},setSearchFilter(){},rememberSearch(){},setSearchMaterialLimit:fn=>{panel.searchMaterialLimit=fn(panel.searchMaterialLimit);}});
+ const panel=vm.createContext({React:{createElement:h,Fragment:'Fragment'},search:'PDF',searchFilter:'materials',canSearchBooks:false,searchMaterialLimit:36,recentSearches:[],courseMaterialSearch:{loading:false,failed:0},buildSearchGroups:()=>[{id:'materials',label:'Materiale',items:rows}],unitUiIcon:()=>null,UNIT_UI_ICONS:{},closeSearchPage(){},setSearchFilter(){},rememberSearch(){},setSearchMaterialLimit:fn=>{panel.searchMaterialLimit=fn(panel.searchMaterialLimit);}});
  const ps=html.indexOf('  const renderSearchPage ='),pe=html.indexOf('  /* ── 11',ps);vm.runInContext(html.slice(ps,pe)+'this.render=renderSearchPage;',panel);
  let rendered=panel.render();ok(nodes(rendered).filter(node=>rows.some(row=>row.key===node.props.key)).length===36,'material filter initially renders only 36 results');
  nodes(rendered).find(node=>node.type==='button'&&text(node).startsWith('Shiko më shumë')).props.onClick();rendered=panel.render();ok(nodes(rendered).filter(node=>rows.some(row=>row.key===node.props.key)).length===72,'show-more exposes the next results without replacing the page');

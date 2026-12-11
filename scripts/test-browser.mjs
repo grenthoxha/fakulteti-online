@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { chromium } from '@playwright/test';
+import { serve } from './serve-test-site.mjs';
+import { database } from '../tests/support/database.mjs';
+import { handleApprovalRequest,SECTIONS } from '../server/account-approvals/lib/approval-service.mjs';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+
+const db=database();
+const {server,url}=await serve('.');
+const browser=await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {});
+try {
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/142.0 Mobile Safari/537.36'});
+  const page=await context.newPage(), errors=[], blocked=[], loaded=[];
+  page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error',e.message);});
+  page.on('console',m=>{if(m.type()==='error' && m.text().includes('Fakulteti Online UI error')) console.error(m.text());});
+  page.on('request',r=>loaded.push(r.url()));
+  page.on('console',m=>{if(m.type()==='error' && /violates.*security policy/i.test(m.text()))blocked.push(m.text());});
+  await context.route('**/*',async route=>{
+    const r=route.request(), target=new URL(r.url());
+    if(target.origin===new URL(url).origin || target.protocol==='file:') return route.continue();
+    // Private disposable D1 fixture. All off-device requests are intercepted here.
+    if(target.hostname==='fakulteti-aprovimet.personalebuds.chatgpt.site'){
+      const req=new Request(r.url(),{method:r.method(),headers:await r.allHeaders(),...r.postData() && {body:r.postData()}});
+      const result=await handleApprovalRequest(req,{DB:db});
+      return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:Buffer.from(await result.arrayBuffer())});
+    }
+    return route.abort();
+  });
+  await page.goto(url);
+  await page.getByRole('button',{name:'Ke llogari? Hyr'}).click();
+  await page.locator('input[type=password]').first().waitFor();
+  assert.ok(!loaded.some(x=>/web-(workspace|academy)\.min/.test(x)),'signed-out students load only entry code');
+  const install=page.locator('.local-auth-install-link').first();
+  if(await install.count()){await install.click();await page.getByRole('dialog').waitFor();await page.keyboard.press('Escape');}
+  await page.evaluate(async()=>{
+    const account=await window.FakultetiLocalAccounts.register('phase1@example.test','Phase-one-fixture!',false,{firstName:'Arta',lastName:'Test',gender:'female',role:'student'});
+    account.complete();
+
+  });
+  // Namespaces deliberately bind at page start. The pending student's existing device data survives approval.
+  await page.reload();
+  await page.waitForFunction(()=>window.FakultetiLocalAccounts?.current());
+  await page.evaluate(async()=>{
+    window.FakultetiLocalAccounts.storage.setItem('phase1-preservation','existing-data');
+    await new Promise((resolve,reject)=>{
+      const open=indexedDB.open(window.FakultetiLocalAccounts.databaseName('phase1-notes'),1);
+      open.onupgradeneeded=()=>open.result.createObjectStore('notes');
+      open.onerror=()=>reject(open.error);
+      open.onsuccess=()=>{const tx=open.result.transaction('notes','readwrite');tx.objectStore('notes').put('my existing note','note');tx.oncomplete=()=>{open.result.close();resolve();};};
+    });
+  });
+  const account=await db.prepare('SELECT id,approval_id,profile FROM cloud_accounts WHERE email=?').bind('phase1@example.test').first();
+  assert.ok(account);
+  const profile={...JSON.parse(account.profile),faculty:'filozofik',branch:'psikologji',year:'1',semester:'1'};
+  await db.prepare('UPDATE cloud_accounts SET profile=?,profile_version=profile_version+1 WHERE id=?').bind(JSON.stringify(profile),account.id).run();
+  await db.prepare("UPDATE approval_requests SET status='approved',permissions=?,version=version+1 WHERE id=?").bind(JSON.stringify(SECTIONS),account.approval_id).run();
+  await page.reload();
+  const nav=page.locator('nav.mobile-nav');
+  await nav.waitFor({timeout:25000});
+  const routeTimes={};
+  for(const [label,selector] of Object.entries({'Lëndët':'.courses-page','Provimet':'.exams-minimal','Orari':'.schedule-page','Profili':'.profile-native','Kreu':'.home-dashboard'})) {
+    const start=performance.now();
+    await nav.getByText(label,{exact:true}).click({timeout:5000});
+    await page.locator('main '+selector).first().waitFor({timeout:6000});
+    routeTimes[label]=Math.round(performance.now()-start);
+  }
+  console.log('Signed-in local navigation including browser automation (ms)',JSON.stringify(routeTimes));
+  assert.ok(loaded.some(x=>x.includes('web-academy.min.js')));
+  const saved=await page.evaluate(()=>window.FakultetiLocalAccounts.storage.getItem('phase1-preservation'));
+  assert.equal(saved,'existing-data');
+  assert.equal(await page.evaluate(()=>new Promise(resolve=>{
+    const open=indexedDB.open(window.FakultetiLocalAccounts.databaseName('phase1-notes'));
+    open.onsuccess=()=>{const r=open.result.transaction('notes').objectStore('notes').get('note');r.onsuccess=()=>{open.result.close();resolve(r.result);};};
+  })), 'my existing note');
+  await page.setViewportSize({width:844,height:390});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.addScriptTag({url:url+'src/features/story-rail.js'});
+  await page.evaluate(()=>{
+    const host=document.createElement('div');
+    host.id='rail-fixture';
+    document.body.replaceChildren(host);
+    const items=Array.from({length:400},(_,id)=>({id,externalStory:id%2===0}));
+    ReactDOM.createRoot(host).render(React.createElement(StoryRail,{
+      items,className:'rail',style:{display:'flex',gap:14,width:'100%',overflowX:'auto'},
+      renderItem:item=>React.createElement('button',{key:item.id,type:'button',style:{flex:'0 0 '+(item.externalStory?68:84)+'px'},
+        onClick:()=>host.dataset.last=String(item.id)},String(item.id))
+    }));
+  });
+  const rail=page.locator('#rail-fixture .rail');
+  await rail.getByRole('button',{name:'0',exact:true}).waitFor();
+  assert.ok(await rail.locator('button').count()<40);
+  await rail.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
+  await rail.getByRole('button',{name:'399',exact:true}).click();
+  assert.equal(await page.locator('#rail-fixture').getAttribute('data-last'),'399');
+  await page.setViewportSize({width:320,height:600});
+  await rail.evaluate(el=>{el.scrollLeft=0;});
+  await rail.getByRole('button',{name:'0',exact:true}).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#rail-fixture').getAttribute('data-last'),'0');
+  assert.ok(await rail.locator('button').count()<40);
+  await context.close();
+  const fresh=await browser.newContext();
+  const desktop=await fresh.newPage();
+  desktop.on('pageerror',e=>errors.push(e.message));
+  await desktop.goto(url+'fakulteti-online.html?source=homescreen');
+  await desktop.getByRole('heading',{name:'Kthehu në telefon'}).waitFor();
+  const pwa=await desktop.evaluate(async()=>{const r=await navigator.serviceWorker.register('./sw.js',{scope:'./'});await navigator.serviceWorker.ready;return r.scope;});
+  assert.equal(pwa,url);
+  await desktop.reload();
+  await desktop.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await desktop.evaluate(async()=>{await fetch('./assets/not-an-api-fixture?q=private',{cache:'no-store'});});
+  assert.deepEqual(await desktop.evaluate(async()=>{const names=await caches.keys();const keys=(await Promise.all(names.map(async n=>(await(await caches.open(n)).keys()).map(r=>r.url)))).flat();return keys.filter(u=>!/\/assets\/web-[\w-]+\.min\.(css|js)\?v=[0-9a-f]+$/.test(u));}),[]);
+  const publicAsset = await desktop.locator('script[src*="web-entry.min.js"]').getAttribute('src');
+  const onlineBytes = await desktop.evaluate(async file=>{
+    const response=await fetch(file);
+    const data=await response.arrayBuffer();
+    const hit=await caches.match(new URL(file,document.baseURI));
+    if (!hit || !response.ok) throw new Error('Public build missing from scoped cache');
+    return data.byteLength;
+  },publicAsset);
+  await fresh.setOffline(true);
+  const offlineBytes=await desktop.evaluate(async file=>(await (await fetch(file)).arrayBuffer()).byteLength,publicAsset);
+  assert.equal(offlineBytes,onlineBytes);
+  assert.ok(onlineBytes>0);
+  const offline=await desktop.reload();
+  assert.equal(offline.status(),503);await desktop.getByRole('heading',{name:'Lidhu me internetin'}).waitFor();
+  await fresh.setOffline(false);
+  await desktop.goto(pathToFileURL(path.resolve('fakulteti-online.html')).href);
+  await desktop.getByRole('heading',{name:'Kthehu në telefon'}).waitFor();
+  assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
+  console.log('PASS Pages root + HTML alias + local file, mobile sign-in and approved navigation, rotation, storage continuity, CSP, scoped SW and offline fallback');
+} finally {await browser.close();server.closeAllConnections();server.close();}

@@ -60,8 +60,8 @@ folder=root/'.build/native-video-tests'
 folder.mkdir(parents=True,exist_ok=True)
 if True:
  p=Path(folder)/'NativeVideoTest.java';p.write_text(source,encoding='utf8')
- subprocess.run([str(java_home/'bin/javac.exe'),'--release','17',str(p)],check=True)
- subprocess.run([str(java_home/'bin/java.exe'),'-cp',str(folder),'NativeVideoTest'],check=True)
+ subprocess.run([str(java_home/'bin'/'javac'),'--release','17',str(p)],check=True)
+ subprocess.run([str(java_home/'bin'/'java'),'-cp',str(folder),'NativeVideoTest'],check=True)
 manifest=(root/'android-native/AndroidManifest.xml').read_text()
 code=re.search(r'android:versionCode="(\d+)"',manifest).group(1)
 version=re.search(r'android:versionName="([^"-]+)-preview"',manifest).group(1)

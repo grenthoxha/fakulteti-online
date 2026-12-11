@@ -1,3 +1,5 @@
+import {readLimitedText,parseObject} from './request-body.mjs';
+import {consumeWindow} from './rate-window.mjs';
 import {recordAccessSession,accessActivity} from './admin-access.mjs';
 import { handleCloudAuth, cloudAccount, handleCloudProfile } from './cloud-accounts.mjs';
 import academicCatalog from './academic-catalog.json' with { type: 'json' };
@@ -74,9 +76,7 @@ async function linkAdmin(request, db, now, ownerEmail) {
   // Privacy-preserving browser contexts can send Origin:null on same-site form
   // submissions. Require the one-use form proof and verified owner in both cases.
   if (request.method !== 'POST' || ![url.origin, 'null'].includes(request.headers.get('Origin'))) fail('ORIGIN_DENIED', 403);
-  if (Number(request.headers.get('Content-Length') || 0) > 1024) fail('REQUEST_TOO_LARGE', 413);
-  const formBody = await request.text();
-  if (utf8.encode(formBody).length > 1024) fail('REQUEST_TOO_LARGE', 413);
+  const formBody = await readLimitedText(request,1024);
   const csrf = new URLSearchParams(formBody).get('csrf') || '';
   if (!/^[a-f0-9]{48}$/.test(csrf) || link.csrf_owner !== userId || !link.csrf_hash || await hash(csrf) !== link.csrf_hash) fail('CONFIRMATION_EXPIRED', 403);
   const consumed = await db.prepare('DELETE FROM approval_admin_links WHERE token_hash = ? AND csrf_hash = ? AND csrf_owner = ? AND expires_at > ? RETURNING request_id').bind(await hash(token), link.csrf_hash, userId, now).first();
@@ -110,10 +110,9 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
     if (url.pathname === '/api/admin/alerts/pending') return finish(json(await readAdminAlerts(request,db,now,cloudAccount,isLinkedAdmin)));
     if (url.pathname === '/api/admin/alerts/activity') return finish(json(await readAdminAlerts(request,db,now,cloudAccount,isLinkedAdmin,true)));
     if (url.pathname === '/api/account/alerts/status') return finish(json(await readAccountAlerts(request,db,now,cloudAccount)));
-    const body = ['POST','PATCH'].includes(request.method) ? await request.text() : '';
-    if (utf8.encode(body).length > (url.pathname === '/api/cloud/profile' || url.pathname === '/api/cloud/register' ? 270000 : 8192)) fail('REQUEST_TOO_LARGE', 413);
-    let input = {};
-    if (body) { try { input = JSON.parse(body); } catch { fail('BODY_INVALID'); } }
+    const maxBytes = ['/api/cloud/register','/api/cloud/profile'].includes(url.pathname) ? 270000 : 8192;
+    const body = ['POST','PATCH'].includes(request.method) ? await readLimitedText(request,maxBytes) : '';
+    const input = parseObject(body);
     const id = request.headers.get('X-Fakulteti-Id') || '';
     if (!/^[a-f0-9]{64}$/.test(id)) fail('SIGNATURE_REQUIRED', 401);
     if (/^\/api\/cloud\/(register|login|recover)$/.test(url.pathname) && request.method === 'POST') {
@@ -129,8 +128,7 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
       if (existing) { if (existing.email !== email || existing.name !== name) fail('IDENTITY_CHANGED', 409); return finish(json(policy(existing))); }
       const address = request.headers.get('CF-Connecting-IP') || id;
       const limitKey = await hash(address + ':' + Math.floor(now / 900000));
-      const limit = await db.prepare('INSERT INTO approval_limits (key, count) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET count = count + 1 RETURNING count').bind(limitKey).first();
-      if (limit.count > 20) fail('RATE_LIMITED', 429);
+      await consumeWindow(db,limitKey,now);
       await db.batch([
         db.prepare('INSERT INTO approval_requests (id,email,name,public_key,requested_role,created_at,updated_at) VALUES (?,?,?,?,?,?,?)').bind(id,email,name,JSON.stringify({kty:jwk.kty,crv:jwk.crv,x:jwk.x,y:jwk.y}),input.role,now,now),
         db.prepare('INSERT INTO account_audit (id,actor,subject,action,created_at) VALUES (?,?,?,?,?)').bind(random(),id,id,'request',now)
@@ -174,13 +172,27 @@ export async function handleApprovalRequest(request, env, now = Date.now()) {
       const rows=await db.prepare('SELECT e.action,e.created_at AS createdAt,COALESCE(a.email,r.email) AS email,COALESCE(r.name,ar.name) AS name FROM account_audit e LEFT JOIN cloud_accounts a ON a.id=e.subject LEFT JOIN approval_requests r ON r.id=e.subject LEFT JOIN approval_requests ar ON ar.id=a.approval_id ORDER BY e.created_at DESC LIMIT 100').all();
       return finish(json({events:rows.results}));
     }
-    if (url.pathname === '/api/admin/requests' && request.method === 'GET') {
-      const rows = await db.prepare("SELECT r.*,a.id AS account_id,a.profile AS cloud_profile,a.profile_version,a.last_login FROM approval_requests r LEFT JOIN cloud_accounts a ON a.approval_id=r.id WHERE (r.role <> 'admin' OR r.id = ?) AND NOT EXISTS (SELECT 1 FROM cloud_accounts ca WHERE ca.email=r.email AND ca.approval_id<>r.id) ORDER BY r.created_at DESC LIMIT 1000").bind(canonical.id).all();
-      return finish(json({ requests:rows.results.map(row=>{
-        const profile=row.cloud_profile?JSON.parse(row.cloud_profile):null;
-        return {...policy(row),online:Boolean(row.account_id),lastLogin:row.last_login||null,
-          profile:academicProfile(profile),profileVersion:row.profile_version||null};
-      }), academicCatalog }));
+    const cursor = /^\/api\/admin\/requests\/page\/(\d{1,16})-([a-f0-9]{64})$/.exec(url.pathname);
+    if ((url.pathname === '/api/admin/requests' || cursor) && request.method === 'GET') {
+      const pageSize = cursor || request.headers.get('Accept') === 'application/vnd.fakulteti.requests-page+json' ? 100 : 1000;
+      const after = cursor ? 'AND (r.created_at,r.id) < (?,?)' : '';
+      const params = cursor ? [canonical.id, Number(cursor[1]), cursor[2], pageSize+1] : [canonical.id, pageSize+1];
+      const rows = await db.prepare(`
+        SELECT r.id,r.email,r.name,r.status,r.role,r.requested_role,r.permissions,r.landing,r.created_at,r.updated_at,r.version,
+          a.id AS account_id,a.profile_version,a.last_login,
+          json_extract(a.profile,'$.faculty') AS faculty,json_extract(a.profile,'$.branch') AS branch,
+          json_extract(a.profile,'$.year') AS year,json_extract(a.profile,'$.semester') AS semester
+        FROM approval_requests r LEFT JOIN cloud_accounts a ON a.approval_id=r.id
+        WHERE (r.role <> 'admin' OR r.id = ?) ${after}
+          AND NOT EXISTS (SELECT 1 FROM cloud_accounts ca WHERE ca.email=r.email AND ca.approval_id<>r.id)
+        ORDER BY r.created_at DESC,r.id DESC LIMIT ?`).bind(...params).all();
+      const requests = rows.results.slice(0,pageSize).map(row=>({
+        ...policy(row),online:Boolean(row.account_id),lastLogin:row.last_login||null,
+        profile:row.account_id ? academicProfile(row) : null,profileVersion:row.profile_version||null
+      }));
+      const last = requests.at(-1);
+      return finish(json({requests,nextCursor:rows.results.length > pageSize ? last.createdAt+'-'+last.id : null,
+        ...(!cursor && {academicCatalog})}));
     }
     const target = /^\/api\/admin\/requests\/([a-f0-9]{64})$/.exec(url.pathname);
     if (target && request.method === 'PATCH') {

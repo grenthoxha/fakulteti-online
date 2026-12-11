@@ -1,0 +1,1 @@
+self.FakultetiStatic={"version":"317857ddc6719f99","urls":["./assets/web-academy.min.js?v=132f791c4a688460","./assets/web-workspace.min.js?v=6d529cae220331bc","./assets/web-react.min.js?v=d2c7a54439373990","./assets/web-entry.min.js?v=e917d255ca804db5","./assets/web-styles.min.css?v=d662019349f3bd94"]};

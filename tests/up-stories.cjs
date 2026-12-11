@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'fakulteti-online.html'), 'utf8');
+const html = require('../scripts/app-source.cjs')();
 const context = vm.createContext({ window:{}, URLSearchParams });
 vm.runInContext(fs.readFileSync(path.join(root, 'assets/up-stories.js'), 'utf8'), context);
 const { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens,
@@ -213,9 +213,9 @@ assert.match(html, /const notificationFeed = currentExternalStories\.filter\(sto
 assert.match(html, /\$\{story\.id\}_last24h/);
 assert.match(html, /if \(!courseVideoStory\) \{ setCourseVideoFeedOpen\(false\)/);
 const source = html.replace(/\r\n/g, '\n');
-const carousel = source.indexOf('homeStories.map(');
+const carousel = source.indexOf('renderItem: vid => {');
 const previewStart = source.indexOf('vid => {', carousel);
-const previewEnd = source.indexOf('\n          })', previewStart);
+const previewEnd = source.indexOf('\n          }\n        })', previewStart);
 assert.ok(carousel >= 0 && previewEnd > previewStart);
 const clip = { id:'lecture', title:'Si krijohen kujtimet', courseTitle:'Psikologji e përgjithshme', topicTitle:'Zgjidhja e problemeve', url:'https://youtube.com/watch?v=test' };
 const curated = { ...clip, id:'curated', storySubject:'Psikologji Kognitive' };

@@ -1,3 +1,4 @@
+import {consumeWindow} from './rate-window.mjs';
 import { scrypt, timingSafeEqual } from 'node:crypto';
 
 const utf8 = new TextEncoder();
@@ -41,8 +42,7 @@ const publicAccount = row => ({accountId:row.id, email:row.email, profile:JSON.p
 async function rateLimit(db, request, email, now) {
   for (const value of ['ip:' + (request.headers.get('CF-Connecting-IP') || 'local'), 'email:' + email]) {
     const key = 'auth:' + await digest(value + ':' + Math.floor(now / 900000));
-    const row = await db.prepare('INSERT INTO approval_limits (key,count) VALUES (?,1) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count').bind(key).first();
-    if (row.count > 20) fail('RATE_LIMITED', 429);
+    await consumeWindow(db,key,now);
   }
 }
 export async function handleCloudAuth(request, input, body, id, db, now, verify, isLinkedAdmin) {
@@ -98,12 +98,12 @@ export async function handleCloudAuth(request, input, body, id, db, now, verify,
       statements.push(db.prepare('UPDATE cloud_accounts SET salt=?,password_hash=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?').bind(salt,hashed,now,account.id,account.revision));
     }
     const expectedRevision=account.revision+(action==='recover'?1:0);
-    statements.push(db.prepare('INSERT INTO cloud_devices (id,account_id,revision,linked_at) SELECT ?,id,revision,? FROM cloud_accounts WHERE id=? AND revision=? ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,linked_at=excluded.linked_at')
+    statements.push(db.prepare('INSERT INTO cloud_devices (id,account_id,revision,linked_at) SELECT ?,id,revision,? FROM cloud_accounts WHERE id=? AND revision=? ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,linked_at=excluded.linked_at WHERE cloud_devices.account_id=excluded.account_id')
       .bind(id,now,account.id,expectedRevision));
     await db.batch(statements);
     account = await db.prepare('SELECT * FROM cloud_accounts WHERE id=?').bind(account.id).first();
-    const enrolled=await db.prepare('SELECT revision FROM cloud_devices WHERE id=?').bind(id).first();
-    if(account.revision!==expectedRevision || enrolled?.revision!==expectedRevision)fail('CREDENTIALS_INVALID',401);
+    const enrolled=await db.prepare('SELECT account_id,revision FROM cloud_devices WHERE id=?').bind(id).first();
+    if(account.revision!==expectedRevision || enrolled?.account_id!==account.id || enrolled.revision!==expectedRevision)fail('CREDENTIALS_INVALID',401);
   } else fail('NOT_FOUND',404);
   await db.batch([
     db.prepare('UPDATE cloud_accounts SET last_login=? WHERE id=?').bind(now,account.id),

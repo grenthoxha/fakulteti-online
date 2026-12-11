@@ -1,29 +1,13 @@
-import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
 import { webcrypto } from 'node:crypto';
 import { handleApprovalRequest, SECTIONS } from '../lib/approval-service.mjs';
 const crypto = webcrypto, utf8 = new TextEncoder();
 const hex = bytes => Buffer.from(bytes).toString('hex');
 const NOW = Date.parse('2026-11-19T20:00:00Z');
 const SERVICE = 'https://approval.test';
-export function database() {
-  const sql = new DatabaseSync(':memory:');
-  for (const name of readdirSync(new URL('../drizzle/', import.meta.url)).filter(name=>name.endsWith('.sql')).sort()) sql.exec(readFileSync(new URL('../drizzle/'+name, import.meta.url), 'utf8'));
-  const db = { prepare(query) {
-    const result = { args:[], bind(...args) { result.args=args;return result; },
-      async first() { return sql.prepare(query).get(...result.args) || null; },
-      async all() { return {results:sql.prepare(query).all(...result.args)}; },
-      async run() { return {meta:{changes:Number(sql.prepare(query).run(...result.args).changes)}}; } };
-    return result;
-  }, async batch(statements) {
-    sql.exec('BEGIN');
-    try { const result=await Promise.all(statements.map(s=>s.run()));sql.exec('COMMIT');return result; }
-    catch(error) { sql.exec('ROLLBACK');throw error; }
-  }};
-  return db;
-}
+import {database} from '../../../tests/support/database.mjs';
+export {database};
 export async function device(email='applicant@example.test',name='Arta Hoxha') {
   const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
   const publicKey=await crypto.subtle.exportKey('jwk',pair.publicKey);
@@ -45,6 +29,25 @@ export async function linkOwner(db, owner, origin = 'null') {
   const linked=await handleApprovalRequest(new Request(link,{method:'POST',headers:{Origin:origin,'Content-Type':'application/x-www-form-urlencoded',...identity},body:new URLSearchParams({csrf})}),{DB:db,APPROVAL_OWNER_EMAIL:'owner@example.test'},NOW);
   assert.equal(linked.status,200);assert.match(await linked.text(),/Administrimi u lidh/);
 }
+test('admin pagination preserves rows with identical timestamps across signed pages', async()=>{
+  const db=database(), env={DB:db,APPROVAL_OWNER_EMAIL:'owner@example.test'};
+  const admin=await device('grent@gmail.com','Account Owner');
+  await admin.enroll(db);
+  await linkOwner(db,admin);
+  for(let i=1;i<=103;i++) {
+    const id=i.toString(16).padStart(64,'0');
+    await db.prepare("INSERT INTO approval_requests (id,email,name,public_key,requested_role,created_at,updated_at) VALUES (?,?,?,?,?,?,?)")
+      .bind(id,id+'@example.test','Test Student','{}','student',NOW,NOW).run();
+  }
+  const list=async(path,headers={})=>result(await handleApprovalRequest(await admin.request(path,'GET',undefined,{headers}),env,NOW));
+  const first=await list('/api/admin/requests',{Accept:'application/vnd.fakulteti.requests-page+json'});
+  assert.equal(first.body.requests.length,100);
+  const next=await list('/api/admin/requests/page/'+first.body.nextCursor);
+  assert.equal(next.body.nextCursor,null);
+  assert.equal(new Set([...first.body.requests,...next.body.requests].map(x=>x.id)).size,104);
+  assert.equal((await list('/api/admin/requests')).body.requests.length,104);
+});
+
 test('published story titles can be read publicly and changed only by the linked administrator',async()=>{
   const db = database(), env = {DB:db,APPROVAL_OWNER_EMAIL:'owner@example.test'};
   const admin = await device('grent@gmail.com','Grent Hoxha'), student = await device();

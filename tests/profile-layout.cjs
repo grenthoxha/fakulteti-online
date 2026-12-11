@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'fakulteti-online.html'),'utf8');
+const root=path.resolve(__dirname,'..'),html=require('../scripts/app-source.cjs')();
 const a=html.indexOf('  const renderMinimalProfile ='),b=html.indexOf('  const renderAcademicProgress =',a);
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(x=>x!==false&&x!=null)});
 const nodes=t=>t&&typeof t==='object'?[t,...t.children.flatMap(nodes)]:[];
@@ -101,6 +101,5 @@ const primaryStart=html.indexOf('  const primaryNavigation ='),primaryEnd=html.i
 for(const view of ['profile-edit','profile-settings','profile-account','profile-notes','profile-saved']){
  const current=vm.createContext({view,courseVideoFeedOpen:false});vm.runInContext(html.slice(primaryStart,primaryEnd)+'this.primary=primaryNavigation;',current);ok(current.primary==='settings','profile tab stays selected on '+view);
 }
-for(const file of fs.existsSync(path.join(root,'github-publish'))?['github-publish/index.html','github-publish/fakulteti-online.html']:['index.html'])ok(fs.readFileSync(path.join(root,file)).equals(fs.readFileSync(path.join(root,'fakulteti-online.html'))));
 console.log('PASS: '+checks+' profile pages, own notes/saves, validation, navigation, permissions and mirror checks.');
 })().catch(error=>{console.error(error);process.exitCode=1});

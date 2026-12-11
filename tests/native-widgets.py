@@ -79,8 +79,8 @@ public class WidgetTest {
 folder=root/'.build/widget-tests';folder.mkdir(parents=True,exist_ok=True)
 file=folder/'WidgetTest.java';file.write_text(harness,encoding='utf8')
 jdk=Path(os.environ['JAVA_HOME']);jar=Path(os.environ['WIDGET_JSON_JAR'])
-subprocess.run([str(jdk/'bin/javac.exe'),'--release','17','-encoding','UTF-8','-cp',str(jar),'-d',str(folder),str(file),str(root/'android-native/src/io/github/grenthoxha/fakultetionline/PomodoroClock.java')],check=True)
-subprocess.run([str(jdk/'bin/java.exe'),'-cp',str(folder)+os.pathsep+str(jar),'io.github.grenthoxha.fakultetionline.WidgetTest',str(folder/'pomodoro-vectors.json')],check=True)
+subprocess.run([str(jdk/'bin'/'javac'),'--release','17','-encoding','UTF-8','-cp',str(jar),'-d',str(folder),str(file),str(root/'android-native/src/io/github/grenthoxha/fakultetionline/PomodoroClock.java')],check=True)
+subprocess.run([str(jdk/'bin'/'java'),'-cp',str(folder)+os.pathsep+str(jar),'io.github.grenthoxha.fakultetionline.WidgetTest',str(folder/'pomodoro-vectors.json')],check=True)
 ns={'a':'http://schemas.android.com/apk/res/android'}
 manifest=ET.parse(root/'android-native/AndroidManifest.xml').getroot()
 receivers=manifest.findall('application/receiver');widgets=[r for r in receivers if 'FacultyWidgets$' in r.attrib.get('{'+ns['a']+'}name','')]

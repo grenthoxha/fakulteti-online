@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'fakulteti-online.html'),'utf8');
+const root=path.resolve(__dirname,'..'),html=require('../scripts/app-source.cjs')();
 const part=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(x=>x!=null&&x!==false)}),nodes=t=>t&&typeof t==='object'?[t,...t.children.flatMap(nodes)]:[],text=t=>t&&typeof t==='object'?t.children.map(text).join(''):String(t??'');
 const code=part('  const POMO_STYLES =','  const POMO_MOON_SVG =')+part('  const renderPomodoroSheet =','  const renderHomeServicesReference =')+'this.render=renderPomodoroSheet;';
@@ -66,6 +66,5 @@ const listeners=new Map(),viewport={width:430,height:780,addEventListener:(k,fn)
 const c=vm.createContext({pomoOpen:true,window:{innerWidth:430,innerHeight:932,visualViewport:viewport,addEventListener:(k,fn)=>listeners.set('window:'+k,fn),removeEventListener:k=>listeners.delete('window:'+k)},document:{addEventListener:(k,fn)=>listeners.set('document:'+k,fn),removeEventListener:k=>listeners.delete('document:'+k)},setPomoVp:v=>measured=v,useEffect:fn=>cleanup=fn(),cancelAnimationFrame(){},requestAnimationFrame:fn=>{fn();return 1;}});
 const marker=html.indexOf('  const [pomoVp, setPomoVp]');const effect=html.indexOf('  useEffect(() => {',marker);vm.runInContext(html.slice(effect,html.indexOf('  }, [pomoOpen]);',effect)+'  }, [pomoOpen]);'.length),c);
 ok(measured.h===780,'uses visible mobile viewport instead of stale layout height');viewport.height=932;listeners.get('document:fullscreenchange')();ok(measured.h===932,'fullscreen remeasures the timer stage');viewport.width=932;viewport.height=430;listeners.get('viewport:resize')();ok(measured.w===932&&measured.h===430,'rotation remeasures dimensions');cleanup();ok(listeners.size===0,'viewport listeners cleaned up on close');
-for(const file of ['github-publish/index.html','github-publish/fakulteti-online.html'])ok(fs.readFileSync(path.join(root,file),'utf8')===html,'HTML mirrors match');
 console.log(`PASS: ${checks} Pomodoro layout checks — centered timer, rotations, controls, lock mode and viewport changes.`);
 module.exports={fixture,html,nodes,text,h};

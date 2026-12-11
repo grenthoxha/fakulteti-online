@@ -24,6 +24,6 @@ for(const phase of ['focus','short','long'])for(const cycle of [0,1,3,4])for(con
  const settings={focus:25,short:5,long:15,every:4,goal:4,autoBreak:true,autoFocus:false};vectors.push({input,settings,now,expected:JSON.parse(JSON.stringify(core.finish(input,settings,now)))});
 }
 fs.mkdirSync('.build/widget-tests',{recursive:true});fs.writeFileSync('.build/widget-tests/pomodoro-vectors.json',JSON.stringify(vectors));
-const html=fs.readFileSync('fakulteti-online.html','utf8');ok(html.includes("stepper('Pushimi i gjatë'")&&html.includes("['autoFocus', 'Nis fokusin tjetër automatikisht']"),'settings exposed in existing timer');
+const html=require('../scripts/app-source.cjs')();ok(html.includes("stepper('Pushimi i gjatë'")&&html.includes("['autoFocus', 'Nis fokusin tjetër automatikisht']"),'settings exposed in existing timer');
 ok(html.includes('known.has(item.id)')&&html.includes("unitStorage.setItem('u_pomo_history', JSON.stringify(next)); setPomoHistory(next); return true"),'history persisted and deduplicated before native acknowledgement');
 console.log(`PASS: ${checks} Pomodoro duration, pause/resume, long breaks, goal, auto-start and durable history checks; wrote ${vectors.length} parity cases.`);

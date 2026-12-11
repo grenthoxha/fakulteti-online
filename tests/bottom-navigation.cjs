@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'fakulteti-online.html'),'utf8');
+const root=path.resolve(__dirname,'..'),html=require('../scripts/app-source.cjs')();
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(n=>n!=null&&n!==false)});
 const nodes=t=>t&&typeof t==='object'?[t,...t.children.flatMap(nodes)]:[];
 const title=t=>t&&typeof t==='object'?t.children.map(title).join(''):String(t??'');
@@ -39,6 +39,5 @@ ok(scrollingHome.props['aria-hidden']===true&&scrollingHome.props.inert==='','ot
 const watching=render('home','exams',()=>true,true,false,true).tree;
 ok(!watching.props['aria-hidden']&&title(nodes(watching).find(n=>n.props['aria-current']==='page'))==='Lëndët','study video retains visible navigation and course context even when opened from a home story');
 ok(render('course','exams',()=>true,false,true).tree===false,'instructor navigation remains unchanged');
-for(const mirror of ['github-publish/index.html','github-publish/fakulteti-online.html'])ok(fs.readFileSync(path.join(root,mirror),'utf8')===html,'published HTML stays identical');
 console.log(`PASS: ${checks} navigation checks — child destinations, unique active section, original actions and permissions.`);
 module.exports={render,nodes,title,html};

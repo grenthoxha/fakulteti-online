@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync(path.resolve(__dirname,'../fakulteti-online.html'),'utf8');
+const html=require('../scripts/app-source.cjs')();
 const start=html.indexOf('function getYouTubeAlbanianCaptionTrack('),end=html.indexOf('const FILOZOFIKU_ROOMS_FALLBACK',start);
 let checks=0,cursor=0,playing=true;const ok=(v,m)=>{assert(v,m);checks++};
 const refs=[],effects=[],listeners={},playerListeners={},sent=[];

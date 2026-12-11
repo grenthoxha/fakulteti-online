@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'fakulteti-online.html'),'utf8');
+const root=path.resolve(__dirname,'..'),html=require('../scripts/app-source.cjs')();
 const programme=JSON.parse(fs.readFileSync(path.join(root,'assets/psychology-programme-2026.json'),'utf8'));
 const c=vm.createContext({Map,Set,OFFICIAL_CATALOG_SOURCES:{psikologji:{url:programme.source},psikologjiPrevious:{url:'previous'}},OFFICIAL_COURSE_COLORS:['brand'],ROMAN_SEMESTERS:['I','II','III','IV','V','VI'],
  officialYear:(id,desc,semesters)=>({id,desc,semesters}),
