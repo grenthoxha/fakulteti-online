@@ -8,7 +8,7 @@ let checks=0;const ok=(value,message)=>{assert(value,message);checks++};
 function fixture(extra={}){
  const actions=[],writes=[];const all={bookmarks:{c1:[2,2,-1,999,3.3],other:[1]},positions:{c1:{page:1,at:123}}};
  const c=vm.createContext({React:{createElement:h,Fragment:'Fragment'},androidNativeReady:false,view:'settings',uiLanguage:'sq',BRANCHES:[{id:'psych',label:'Psikologji'}],branchId:'psych',yr:{label:'Viti II'},yearId:2,
- facultyContext:{hasFreeRooms:true,faculty:{label:'Fakulteti Filozofik'}},window:{FakultetiManageAccountsButton:'AdminButton',matchMedia:()=>({matches:false})},
+ facultyContext:{hasFreeRooms:true,faculty:{label:'Fakulteti Filozofik'}},window:{FakultetiManageAccountsButton:'AdminButton',FakultetiNotifications:{StoryPhonePermission:'StoryPhonePermission'},matchMedia:()=>({matches:false})},
  canViewExternalStories:true,UNIT_UI_ICONS:{settings:'settings'},storySector:'computing',upStoryFeed:{storySectors:{all:'Të gjithë sektorët',computing:'Shkenca Kompjuterike'},writeStorySector:(_,value)=>writes.push(value)},
  unitStorage:{},setStorySector:value=>actions.push(value),renderStorySourceControls:()=>h('div',null,'Burimet'),
  enrolledCourses:[{id:'c1',title:'Psikologji sociale'},{id:'c2',title:'Metodat e hulumtimit'},{id:'c3',title:'Psikologji zhvillimore'}],done:['c1','c2'],studentGrades:{c1:8,c2:10,c3:9},pct:50,
@@ -45,6 +45,7 @@ button(tree,'Cilësimet e story-ve').props.onClick();ok(f.actions.at(-1)==='prof
 const stories=fixture({view:'profile-stories'});const storySettings=stories.render();
 const sector=nodes(storySettings).find(n=>n.type==='select');
 ok(sector.props.value==='computing'&&text(storySettings).includes('Burimet'),'sector and source controls share a profile screen');
+ok(nodes(storySettings).some(n=>n.type==='StoryPhonePermission'),'phone permission is available in story settings');
 sector.props.onChange({target:{value:'all'}});
 ok(stories.writes.at(-1)==='all'&&stories.actions.at(-1)==='all','the selected sector is saved and applied');
 button(tree,'Ndrysho profilin').props.onClick();ok(f.actions.at(-1)==='editor');

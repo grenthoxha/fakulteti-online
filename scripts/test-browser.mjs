@@ -205,9 +205,9 @@ try {
   assert.equal(await activeStory.getByRole('heading',{name:'Story prove 7',exact:true}).count(),1);
   await page.keyboard.press('Escape');
   await storyDeck.waitFor({state:'detached'});
-  assert.equal(await storyRail.getByLabel('Sektori i story-ve').count(),0);
+  assert.equal(await storyRail.getByLabel('Sektori i punës').count(),0);
   const profileScreen=page.locator('.profile-native');
-  const sector=profileScreen.getByLabel('Sektori i story-ve');
+  const sector=profileScreen.getByLabel('Sektori i punës');
   const home=()=>nav.getByText('Kreu',{exact:true}).click();
   const openStorySettings=async()=>{
     await nav.getByText('Profili',{exact:true}).click();
@@ -215,27 +215,28 @@ try {
     await sector.waitFor();
   };
   await openStorySettings();
+  await profileScreen.getByRole('button',{name:'Lejo njoftimet në telefon'}).waitFor();
+  assert.equal(await profileScreen.filter({has:page.locator('.profile-story-settings')}).evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
   await sector.selectOption('computing');
   await home();
+  await storyRail.getByRole('button',{name:'Konvikti i provës',exact:true}).waitFor();
+  const storyTrack=storyRail.locator('.overflow-x-auto').first();
+  await storyTrack.evaluate(track=>{track.scrollLeft=track.scrollWidth;});
   await storyRail.getByRole('button',{name:'Story prove 0',exact:true}).waitFor();
-  assert.equal(await storyRail.locator('button[data-story-seen]').count(),8);
-  assert.equal(await storyRail.getByRole('button',{name:'Bursa e provës',exact:true}).count(),0);
+  assert.equal(await storyRail.getByRole('button',{name:'Story prove 12',exact:true}).count(),0);
   await storyRail.getByRole('button',{name:'Story prove 0',exact:true}).tap();
   await storyDeck.waitFor();
-  assert.equal(await storyDeck.getAttribute('data-story-count'),'8');
-  const firstPosition=Number(await storyDeck.getAttribute('data-active-index'));
-  for(let position=firstPosition+1;position<8;position++) {
-    await page.keyboard.press('ArrowRight');
-    await page.waitForFunction(expected=>Number(document.getElementById('course-video-scroll-feed')?.dataset.activeIndex)===expected,position);
-  }
-  await storyDeck.getByRole('button',{name:'Mbyll story-t',exact:true}).tap();
+  const count=Number(await storyDeck.getAttribute('data-story-count'));
+  assert.ok(count>8,'official and educational stories stay in the queue');
+  await page.keyboard.press('Escape');
   await storyDeck.waitFor({state:'detached'});
   await page.reload();
   await openStorySettings();
   assert.equal(await sector.inputValue(),'computing');
   await sector.selectOption('psychology');
   await home();
-  await storyRail.getByText('Nuk ka shpallje aktive në këtë sektor.').waitFor();
+  await storyRail.getByRole('button',{name:'Konvikti i provës',exact:true}).waitFor();
+  assert.equal(await storyRail.getByRole('button',{name:'Story prove 0',exact:true}).count(),0);
   await openStorySettings();
   await sector.selectOption('all');
 
@@ -243,13 +244,33 @@ try {
   assert.equal(await sourceToggle('KosovaJob','Njoftimet').count(),0,'KosovaJob selection retains verified administrator access');
   assert.equal(await sourceToggle('Superpuna','Njoftimet').isChecked(),false);
   await sourceToggle('MAShTI','Njoftimet').uncheck();
+  await sourceToggle('Qendra e Studentëve','Story-t').uncheck();
   await sourceToggle('Superpuna','Njoftimet').check();
+  await page.evaluate(()=>{
+    window.__testStoryPhoneMessages=[];
+    window.fakultetiAndroid={scheduledRemindersSupported:true,send(message){
+      window.__testStoryPhoneMessages.push(message);
+      if(message==='reminders-permission') window.dispatchEvent(new CustomEvent('fakulteti:reminders-permission',{detail:{granted:true,exact:true}}));
+    }};
+  });
+  await profileScreen.getByRole('button',{name:'Lejo njoftimet në telefon'}).click();
+  await profileScreen.getByText('Njoftimet janë lejuar.',{exact:true}).waitFor();
+  await page.waitForFunction(()=>{
+    const payload=window.__testStoryPhoneMessages.filter(message=>message.startsWith('reminders-state:')).at(-1);
+    if(!payload)return false;
+    const jobs=JSON.parse(payload.slice(16)).jobs;
+    return jobs.some(job=>job.title==='Konvikti i provës'&&job.id.startsWith('reminder:official:'))
+      && !jobs.some(job=>job.title==='Bursa e provës');
+  });
+  await page.evaluate(()=>{delete window.fakultetiAndroid;delete window.__testStoryPhoneMessages;});
   await home();
   await page.locator('.app-notification-bell').click();
   await notices.getByText('Konvikti i provës',{exact:true}).waitFor();
+  assert.equal(await storyRail.getByRole('button',{name:'Konvikti i provës',exact:true}).count(),0);
   assert.equal(await notices.getByText('Bursa e provës',{exact:true}).count(),0);
   assert.equal(await notices.getByText('Story prove 0',{exact:true}).count(),0,'subscriptions do not notify historical jobs');
   await notices.getByRole('button',{name:'Mbyll njoftimet'}).click();
+  await storyTrack.evaluate(track=>{track.scrollLeft=track.scrollWidth;});
   await storyRail.getByRole('button',{name:'Bursa e provës',exact:true}).waitFor();
   await openStorySettings();
   await sourceToggle('Superpuna','Story-t').uncheck();

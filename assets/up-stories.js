@@ -30,7 +30,7 @@
     if (/shit|sales|kamerier|kuzhin|barist|sherbim|customer service|retail/.test(name)) return 'commerce';
     return 'other';
   }
-  const matchesStorySector = (story, sector) => sector === 'all' || Boolean(story.isJob && jobStorySector(story) === sector);
+  const matchesStorySector = (story, sector) => !story.isJob || sector === 'all' || jobStorySector(story) === sector;
   const storySectorKey = 'u_story_sector_v1';
   function readStorySector(storage) {
     try {
@@ -62,7 +62,7 @@
   const storySources = [
     {id:'university', label:'Universiteti i Prishtinës', logo:universityLogo},
     ...Object.entries(officialPublishers).map(([id, publisher]) => ({id, label:publisher.label, logo:publisher.sourceLogo})),
-    ...Object.entries(jobSources).map(([id, publisher]) => ({id, label:publisher.name, logo:publisher.logo}))
+    ...Object.entries(jobSources).map(([id, publisher]) => ({id, label:publisher.name, logo:publisher.logo, isJob:true}))
   ];
   const sourceSettingsKey = 'u_story_sources_v1';
   function readSourceSettings(storage) {

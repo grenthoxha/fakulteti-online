@@ -3648,8 +3648,10 @@ function AcademyApp({
     if (screen === 'profile-resources') return page(t('Burime dhe shërbime', 'Resources and services'),
       groups.map(group => h('section', { key: group.name, className: 'profile-menu-group' }, label(group.name), menu(group.items.map(item => row(item.label, item.icon, () => setView(item.view), undefined, item.view))))));
     if (screen === 'profile-stories') return page(t('Cilësimet e story-ve', 'Story settings'),
-      h('div', {className:cardCls+' profile-story-settings'},
-        h('label', {className:'profile-story-sector'}, t('Sektori i story-ve', 'Story sector'),
+      h('div', {className:'profile-story-settings'},
+        h('section', {className:cardCls+' profile-story-card'},
+          h(window.FakultetiNotifications.StoryPhonePermission)),
+        h('label', {className:cardCls+' profile-story-card profile-story-sector'}, t('Sektori i punës', 'Job sector'),
           h('select', {value:storySector, onChange:event=>{
             const sector=event.target.value;
             upStoryFeed.writeStorySector(unitStorage, sector);
@@ -5080,8 +5082,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     return {upStoryStates,currentExternalStories,nextUPStoryChange};
   },[canViewExternalStories,canViewKosovaJobs,facultyContext.faculty?.id,upSourceStatus,officialNotices,superpunaFeed,kosovaJobFeed,upStoryOpened,upStoryWake,upStoryFeed]);
   const jobArrivals = useMemo(() => currentExternalStories.filter(story =>
-    story.isJob && Number.isFinite(jobAlerts[story.source]?.arrivals[story.id])
-  ), [currentExternalStories, jobAlerts]);
+    story.isJob && upStoryFeed.matchesStorySector(story, storySector) && Number.isFinite(jobAlerts[story.source]?.arrivals[story.id])
+  ), [currentExternalStories, jobAlerts, storySector, upStoryFeed]);
   const jobFeedBySource = { kosovajob:canViewKosovaJobs ? kosovaJobFeed : null, superpuna:superpunaFeed };
   useEffect(() => {
     const next = { ...jobAlerts };
@@ -5107,10 +5109,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       const next = {...storySources, [source]:{...storySources[source], [channel]:checked}};
       upStoryFeed.writeSourceSettings(unitStorage, next);
       setStorySources(next);
-    }
-    if (channel === 'alerts' && checked && !window.fakultetiAndroid?.scheduledRemindersSupported && !window.fakultetiFlutter &&
-        window.Notification?.permission === 'default') {
-      window.Notification.requestPermission().catch(() => {});
     }
   };
   useEffect(() => {
@@ -18476,7 +18474,7 @@ Nënshkrimi: _____________________`;
         className: "home-videos-minimal px-0 py-1 select-none relative"
       },
         !visibleHomeStories.length && React.createElement('p', { className:'home-story-empty' },
-          storySector === 'all' ? 'Nuk ka story aktive nga burimet e zgjedhura.' : 'Nuk ka shpallje aktive në këtë sektor.'),
+          'Nuk ka story aktive nga burimet e zgjedhura.'),
         /*#__PURE__*/React.createElement(StoryRail, {
           key:storySector,
           className: "flex items-start gap-3.5 sm:gap-[18px] overflow-x-auto overscroll-x-contain scrollbar-none snap-x -mx-4 px-4 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:-mx-8 lg:px-8 lg:scroll-px-8",
@@ -21523,7 +21521,9 @@ Nënshkrimi: _____________________`;
   /* ── 11 · NJOFTIMET ── */
   const notificationNow = Date.now();
   const notificationExpiresAt = item => item.unread ? Infinity : (item.readAt ?? 0) + 86400000;
-  const storyNoticeAt = story => story.isJob ? jobAlerts[story.source]?.arrivals[story.id] : story.startsAt ?? Date.parse(story.published);
+  const storyNoticeAt = story => story.isJob ? jobAlerts[story.source]?.arrivals[story.id]
+    : upStoryStates.get(story.id)?.phase === 'reminder' ? Date.parse(story.deadline) - 86400000
+    : story.startsAt ?? Date.parse(story.published);
   const jobNoticeId = story => `reminder:${story.source}:${story.id}`;
   const notificationFeed = [
     ...currentExternalStories.filter(story => (story.source === 'university' || story.officialNotice) &&
@@ -21536,7 +21536,8 @@ Nënshkrimi: _____________________`;
     const storyReadAt = reminder ? upStoryOpened[story.id]?.final : upStoryOpened[story.id]?.first;
     const readAt = Math.min(notificationOpenedAt.get(id) ?? Infinity, storyReadAt ?? Infinity);
     return {
-      id, icon: UNIT_UI_ICONS.calendar, sourceLogo: story.sourceLogo, title: story.title, isJob:story.isJob,
+      id, icon: UNIT_UI_ICONS.calendar, sourceLogo: story.sourceLogo, title: story.title,
+      isJob:story.isJob, publishedAt:storyNoticeAt(story),
       sub: story.isJob ? [story.company, story.city, story.category].filter(Boolean).join(' · ')
         : story.deadlineLabel ? `${reminder ? '24 orët e fundit' : story.deadlineCaption || 'Afati'} · ${story.deadlineLabel}` : story.summary || story.category,
       unread: !Number.isFinite(readAt) && !notificationReadIds.includes(id),
@@ -21581,7 +21582,7 @@ Nënshkrimi: _____________________`;
     };
   }, [nextNotificationExpiry]);
   const androidNotificationScope = JSON.stringify([window.FakultetiLocalAccounts.databaseName('notifications'), studentName, branchId, yearId]);
-  const androidNotificationSnapshot = JSON.stringify({
+  const androidNotificationSnapshot = androidNativeReady && window.fakultetiAndroid?.notificationFeedSupported && JSON.stringify({
     scope: androidNotificationScope,
     expires: new Date(`${today}T23:59:59`).getTime(),
     items: notificationFeed.filter(item => item.unread && !item.isJob).slice(0, 30).map(item => ({
@@ -21590,37 +21591,54 @@ Nënshkrimi: _____________________`;
     }))
   });
   const androidNotificationActions = useRef(null);
+  const pendingStoryNotification = useRef(null);
   androidNotificationActions.current = { notificationFeed, openNotification };
   useEffect(() => {
     const open = event => {
       const current = androidNotificationActions.current;
-      const item = current.notificationFeed.find(item => item.id === event.detail);
+      const itemId = String(event.detail).replace(/^reminder:official:/, '');
+      const item = current.notificationFeed.find(item => item.id === itemId);
       setNotificationPreviewOpen(false);
       setCourseVideoFeedOpen(false);setSearchOpen(false);setGroupMessagesOpen(false);
       if (item) current.openNotification(item);
-      else if(String(event.detail).startsWith('reminder:')) {setNotificationCenterOpen(false);const kind=String(event.detail).split(':')[1];setView(kind==='roomwatch'?'freerooms':kind==='schedule'?'week':['routine','pomodoro','kosovajob','superpuna'].includes(kind)?'home':'student');if(kind==='exam'||kind==='deadline')setStudentTab('exams');if(kind==='pomodoro')setPomoOpen(true);}
+      else if (/^reminder:(official|kosovajob|superpuna):/.test(String(event.detail))) {
+        pendingStoryNotification.current = {id:itemId, expires:Date.now()+10000};
+        setNotificationSettingsOpen(false);setNotificationTab('unread');setNotificationCenterOpen(true);
+      }
+      else if(String(event.detail).startsWith('reminder:')) {setNotificationCenterOpen(false);const kind=String(event.detail).split(':')[1];setView(kind==='roomwatch'?'freerooms':kind==='schedule'?'week':(kind==='routine'||kind==='pomodoro')?'home':'student');if(kind==='exam'||kind==='deadline')setStudentTab('exams');if(kind==='pomodoro')setPomoOpen(true);}
       else { setNotificationSettingsOpen(false); setNotificationTab('unread'); setNotificationCenterOpen(true); }
     };
     window.addEventListener('fakulteti:notification-open', open);
     return () => window.removeEventListener('fakulteti:notification-open', open);
   }, []);
   useEffect(() => {
-    if (androidNativeReady && window.fakultetiAndroid?.notificationFeedSupported) {
+    const pending = pendingStoryNotification.current;
+    if (!pending) return;
+    if (!notificationCenterOpen || pending.expires < Date.now()) { pendingStoryNotification.current = null; return; }
+    const item = notificationFeed.find(value => value.id === pending.id);
+    if (item) {
+      pendingStoryNotification.current = null;
+      openNotification(item);
+    }
+  }, [notificationFeed, notificationCenterOpen]);
+  useEffect(() => {
+    if (androidNotificationSnapshot) {
       window.fakultetiAndroid.send(`notification-state:${androidNotificationSnapshot}`);
     }
-  }, [androidNativeReady, androidNotificationSnapshot]);
+  }, [androidNotificationSnapshot]);
   useEffect(() => () => {
     if (window.fakultetiAndroid?.notificationFeedSupported) window.fakultetiAndroid.send('notification-clear');
   }, [androidNotificationScope]);
   const renderStorySourceControls = () => {
     if (!canViewExternalStories) return null;
     const h = React.createElement;
-    return h('section', {className:'notification-story-sources', 'aria-label':'Burimet'},
-      h('h2', null, 'Burimet'),
-      upStoryFeed.storySources.filter(source => source.id !== 'kosovajob' || canViewKosovaJobs).map(source => {
+    const rows = upStoryFeed.storySources.filter(source => source.id !== 'kosovajob' || canViewKosovaJobs);
+    const section = (title, isJob) => h('section', {className:'notification-story-sources card-surface border border-default', 'aria-label':title},
+      h('h2', null, title),
+      rows.filter(source => Boolean(source.isJob) === isJob).map(source => {
         const checkbox = (channel, label, checked) => h('label', null,
           h('input', {type:'checkbox', checked, 'aria-label':`${source.label} · ${label}`, onChange:event=>setStorySourcePreference(source.id, channel, event.target.checked)}),
-          label);
+          h('span', {className:'notification-source-switch', 'aria-hidden':true}), label);
         return h('div', {key:source.id, className:'notification-story-source'},
           h('div', {className:'notification-story-source-name'},
             h('span', {className:'notification-icon notification-icon--logo', 'aria-hidden':true}, h('img', {src:source.logo, alt:'', decoding:'async'})),
@@ -21629,6 +21647,7 @@ Nënshkrimi: _____________________`;
             checkbox('stories', 'Story-t', storySources[source.id]?.stories !== false),
             checkbox('alerts', 'Njoftimet', Object.hasOwn(jobAlerts, source.id) ? Boolean(jobAlerts[source.id]) : storySources[source.id]?.alerts !== false)));
       }));
+    return h(React.Fragment, null, section('Burimet zyrtare', false), section('Shpalljet e punës', true));
   };
   const renderNotificationCenter = () => {
     if (!notificationCenterOpen && !notificationPreviewOpen) return null;
@@ -23026,15 +23045,15 @@ Nënshkrimi: _____________________`;
   const scheduleMinToMinutes = hm => { const [h, m] = String(hm || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
   window.FakultetiNotifications.useBridge({
     scope: window.FakultetiLocalAccounts.databaseName('notifications'),
-    jobAlerts:jobArrivals.filter(story => !upStoryOpened[story.id]?.first &&
-      !notificationOpenedAt.has(jobNoticeId(story))).map(story => ({
-      id:jobNoticeId(story), title:`${story.sourceName} · ${story.title}`.slice(0, 180),
-      detail:`${story.category} · ${story.company} · ${story.city}`.slice(0, 500),
-      at:storyNoticeAt(story), target:'home'
-    })),
+    storyAlerts:notificationFeed.filter(item => item.unread && item.publishedAt >= notificationNow - 86400000)
+      .slice(0, 10).map(item => ({
+        id:item.isJob ? item.id : `reminder:official:${item.id}`,
+        title:item.title.slice(0, 180), detail:String(item.sub || '').slice(0, 500),
+        at:item.publishedAt, target:'home'
+      })),
     allow: {exams:window.FakultetiApprovals?.can('exams'),home:window.FakultetiApprovals?.can('home'),schedule:window.FakultetiApprovals?.can('schedule')},
     deadlines: sortedDeadlines, routines: dailyRoutines.filter(isPersonalRoutine), routineDone: dailyRoutineDone, pomo, pomoSettings,
-    revision: JSON.stringify([branchId,yearId,scopedSchedule,scheduleNotifications]), store: FilozofikuDailyStore,
+    revision: JSON.stringify([androidNotificationScope,scopedSchedule,scheduleNotifications]), store: FilozofikuDailyStore,
     getSessions: (dayId,dayKey) => {
       const program=socialWorkScheduleUser?'social-work':facultyScheduleProgram;
       return program?getFilozofikuProgramSessions(FilozofikuDailyStore.getData(),program,dayId,dayKey).map(e=>({title:e.t,room:e.room,start:e.start,end:e.end}))
