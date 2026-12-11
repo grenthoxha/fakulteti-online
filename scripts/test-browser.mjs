@@ -33,7 +33,7 @@ try {
       const deadline=new Date(now+5*86400000).toISOString();
       const jobs=Array.from({length:40},(_,index)=>({
         slug:'fixture-'+index,title:'Story prove '+index,company:'Test',city:'Prishtinë',published,deadline,
-        image:'',requirements:['Kualifikim prove'],qualifications:[]
+        image:'',sector:index<8?'information_technology':'administration',requirements:['Kualifikim prove'],qualifications:[]
       }));
       return route.fulfill({json:{version:2,checkedAt:new Date(now).toISOString(),jobs}});
     }
@@ -99,11 +99,14 @@ try {
   await pageTouch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:350,y:410}]});
   await pageTouch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:310,y:410}]});
   await pageTouch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:65,y:410}]});
+  assert.equal(await main.evaluate(element=>getComputedStyle(element).transform),'none');
   await pageTouch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await page.locator('main.app-main[data-view="week"]').waitFor({timeout:3000});
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body,'::before').backgroundImage),background);
   assert.equal(await page.locator('.page-swipe-outgoing').count(),0);
   assert.equal(await main.evaluate(element=>getComputedStyle(element).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await page.locator('.schedule-page').evaluate(element=>getComputedStyle(element).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await main.getAttribute('data-page-motion'),null);
   await pageTouch.detach();
   await nav.getByText('Kreu',{exact:true}).click();
   const storyRail=page.locator('.home-videos-minimal');
@@ -147,9 +150,42 @@ try {
   await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:previousX,y}]});
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await activeStory.getByRole('heading',{name:'Story prove 6',exact:true}).waitFor({timeout:1000});
+  // A new touch right after a swipe still works even when Chromium suppresses click synthesis.
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:nextX,y}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await activeStory.getByRole('heading',{name:'Story prove 7',exact:true}).waitFor({timeout:1000});
+  const copy=await activeStory.locator('[data-story-scroll]').boundingBox();
+  assert.ok(copy);
+  const copyY=Math.round(copy.y+copy.height/2);
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:previousX,y:copyY}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:previousX+20,y:copyY}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:nextX,y:copyY}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await activeStory.getByRole('heading',{name:'Story prove 6',exact:true}).waitFor({timeout:1000});
   await touch.detach();
   await page.keyboard.press('Escape');
   await storyDeck.waitFor({state:'detached'});
+  const sector=storyRail.getByLabel('Sektori i story-ve');
+  await sector.selectOption('computing');
+  await storyRail.getByRole('button',{name:'Story prove 0',exact:true}).waitFor();
+  assert.equal(await storyRail.getByRole('button').count(),8);
+  assert.equal(await storyRail.getByRole('button',{name:'Bursa e provës',exact:true}).count(),0);
+  await storyRail.getByRole('button',{name:'Story prove 0',exact:true}).tap();
+  await storyDeck.waitFor();
+  assert.equal(await storyDeck.getAttribute('data-story-count'),'8');
+  const firstPosition=Number(await storyDeck.getAttribute('data-active-index'));
+  for(let position=firstPosition+1;position<8;position++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(expected=>Number(document.getElementById('course-video-scroll-feed')?.dataset.activeIndex)===expected,position);
+  }
+  await storyDeck.getByRole('button',{name:'Mbyll story-t',exact:true}).tap();
+  await storyDeck.waitFor({state:'detached'});
+  await page.reload();
+  await sector.waitFor();
+  assert.equal(await sector.inputValue(),'computing');
+  await sector.selectOption('psychology');
+  await storyRail.getByText('Nuk ka shpallje aktive në këtë sektor.').waitFor();
+  await sector.selectOption('all');
   await page.setViewportSize({width:844,height:390});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.addScriptTag({url:url+'src/features/story-rail.js'});

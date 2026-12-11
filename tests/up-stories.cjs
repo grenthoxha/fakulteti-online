@@ -173,14 +173,14 @@ writeJobAlerts(alertStore, null);
 assert.equal(readJobAlerts(alertStore), null);
 assert.equal(observeJobAlerts(null, [laterJob], alertTime), null);
 
-const from = html.indexOf('  const openExternalStory =');
+const from = html.indexOf('  const openStoryQueue =');
 const to = html.indexOf('  const addCourseVideo =', from);
 const calls = [];
 let clock = Date.parse('2026-12-05T14:00:00+01:00');
 Object.assign(context, {
   Date:class extends Date { static now() { return clock; } },
   view:'courses', upStoryFeed:context.window.FakultetiUPStories, upStoryOpened:{}, superpunaFeed:jobFeed, kosovaJobFeed,
-  currentExternalStories:storiesForFaculty('filozofik'),
+  currentExternalStories:storiesForFaculty('filozofik'), visibleHomeStories:[], setStoryQueueIds:()=>{},
   setView: value => calls.push(value), setCourseVideoMode: value => calls.push(value),
   setCourseVideoStoryId: value => calls.push(value), setCourseVideoFeedOpen: value => calls.push(value)
 });
@@ -232,6 +232,15 @@ vm.runInContext(source.slice(source.indexOf('    const isStoryViewed ='), source
   '\nconst {homeStories,feedIndex}=homeStoryOrder(courseVideoFeed,currentExternalStories,viewedStoryIds,upStoryStates);this.orderedStories=homeStories;', context);
 assert.deepEqual(Array.from(context.orderedStories, story=>story.id), [job.id,kosovaJob.id,curated.id,editorial.id,master.id,clip.id]);
 assert.equal(context.courseVideoFeed[0], master);
+const {matchesStorySector,readStorySector,writeStorySector}=context.window.FakultetiUPStories;
+assert.equal(matchesStorySector({isJob:true,source:'superpuna',title:'Zyrtar i TI-së'},'computing'),true);
+assert.equal(matchesStorySector({isJob:true,source:'superpuna',sector:'information_technology',title:'Inxhinier'},'computing'),true);
+assert.equal(matchesStorySector({isJob:true,source:'kosovajob',field:'computing'},'computing'),true);
+assert.equal(matchesStorySector({isJob:true,source:'kosovajob',title:'Arkëtar'},'computing'),false);
+assert.equal(matchesStorySector(master,'computing'),false);
+assert.equal(readStorySector(storage),'all');
+writeStorySector(storage,'computing');
+assert.equal(readStorySector(storage),'computing');
 vm.runInContext('this.preview=(' + source.slice(previewStart, previewEnd) + '\n});', context);
 const card = context.preview(master), regular = context.preview(clip);
 assert.equal(card.props['data-story-seen'], 'true');

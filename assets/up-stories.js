@@ -11,6 +11,38 @@
     kosovajob:{ name:'KosovaJob', mark:'KJ', logo:'./assets/story-logo-kosovajob.svg' }
   };
   const jobFields = { computing:'Shkenca Kompjuterike', psychology:'Psikologji', general:'Vend pune' };
+  const storySectors = {
+    all:'Të gjithë sektorët', computing:jobFields.computing, psychology:jobFields.psychology,
+    business:'Administratë dhe financa', education:'Arsim', health:'Shëndetësi',
+    commerce:'Shitje dhe shërbime', creative:'Marketing dhe dizajn', other:'Sektorë të tjerë'
+  };
+  function jobStorySector(story) {
+    if (story.field === 'computing' || story.field === 'psychology') return story.field;
+    const name = String(story.title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if (/psikolog|psycholog|psikoterap/.test(name)) return 'psychology';
+    if (/informatik|softuer|software|programues|developer|devops|sysadmin|help ?desk|data (?:analyst|engineer|scientist)|rrjet(?:eve|it)|cyber|sistem(?:eve|it) informativ|sistem(?:eve|it) kompjuterik|\b(?:it|ict|ti|tikt|qa)\b/.test(name) ||
+        story.sector === 'information_technology') return 'computing';
+    if (/arsim|mesues|mesimdhen|edukator|teacher|profesor/.test(name)) return 'education';
+    if (/infermier|mjek|dentist|farmaci|fizioterap|health|laborant/.test(name)) return 'health';
+    if (/marketing|dizajn|designer|grafik|content|komunikim/.test(name) || story.sector === 'marketing') return 'creative';
+    if (/administrat|financ|kontabil|accountant|bank|zyrtar|menaxher/.test(name) ||
+        ['administration','finance','accounting','banking','juridical'].includes(story.sector)) return 'business';
+    if (/shit|sales|kamerier|kuzhin|barist|sherbim|customer service|retail/.test(name)) return 'commerce';
+    return 'other';
+  }
+  const matchesStorySector = (story, sector) => sector === 'all' || Boolean(story.isJob && jobStorySector(story) === sector);
+  const storySectorKey = 'u_story_sector_v1';
+  function readStorySector(storage) {
+    try {
+      const saved = storage.getItem(storySectorKey);
+      if (Object.hasOwn(storySectors,saved)) return saved;
+    } catch {}
+    return 'all';
+  }
+  function writeStorySector(storage, sector) {
+    if (!Object.hasOwn(storySectors,sector)) return;
+    try { storage.setItem(storySectorKey,sector); } catch {}
+  }
   const companyLogoUrl = /^https:\/\/cdn\.kosovajob\.com\/admin\/companyLogos\/[\w.-]+\.(?:png|jpe?g|webp)$/i;
   const jobPhotos = {
     superpuna:/^https:\/\/superpuna\.rks-gov\.net\/(?:storage|uploads)\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g)$/i,
@@ -440,5 +472,5 @@
     }
     return null;
   }
-  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, parseUniversityAvailability, readUniversityAvailability, writeUniversityAvailability, loadUniversityAvailability, officialSources, parseOfficialNotices, loadOfficialNotices, StoryArtwork, EmployerLogo };
+  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, parseUniversityAvailability, readUniversityAvailability, writeUniversityAvailability, loadUniversityAvailability, officialSources, parseOfficialNotices, loadOfficialNotices, storySectors, matchesStorySector, readStorySector, writeStorySector, StoryArtwork, EmployerLogo };
 })(window);

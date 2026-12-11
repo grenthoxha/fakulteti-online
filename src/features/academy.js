@@ -659,8 +659,7 @@ function AcademyApp({
       const stack = navStackRef.current;
       const found = stack.map(entry => entry.view).lastIndexOf(target);
       window.FakultetiPageMotion?.prepare({ from: ctx, to: { ...ctx, view: target },
-        back: found >= 0 && !(['home','week','courses','student','settings'].includes(ctx.view) && ['home','week','courses','student','settings'].includes(target)),
-        swipe: Boolean(pageSwipeMotionRef.current) });
+        back: found >= 0 && !(['home','week','courses','student','settings'].includes(ctx.view) && ['home','week','courses','student','settings'].includes(target)) });
       if (found >= 0) navStackRef.current = stack.slice(0, found);
       else {
         let sy = 0;
@@ -680,7 +679,6 @@ function AcademyApp({
     if (next === false || !window.FakultetiApprovals || window.FakultetiApprovals.can('messages')) setGroupMessagesOpenRaw(next);
   }, []);
 
-  const pageSwipeMotionRef = useRef(null);
   const previousAnimatedViewRef = useRef(null);
   const pageRestoreScrollRef = useRef(null);
   const pageAnimationRef = useRef(null);
@@ -1105,10 +1103,9 @@ function AcademyApp({
     pageAnimationRef.current?.cancel();
     const previous = previousAnimatedViewRef.current;
     previousAnimatedViewRef.current = motionRoute;
-    const swipe = pageSwipeMotionRef.current; pageSwipeMotionRef.current = null;
     if (previous && mainEl && !document.hidden && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       pageAnimationRef.current = window.FakultetiPageMotion
-        ? window.FakultetiPageMotion.play(mainEl, { from: previous, to: motionRoute, swipe: swipe?.view === view ? swipe : null })
+        ? window.FakultetiPageMotion.play(mainEl, { from: previous, to: motionRoute })
         : null;
     } else window.FakultetiPageMotion?.reset();
     return () => { pageAnimationRef.current?.cancel(); };
@@ -1142,43 +1139,22 @@ function AcademyApp({
     const oldTouchAction = main.style.touchAction;
     main.style.touchAction = 'pan-y';
     main.dataset.pageSwipe = 'true';
-    let settling = null;
-    const cleanStyle = () => { main.style.transform = ''; main.style.willChange = ''; main.style.userSelect = ''; };
-    const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const remove = bindUnitSwipe(main, {
       allowTapAfterSwipe: true,
-      enabled: () => window.innerWidth < 1024 && !settling && pageAnimationRef.current?.playState !== 'running' && !document.querySelector('[role="dialog"][aria-modal="true"]'),
-      onStart: () => {
-        pageAnimationRef.current?.cancel();
-        main.style.willChange = 'transform'; main.style.userSelect = 'none';
-        return { width: main.clientWidth, offset: 0 };
-      },
-      onMove: (session, { delta }) => {
-        const atEdge = (routeIndex === 0 && delta > 0) || (routeIndex === routes.length - 1 && delta < 0);
-        session.offset = atEdge ? delta * .16 / (1 + Math.abs(delta) / session.width) : Math.max(-session.width,Math.min(session.width,delta));
-        main.style.transform = `translate3d(${session.offset}px,0,0)`;
-      },
-      onEnd: (session, { delta, velocity, cancelled, teardown }) => {
-        if (teardown) { cleanStyle(); return; }
-        const direction = cancelled ? 0 : unitSwipeCommit(delta,velocity,session.width);
-        const targetIndex = routeIndex + direction;
-        if (!direction || targetIndex < 0 || targetIndex >= routes.length) {
-          const from = main.style.transform;
-          cleanStyle();
-          if (!reduced()) { settling = main.animate([{ transform: from },{ transform:'translate3d(0,0,0)' }],{duration:150,easing:'cubic-bezier(.22,1,.36,1)'}); settling.finished.then(() => { settling = null; },() => { settling = null; }); }
-          return;
-        }
-        if (!reduced()) {
-          const remaining = Math.max(0,session.width - Math.abs(session.offset));
-          const duration = Math.max(95,Math.min(155,remaining / Math.max(2.5,Math.abs(velocity))));
-          pageSwipeMotionRef.current = { view: routes[targetIndex], from: direction * remaining, duration };
-        }
-        cleanStyle();
-        if (routes[targetIndex] === 'student') setStudentTab('exams');
-        setView(routes[targetIndex]);
+      enabled: () => window.innerWidth < 1024 && pageAnimationRef.current?.playState !== 'running' &&
+        !document.querySelector('[role="dialog"][aria-modal="true"]'),
+      onStart: () => ({ width: main.clientWidth }),
+      onMove: () => {},
+      onEnd: ({width}, {delta, velocity, cancelled}) => {
+        if (cancelled) return;
+        const direction = unitSwipeCommit(delta,velocity,width);
+        const target = routes[routeIndex + direction];
+        if (!direction || !target) return;
+        if (target === 'student') setStudentTab('exams');
+        setView(target);
       }
     });
-    return () => { remove(); settling?.cancel(); cleanStyle(); main.style.touchAction = oldTouchAction; delete main.dataset.pageSwipe; };
+    return () => { remove(); main.style.touchAction = oldTouchAction; delete main.dataset.pageSwipe; };
   }, [view, studentTab]);
 
   navCtxRef.current = { view, studentTab, tab, courseId: course?.id || '', chapter: activeCourseChapterIdx };
@@ -2787,6 +2763,7 @@ function AcademyApp({
   const [selectedExplainVideoId, setSelectedExplainVideoId] = useState('');
   const [courseVideoFeedOpen, setCourseVideoFeedOpen] = useState(false);
   const [courseVideoStoryId, setCourseVideoStoryId] = useState(null);
+  const [storyQueueIds, setStoryQueueIds] = useState(null);
   const [courseVideoMode, setCourseVideoMode] = useState('study');
   const [courseVideoQueueIds, setCourseVideoQueueIds] = useState(null);
   const [storyFit, setStoryFit] = useState('auto');
@@ -5087,6 +5064,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const [upStoryWake, setUPStoryWake] = useState(0);
   const [superpunaFeed, setSuperpunaFeed] = useState(null);
   const [officialNotices, setOfficialNotices] = useState([]);
+  const [storySector, setStorySector] = useState(() => upStoryFeed.readStorySector(unitStorage));
   const [kosovaJobFeed, setKosovaJobFeed] = useState(null);
   const [kosovaJobAlerts, setKosovaJobAlerts] = useState(() => upStoryFeed?.readJobAlerts?.(unitStorage) || null);
   const canViewExternalStories = !window.FakultetiApprovals || window.FakultetiApprovals.can('articles');
@@ -5182,32 +5160,38 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     () => homeStoryOrder(courseVideoFeed, currentExternalStories, viewedStoryIds, upStoryStates),
     [courseVideoFeed, currentExternalStories, viewedStoryIds, upStoryStates]
   );
-  const courseVideoFeedIndex = courseVideoStoryId == null ? 0 : courseVideoFeed.findIndex(item => item.id === courseVideoStoryId);
-  const courseVideoStory = courseVideoFeed[courseVideoFeedIndex];
-  const setCourseVideoFeedIndex = index => { if (courseVideoFeed[index]) setCourseVideoStoryId(courseVideoFeed[index].id); };
+  const visibleHomeStories = useMemo(() => homeStories.filter(story => upStoryFeed.matchesStorySector(story,storySector)), [homeStories, storySector, upStoryFeed]);
+  const viewerStories = useMemo(() => {
+    if (!storyQueueIds) return courseVideoFeed;
+    const byId = new Map(courseVideoFeed.map(story => [story.id,story]));
+    return storyQueueIds.map(id => byId.get(id)).filter(Boolean);
+  }, [courseVideoFeed, storyQueueIds]);
+  const courseVideoFeedIndex = courseVideoStoryId == null ? 0 : viewerStories.findIndex(item => item.id === courseVideoStoryId);
+  const courseVideoStory = viewerStories[courseVideoFeedIndex];
+  const setCourseVideoFeedIndex = index => { if (viewerStories[index]) setCourseVideoStoryId(viewerStories[index].id); };
   React.useLayoutEffect(() => { if (courseVideoFeedOpen) setStoryFit('auto'); }, [courseVideoFeedOpen, courseVideoStoryId]);
-  const externalStoryQueue = currentExternalStories.map(item => item.id).join('|');
+  const externalStoryQueue = useMemo(() => viewerStories.map(item => item.id).join('|'), [viewerStories]);
   const previousExternalStoryQueue = useRef(externalStoryQueue);
   React.useLayoutEffect(() => {
     const changed = previousExternalStoryQueue.current !== externalStoryQueue;
     previousExternalStoryQueue.current = externalStoryQueue;
     if (!courseVideoFeedOpen) return;
     if (!courseVideoStory) { setCourseVideoFeedOpen(false); return; }
-    if (!changed) return;
+    if (!changed && !storyQueueIds) return;
     courseVideoFeedAnimationRef.current?.cancel();
     const feed = document.getElementById('course-video-scroll-feed');
     if (!feed) return;
-    const horizontal = courseVideoStory.kind === 'article';
+    const horizontal = Boolean(storyQueueIds) || courseVideoStory.kind === 'article';
     feed.dataset.axis = horizontal ? 'horizontal' : 'vertical';
     feed.scrollLeft = horizontal ? courseVideoFeedIndex * feed.clientWidth : 0;
     feed.scrollTop = horizontal ? 0 : courseVideoFeedIndex * feed.clientHeight;
-  }, [externalStoryQueue, courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStory?.kind]);
+  }, [externalStoryQueue, courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStory?.kind, storyQueueIds]);
   useEffect(() => {
     if (!courseVideoFeedOpen) return;
     const handleVideoFeedKeys = event => {
       if (event.key === 'Escape' && !document.fullscreenElement) {
         setCourseVideoFeedOpen(false);
-      } else if (courseVideoStory?.kind !== 'article' || event.target?.closest?.('input,textarea,select,[data-swipe-ignore]')) {
+      } else if ((!storyQueueIds && courseVideoStory?.kind !== 'article') || event.target?.closest?.('input,textarea,select,[data-swipe-ignore],[data-story-scroll]')) {
         return;
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
         event.preventDefault();
@@ -5219,13 +5203,13 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     };
     window.addEventListener('keydown', handleVideoFeedKeys);
     return () => window.removeEventListener('keydown', handleVideoFeedKeys);
-  }, [courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStoryId, externalStoryQueue]);
+  }, [courseVideoFeedOpen, courseVideoFeedIndex, courseVideoStoryId, externalStoryQueue, storyQueueIds]);
   const learningVideoItems = useMemo(() => localStories.filter(video => video.kind !== 'article').map(video => {
     const linkedCourse = allCourses.find(item => item.id === video.courseId);
     const topic = linkedCourse && getCourseSyllabus(linkedCourse).topics.find(item => item.id === video.topicId);
     return { ...video, week: topic?.week || video.week || null };
   }), [localStories, allCourses, syllabi]);
-  window.FakultetiVideoLearning.useNavigation(courseVideoFeedOpen && courseVideoFeed[courseVideoFeedIndex]?.kind !== 'article', () => setCourseVideoFeedOpen(false));
+  window.FakultetiVideoLearning.useNavigation(courseVideoFeedOpen && !storyQueueIds && courseVideoStory?.kind !== 'article', () => setCourseVideoFeedOpen(false));
   const activeViewedStoryId = courseVideoFeedOpen ? courseVideoStory?.id : null;
   useEffect(() => {
     if (activeViewedStoryId == null) return;
@@ -9020,10 +9004,14 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     setCourseVideoComposerOpen(true);
   };
   const scrollToVideoFeedSlide = (targetIndex, axis = 'vertical', motion = null) => {
-    axis = getVideoStoryAxis(courseVideoFeed[courseVideoFeedIndex]?.kind, axis);
-    const safeIndex = Math.max(0, Math.min(targetIndex, Math.max(0, courseVideoFeed.length - 1)));
-    const isPhoto = courseVideoFeed[courseVideoFeedIndex]?.kind === 'article';
-    const immediate = isPhoto && !motion;
+    if (storyQueueIds && targetIndex >= viewerStories.length) {
+      setCourseVideoFeedOpen(false);
+      return;
+    }
+    const isPhoto = viewerStories[courseVideoFeedIndex]?.kind === 'article';
+    axis = storyQueueIds || isPhoto ? 'horizontal' : axis;
+    const safeIndex = Math.max(0, Math.min(targetIndex, Math.max(0, viewerStories.length - 1)));
+    const immediate = Boolean(storyQueueIds) || (isPhoto && !motion);
     if (!motion && safeIndex === courseVideoFeedIndex) return;
     if (courseVideoFeedAnimationRef.current) {
       if (!immediate) return;
@@ -9078,7 +9066,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     if (view !== 'videos') setView('videos');
     setCourseVideoMode(['study','scroll','listen'].includes(mode) ? mode : 'study');
     setCourseVideoQueueIds(Array.isArray(queueIds) ? queueIds : null);
-    setCourseVideoFeedIndex(safeIndex);
+    setStoryQueueIds(null);
+    setCourseVideoStoryId(courseVideoFeed[safeIndex]?.id ?? null);
     setCourseVideoFeedOpen(true);
     setTimeout(() => {
       const feed = document.getElementById('course-video-scroll-feed');
@@ -9090,16 +9079,21 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       }
     }, 40);
   };
-  const openExternalStory = story => {
+  const openStoryQueue = (story, items) => {
+    const queue = items.some(item => item.id === story.id) ? items : [story, ...items];
+    setStoryQueueIds(queue.map(item => item.id));
+    setCourseVideoMode('scroll');
+    setCourseVideoStoryId(story.id);
+    setCourseVideoFeedOpen(true);
+  };
+  const openExternalStory = (story, items = visibleHomeStories) => {
     if (window.FakultetiApprovals && !window.FakultetiApprovals.can('articles')) return;
     if ((story.source === 'university' || story.officialNotice) && !currentExternalStories.some(item => item.source === story.source && item.id === story.id)) return;
     if (story.source === 'superpuna' && !superpunaFeed?.stories.some(item => item.id === story.id)) return;
     if (story.source === 'kosovajob' && (!upStoryFeed.canViewKosovaJobs?.() || !kosovaJobFeed?.stories.some(item => item.id === story.id))) return;
     if (!upStoryFeed.status(story, Date.now(), upStoryOpened[story.id])) return;
     if (view !== 'home' && view !== 'videos') setView('home');
-    setCourseVideoMode('scroll');
-    setCourseVideoStoryId(story.id);
-    setCourseVideoFeedOpen(true);
+    openStoryQueue(story,items);
   };
   const addCourseVideo = e => {
     e.preventDefault();
@@ -9132,6 +9126,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     setCourseVideoComposerOpen(false);
     setCourseVideoMode(video.format === 'clip' ? 'scroll' : 'study');
     setCourseVideoQueueIds(null);
+    setStoryQueueIds(null);
     setCourseVideoStoryId(video.id);
     setCourseVideoFeedOpen(true);
   };
@@ -18626,11 +18621,18 @@ Nënshkrimi: _____________________`;
         "data-home-section": "videos",
         className: "home-videos-minimal px-0 py-1 select-none relative"
       },
-        /* Rrathët (si Stories): rreth indigo = pa parë, gri = e parë */
+        React.createElement('div', { className:'home-story-filters' },
+          React.createElement('select', { value:storySector, 'aria-label':'Sektori i story-ve', onChange:event=>{
+            const sector=event.target.value;
+            upStoryFeed.writeStorySector(unitStorage,sector);
+            setStorySector(sector);
+          }}, Object.entries(upStoryFeed.storySectors).map(([id,label])=>React.createElement('option', { key:id, value:id }, label)))),
+        !visibleHomeStories.length && React.createElement('p', { className:'home-story-empty' }, 'Nuk ka shpallje aktive në këtë sektor.'),
         /*#__PURE__*/React.createElement(StoryRail, {
+          key:storySector,
           className: "flex items-start gap-3.5 sm:gap-[18px] overflow-x-auto overscroll-x-contain scrollbar-none snap-x -mx-4 px-4 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:-mx-8 lg:px-8 lg:scroll-px-8",
           style: { scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' },
-          items: homeStories,
+          items: visibleHomeStories,
           renderItem: vid => {
             const vIdx = feedIndex.get(vid);
             const publisher = !vid.externalStory && vid.kind === 'article' ? 'Fakulteti Online' : '';
@@ -18646,11 +18648,9 @@ Nënshkrimi: _____________________`;
               key: `story_${vid.id || vIdx}`,
               type: "button",
               onClick: () => {
-                if (vid.externalStory) { openExternalStory(vid); return; }
-                setCourseVideoMode('scroll');
+                if (vid.externalStory) { openExternalStory(vid,visibleHomeStories); return; }
                 if (vid.kind !== 'article') { openCourseVideoFeed(vIdx, window.FakultetiVideoLearning.isClip(vid) ? 'scroll' : 'study'); return; }
-                setCourseVideoFeedIndex(vIdx);
-                setCourseVideoFeedOpen(true);
+                openStoryQueue(vid,visibleHomeStories);
               },
               className: "flex flex-col items-center gap-1.5 shrink-0 snap-start group focus:outline-none cursor-pointer",
               style: { width: vid.externalStory ? '68px' : '84px' },
@@ -23658,9 +23658,9 @@ Nënshkrimi: _____________________`;
     if (!courseVideoFeedOpen) return null;
     const curVideo = courseVideoStory;
     if (!curVideo) return null;
-    const total = courseVideoFeed.length;
+    const total = viewerStories.length;
     const isPhoto = curVideo.kind === 'article';
-    if (!isPhoto && window.FakultetiVideoLearning) return React.createElement(ModalPortal, null,
+    if (!isPhoto && !storyQueueIds && window.FakultetiVideoLearning) return React.createElement(ModalPortal, null,
       React.createElement(window.FakultetiVideoLearning.Viewer, {
         key: window.FakultetiVideoLearning.key(curVideo),
         video: learningVideoItems.find(item => item.id === curVideo.id) || curVideo,
@@ -23692,6 +23692,7 @@ Nënshkrimi: _____________________`;
         className: "course-video-stories tiktok-viewer fixed inset-0 z-[99999] bg-black text-white select-none",
         'data-fit': !isYouTube && (fixedPhotoFit || storyFit === 'cover') ? 'cover' : 'contain',
         'data-story-kind': curVideo.kind || 'video',
+        'data-story-gallery': storyQueueIds ? 'true' : undefined,
         'data-photo-fullscreen': String(photoFullscreen),
         'data-photo-layout': isPhoto ? 'status' : undefined,
         'data-media-layout': 'phone-fit',
@@ -23737,7 +23738,7 @@ Nënshkrimi: _____________________`;
                 value: courseVideoFeedIndex,
                 'aria-label': appearanceText('Zgjidh postimin', 'Choose post'),
                 onChange: event => scrollToVideoFeedSlide(Number(event.target.value), 'vertical')
-              }, courseVideoFeed.map((video, idx) => h('option', { key: video.id || idx, value: idx }, `${idx + 1} / ${total}`)))),
+              }, viewerStories.map((video, idx) => h('option', { key: video.id || idx, value: idx }, `${idx + 1} / ${total}`)))),
             !curVideo.externalStory && !fixedPhotoFit && !isYouTube && h('button', {
               type: 'button', onClick: () => setStoryFit(isPhoto ? (storyFit === 'cover' ? 'auto' : 'cover') : (fullPicture ? 'cover' : 'contain')),
               className: 'story-fit-toggle shorts-icon-button', 'aria-pressed': isPhoto ? storyFit === 'cover' : !fullPicture,
@@ -23758,13 +23759,14 @@ Nënshkrimi: _____________________`;
             ref: el => {
               if (el && !el.dataset.ready) {
                 el.dataset.ready = '1';
-                el.dataset.axis = isPhoto ? 'horizontal' : 'vertical';
-                el.scrollLeft = isPhoto ? courseVideoFeedIndex * (el.clientWidth || 1) : 0;
-                el.scrollTop = isPhoto ? 0 : courseVideoFeedIndex * (el.clientHeight || 1);
+                const horizontal = Boolean(storyQueueIds) || isPhoto;
+                el.dataset.axis = horizontal ? 'horizontal' : 'vertical';
+                el.scrollLeft = horizontal ? courseVideoFeedIndex * (el.clientWidth || 1) : 0;
+                el.scrollTop = horizontal ? 0 : courseVideoFeedIndex * (el.clientHeight || 1);
               }
             },
             onScroll: e => {
-              if (Date.now() < courseVideoFeedScrollLockRef.current || e.currentTarget.dataset.dragging === 'true' || e.currentTarget.dataset.settling === 'true') return;
+              if (storyQueueIds || Date.now() < courseVideoFeedScrollLockRef.current || e.currentTarget.dataset.dragging === 'true' || e.currentTarget.dataset.settling === 'true') return;
               const el = e.currentTarget;
               const idx = el.dataset.axis === 'vertical'
                 ? Math.round(el.scrollTop / (el.clientHeight || 1))
@@ -23773,7 +23775,7 @@ Nënshkrimi: _____________________`;
             }
           },
             storySpacer('before', firstSlide),
-            courseVideoFeed.slice(firstSlide, endSlide).map((video, offset) => {
+            viewerStories.slice(firstSlide, endSlide).map((video, offset) => {
               const idx = firstSlide + offset;
               const isActive = idx === courseVideoFeedIndex;
               const isJob = video.isJob;
@@ -23789,13 +23791,13 @@ Nënshkrimi: _____________________`;
                 inert: isActive ? undefined : ''
               },
                 isActive && idx > 0 && h('button', {
-                  type: 'button', className: 'story-nav-zone story-nav-zone--previous',
+                  type: 'button', className: 'story-nav-zone story-nav-zone--previous', 'data-story-navigation':'previous',
                   'aria-label': appearanceText('Postimi paraprak', 'Previous story'),
                   onClick: () => scrollToVideoFeedSlide(idx - 1)
                 }),
-                isActive && idx < total - 1 && h('button', {
-                  type: 'button', className: 'story-nav-zone story-nav-zone--next',
-                  'aria-label': appearanceText('Postimi tjetër', 'Next story'),
+                isActive && (idx < total - 1 || storyQueueIds) && h('button', {
+                  type: 'button', className: 'story-nav-zone story-nav-zone--next', 'data-story-navigation':'next',
+                  'aria-label': idx === total - 1 ? appearanceText('Mbyll story-t', 'Close stories') : appearanceText('Postimi tjetër', 'Next story'),
                   onClick: () => scrollToVideoFeedSlide(idx + 1)
                 }),
                 /* Only active media plays; the fit button can reveal the whole picture. */
@@ -23804,7 +23806,7 @@ Nënshkrimi: _____________________`;
                     h('figure', { className:'up-story-image', 'data-fit':video.photoFit || 'cover' },
                       h(upStoryFeed.StoryArtwork, { story:video, active:Math.abs(idx - courseVideoFeedIndex) <= 1 })),
                     h('div', { className:isJob ? 'up-story-copy superpuna-story-copy' : 'up-story-copy',
-                      'data-swipe-ignore':isJob ? 'true' : undefined, tabIndex:isJob && isActive ? 0 : undefined },
+                      'data-story-scroll':isJob ? 'true' : undefined, tabIndex:isJob && isActive ? 0 : undefined },
                       h('p', { className:'up-story-category' }, video.category),
                       h('h2', null, video.title),
                       isJob ? h('div', { className:'job-story-employer' },
