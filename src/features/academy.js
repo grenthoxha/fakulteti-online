@@ -443,14 +443,6 @@ function AcademyApp({
     setReadingFontSize(size);
     unitStorage.setItem('u_read_font_size', size);
   };
-  const copyToClipboard = (text, label = 'Shënimi') => {
-    navigator.clipboard.writeText(text).then(() => {
-      showToast(`${label} u kopjua.`, '📋');
-      SoundEngine.playClick();
-    }).catch(() => {
-      showToast('Nuk u mundësua kopjimi automatik', '⚠️');
-    });
-  };
   const [toasts, setToasts] = useState([]);
   const [cardMastery, setCardMastery] = useState(() => {
     try {
@@ -3655,6 +3647,15 @@ function AcademyApp({
       : empty(t('Ende asgjë e ruajtur', 'Nothing saved yet'), t('Fotot, videot dhe faqeshënuesit që ruan shfaqen këtu.', 'Photos, videos and book pages you save appear here.'), bookmarkPath));
     if (screen === 'profile-resources') return page(t('Burime dhe shërbime', 'Resources and services'),
       groups.map(group => h('section', { key: group.name, className: 'profile-menu-group' }, label(group.name), menu(group.items.map(item => row(item.label, item.icon, () => setView(item.view), undefined, item.view))))));
+    if (screen === 'profile-stories') return page(t('Cilësimet e story-ve', 'Story settings'),
+      h('div', {className:cardCls+' profile-story-settings'},
+        h('label', {className:'profile-story-sector'}, t('Sektori i story-ve', 'Story sector'),
+          h('select', {value:storySector, onChange:event=>{
+            const sector=event.target.value;
+            upStoryFeed.writeStorySector(unitStorage, sector);
+            setStorySector(sector);
+          }}, Object.entries(upStoryFeed.storySectors).map(([id, name])=>h('option', {key:id, value:id}, name)))),
+        renderStorySourceControls()));
     if (screen === 'profile-account') return page(t('Llogaria dhe të dhënat', 'Account and data'), h(React.Fragment, null,
       window.FakultetiCloudAccountCard && h(window.FakultetiCloudAccountCard),
       menu([
@@ -3712,6 +3713,8 @@ function AcademyApp({
         canView('courses') && row(t('Lëndët e mia', 'My courses'), 'M4 4h6a3 3 0 0 1 2 2v14a3 3 0 0 0-3-2H4zM20 4h-6a3 3 0 0 0-2 2v14a3 3 0 0 1 3-2h5z', () => setView('courses'), enrolledCourses.length, 'courses'),
         canView('courses') && row(t('Shënimet e mia', 'My notes'), notePath, () => setView('profile-notes'), noteCourses.length, 'notes'),
         row(t('Materialet e ruajtura', 'Saved materials'), bookmarkPath, () => setView('profile-saved'), savedItems.length, 'saved')])),
+      canViewExternalStories && menu(row(t('Cilësimet e story-ve', 'Story settings'), UNIT_UI_ICONS.settings,
+        () => setView('profile-stories'), undefined, 'story-settings')),
       (canView('studentservices') || groups.length > 0) && h('section', { className: 'profile-menu-group' }, label(t('Shërbime', 'Services')), menu([
         canView('studentservices') && row(t('Shërbimet studentore', 'Student services'), 'M3 5h18v14H3zM8 10a2 2 0 1 1 0 .01M6 15c.5-1.2 1.4-2 2-2s1.5.8 2 2M14 10h4M14 14h3', () => setView('studentservices'), undefined, 'services'),
         groups.length > 0 && row(t('Burime dhe shërbime', 'Resources and services'), 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', () => setView('profile-resources'), undefined, 'resources')]))
@@ -9846,8 +9849,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           key: course.id,
           record: courseNoteRecords[course.id],
           onChange: (day,text) => saveCourseDayNote(course.id,day,()=>text),
-          onAdd: text => appendCourseNote(course.id, text),
-          onCopy: () => navigator.clipboard?.writeText ? copyToClipboard(courseNotes[course.id], 'Teksti') : showToast('Kopjimi nuk mbështetet në këtë shfletues.', 'ℹ️')
+          onAdd: text => appendCourseNote(course.id, text)
         }) : lh(React.Fragment, null,
           (hasChapters || hasCourseMaterials || courseBook) && lh('div', { className: 'course-overview-entries' },
             hasChapters && lh('section', { 'aria-label': 'Kapitujt', className: 'course-chapters' },
@@ -10104,8 +10106,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
         try { await navigator.share({ title: course.title, url: link.href }); return; }
         catch (error) { if (error.name === 'AbortError') return; }
       }
-      if (navigator.clipboard?.writeText) copyToClipboard(link.href, 'Linku i lëndës');
-      else showToast('Kopjimi i linkut nuk mbështetet në këtë shfletues.', 'ℹ️');
+      showToast('Lënda nuk mund të ndahej. Provo përsëri.', 'ℹ️');
     };
     return /*#__PURE__*/React.createElement("div", {
       className: "course-detail-page w-full max-w-3xl mx-auto px-5 sm:px-6 pt-0 sm:pt-1 pb-28 anim-fade-up" + (currentTab === 'lecture' ? ' course-detail-page--lecture' : '')
@@ -10148,7 +10149,7 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           className: "h-8 px-2.5 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-300 text-xs font-semibold shrink-0 cursor-pointer"
         }, "⏸"),
 
-        currentTab === 'path' && lh('button', { type: 'button', className: 'course-toolbar-icon', onClick: shareCourse, 'aria-label': 'Ndaje lëndën', title: 'Ndaje lëndën' },
+        currentTab === 'path' && navigator.share && lh('button', { type: 'button', className: 'course-toolbar-icon', onClick: shareCourse, 'aria-label': 'Ndaje lëndën', title: 'Ndaje lëndën' },
           lh('svg', { className: 'w-5 h-5', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.65, strokeLinecap: 'round', 'aria-hidden': true },
             lh('path', { d: 'm8.7 10.5 6.6-3.8m-6.6 6.8 6.6 3.8' }),
             lh('circle', { cx: 6.2, cy: 12, r: 2.6 }), lh('circle', { cx: 17.8, cy: 5.3, r: 2.6 }), lh('circle', { cx: 17.8, cy: 18.7, r: 2.6 })))
@@ -15686,14 +15687,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
                   )
                 ),
                 /*#__PURE__*/React.createElement("div", { className: "flex items-center gap-2 shrink-0 self-start sm:self-center" },
-                  /*#__PURE__*/React.createElement("button", {
-                    type: "button",
-                    onClick: () => {
-                      navigator.clipboard?.writeText(meetUrl);
-                      showToast('Linku i dhomës Google Meet u kopjua në clipboard!', '📋');
-                    },
-                    className: "px-3 py-1.5 rounded-xl input-bg border border-default text-xs font-bold text-primary hover:border-brand-500 transition-colors cursor-pointer"
-                  }, "Kopjo Linkun"),
                   /*#__PURE__*/React.createElement("a", {
                     href: meetUrl,
                     target: "_blank",
@@ -16460,22 +16453,6 @@ Me respekt të lartë,
       }
     ];
 
-    const handleCopyScript = (textToCopy, successMsg = 'Shablloni u kopjua me sukses!') => {
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(textToCopy).then(() => {
-            showToast(successMsg, '📋');
-          }).catch(() => {
-            showToast(successMsg, '📋');
-          });
-        } else {
-          showToast(successMsg, '📋');
-        }
-      } catch {
-        showToast(successMsg, '📋');
-      }
-    };
-
     const handleSelectOption = (scenId, optId) => {
       setScenarioAnswers(prev => ({
         ...prev,
@@ -16899,7 +16876,7 @@ Me respekt të lartë,
         /* Section Header */
         /*#__PURE__*/React.createElement("div", null,
           /*#__PURE__*/React.createElement("h3", { className: "text-sm sm:text-base font-bold text-primary" }, "Fjalët e Duhura për Situatat më të Vështira"),
-          /*#__PURE__*/React.createElement("p", { className: "text-xs text-secondary" }, "Tekste të gatshme, të testuara me vite nga profesionistë. Thjesht kopjo dhe përshtat emrat.")
+          /*#__PURE__*/React.createElement("p", { className: "text-xs text-secondary" }, "Shembuj tekstesh për komunikim profesional.")
         ),
 
         /* Templates List */
@@ -16915,20 +16892,11 @@ Me respekt të lartë,
                 /*#__PURE__*/React.createElement("h4", { className: "text-sm font-extrabold text-primary" }, tmpl.title),
                 /*#__PURE__*/React.createElement("p", { className: "text-xs text-secondary mt-0.5" }, tmpl.desc)
               ),
-              /* Copy Button */
-              /*#__PURE__*/React.createElement("button", {
-                type: "button",
-                onClick: () => handleCopyScript(tmpl.script),
-                className: "px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shadow-2xs transition active:scale-95"
-              },
-                /*#__PURE__*/React.createElement("span", null, "📋"),
-                /*#__PURE__*/React.createElement("span", null, "Kopjo Shabllonin")
-              )
             ),
 
             /* Preformatted text box */
             /*#__PURE__*/React.createElement("div", {
-              className: "p-4 rounded-2xl solid-box border border-default font-mono text-xs text-primary leading-relaxed whitespace-pre-wrap select-text bg-card"
+              className: "p-4 rounded-2xl solid-box border border-default font-mono text-xs text-primary leading-relaxed whitespace-pre-wrap bg-card"
             }, tmpl.script)
           ))
         )
@@ -17111,22 +17079,6 @@ ${sName}
 Nënshkrimi: _____________________`;
     };
 
-    const handleCopyText = (textToCopy, successMsg = 'Teksti zyrtar u kopjua me sukses!') => {
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(textToCopy).then(() => {
-            showToast(successMsg, '📋');
-          }).catch(() => {
-            showToast(successMsg, '📋');
-          });
-        } else {
-          showToast(successMsg, '📋');
-        }
-      } catch {
-        showToast(successMsg, '📋');
-      }
-    };
-
     const handlePrintLetter = (letterText) => {
       try {
         const printWin = window.open('', '_blank');
@@ -17150,10 +17102,10 @@ Nënshkrimi: _____________________`;
           printWin.focus();
           setTimeout(() => { printWin.print(); }, 250);
         } else {
-          handleCopyText(letterText, 'Teksti u kopjua! Mund ta hapni në Word ose Notepad për ta printuar.');
+          showToast('Dritarja e printimit nuk u hap. Lejo dritaret kërcyese dhe provo përsëri.', '⚠️');
         }
       } catch {
-        handleCopyText(letterText, 'Teksti u kopjua! Mund ta hapni në Word ose Notepad për ta printuar.');
+        showToast('Dritarja e printimit nuk u hap. Lejo dritaret kërcyese dhe provo përsëri.', '⚠️');
       }
     };
 
@@ -17538,15 +17490,6 @@ Nënshkrimi: _____________________`;
               /*#__PURE__*/React.createElement("span", null, "💾"),
               /*#__PURE__*/React.createElement("span", null, "Ruaj në Arkivë")
             ),
-            /* Copy Button */
-            /*#__PURE__*/React.createElement("button", {
-              type: "button",
-              onClick: () => handleCopyText(activeGeneratedLetterText),
-              className: "h-10 px-4 rounded-xl solid-box border border-default hover:border-amber-500 text-primary font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition"
-            },
-              /*#__PURE__*/React.createElement("span", null, "📋"),
-              /*#__PURE__*/React.createElement("span", null, "Kopjo")
-            )
           )
         ),
 
@@ -17574,7 +17517,7 @@ Nënshkrimi: _____________________`;
 
           /* Styled A4 Paper Box */
           /*#__PURE__*/React.createElement("div", {
-            className: "card-surface rounded-3xl p-6 sm:p-8 border border-default shadow-sm font-serif select-text text-primary leading-relaxed bg-card relative overflow-hidden"
+            className: "card-surface rounded-3xl p-6 sm:p-8 border border-default shadow-sm font-serif text-primary leading-relaxed bg-card relative overflow-hidden"
           },
             /* Watermark Emblem Backdrop */
             /*#__PURE__*/React.createElement("div", {
@@ -17666,15 +17609,6 @@ Nënshkrimi: _____________________`;
                   /*#__PURE__*/React.createElement("span", null, "👁️"),
                   /*#__PURE__*/React.createElement("span", null, "Lexo")
                 ),
-                /* Copy */
-                /*#__PURE__*/React.createElement("button", {
-                  type: "button",
-                  onClick: () => handleCopyText(comp.fullText),
-                  className: "px-3 py-1.5 rounded-xl solid-box border border-default hover:border-amber-500 text-primary font-bold text-xs flex items-center gap-1 cursor-pointer transition"
-                },
-                  /*#__PURE__*/React.createElement("span", null, "📋"),
-                  /*#__PURE__*/React.createElement("span", null, "Kopjo")
-                )
               ),
               /* Delete Button */
               /*#__PURE__*/React.createElement("button", {
@@ -17714,7 +17648,7 @@ Nënshkrimi: _____________________`;
           ),
 
           /* Modal Body (Preformatted text) */
-          /*#__PURE__*/React.createElement("div", { className: "p-6 overflow-y-auto flex-1 font-serif select-text" },
+          /*#__PURE__*/React.createElement("div", { className: "p-6 overflow-y-auto flex-1 font-serif" },
             /*#__PURE__*/React.createElement("pre", {
               className: "whitespace-pre-wrap font-serif text-xs sm:text-sm text-primary leading-relaxed break-words"
             }, viewedComplaintModalDoc.fullText)
@@ -17722,15 +17656,6 @@ Nënshkrimi: _____________________`;
 
           /* Modal Footer Actions */
           /*#__PURE__*/React.createElement("div", { className: "p-4 border-t border-default flex items-center justify-end gap-2" },
-            /* Copy */
-            /*#__PURE__*/React.createElement("button", {
-              type: "button",
-              onClick: () => handleCopyText(viewedComplaintModalDoc.fullText),
-              className: "px-4 py-2 rounded-xl solid-box border border-default hover:border-amber-500 text-primary font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-            },
-              /*#__PURE__*/React.createElement("span", null, "📋"),
-              /*#__PURE__*/React.createElement("span", null, "Kopjo Tekstin")
-            ),
             /* Print */
             /*#__PURE__*/React.createElement("button", {
               type: "button",
@@ -17758,20 +17683,6 @@ Nënshkrimi: _____________________`;
     const studentBranchLabel = branch?.label || 'Departamenti i Psikologjisë';
     const studentYearLabel = yr?.label || 'Viti II';
     const publicUrl = `https://fakultetionline.com/student/${encodeURIComponent(studentDisplayName.toLowerCase().replace(/\s+/g, '-'))}`;
-
-    const handleCopyPublicLink = () => {
-      try {
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(publicUrl).then(() => {
-            showToast('Linku publik i portofolit u kopjua në clipboard!', '📋');
-          });
-        } else {
-          showToast(`Linku yt: ${publicUrl}`, '🔗');
-        }
-      } catch {
-        showToast(`Linku yt: ${publicUrl}`, '🔗');
-      }
-    };
 
     const handleApplyToInternship = (intern) => {
       if (appliedInternshipIds.includes(intern.id)) return;
@@ -17847,15 +17758,6 @@ Nënshkrimi: _____________________`;
           ),
           /* Right: Action Buttons */
           /*#__PURE__*/React.createElement("div", { className: "flex items-center gap-2.5 flex-wrap" },
-            /* Copy public link button */
-            /*#__PURE__*/React.createElement("button", {
-              type: "button",
-              onClick: handleCopyPublicLink,
-              className: "h-10 px-3.5 rounded-xl solid-box border border-default hover:border-brand-500/40 text-secondary hover:text-primary text-xs font-bold flex items-center gap-2 transition cursor-pointer shadow-2xs active:scale-95"
-            },
-              /*#__PURE__*/React.createElement("span", null, "🔗"),
-              /*#__PURE__*/React.createElement("span", null, "Kopjo Linkun Publik")
-            ),
             /* Add project button */
             /*#__PURE__*/React.createElement("button", {
               type: "button",
@@ -17952,11 +17854,6 @@ Nënshkrimi: _____________________`;
               className: "p-2.5 rounded-xl solid-box border border-default text-[11px] font-mono text-secondary flex items-center justify-between gap-3 self-start sm:self-center"
             },
               /*#__PURE__*/React.createElement("span", { className: "truncate max-w-[220px]" }, publicUrl),
-              /*#__PURE__*/React.createElement("button", {
-                type: "button",
-                onClick: handleCopyPublicLink,
-                className: "font-bold text-brand-600 hover:text-brand-500 cursor-pointer shrink-0"
-              }, "Kopjo")
             )
           ),
 
@@ -18578,16 +18475,6 @@ Nënshkrimi: _____________________`;
         "data-home-section": "videos",
         className: "home-videos-minimal px-0 py-1 select-none relative"
       },
-        React.createElement('div', { className:'home-story-filters' },
-          React.createElement('select', { value:storySector, 'aria-label':'Sektori i story-ve', onChange:event=>{
-            const sector=event.target.value;
-            upStoryFeed.writeStorySector(unitStorage,sector);
-            setStorySector(sector);
-          }}, Object.entries(upStoryFeed.storySectors).map(([id,label])=>React.createElement('option', { key:id, value:id }, label))),
-          canViewExternalStories && React.createElement('button', {type:'button', className:'home-story-source-settings', 'aria-label':'Burimet e story-ve', onClick:()=>{
-            setNotificationCenterOpen(true);
-            setNotificationSettingsOpen(true);
-          }}, unitUiIcon(UNIT_UI_ICONS.settings,'w-4 h-4'))),
         !visibleHomeStories.length && React.createElement('p', { className:'home-story-empty' },
           storySector === 'all' ? 'Nuk ka story aktive nga burimet e zgjedhura.' : 'Nuk ka shpallje aktive në këtë sektor.'),
         /*#__PURE__*/React.createElement(StoryRail, {
@@ -21725,6 +21612,24 @@ Nënshkrimi: _____________________`;
   useEffect(() => () => {
     if (window.fakultetiAndroid?.notificationFeedSupported) window.fakultetiAndroid.send('notification-clear');
   }, [androidNotificationScope]);
+  const renderStorySourceControls = () => {
+    if (!canViewExternalStories) return null;
+    const h = React.createElement;
+    return h('section', {className:'notification-story-sources', 'aria-label':'Burimet'},
+      h('h2', null, 'Burimet'),
+      upStoryFeed.storySources.filter(source => source.id !== 'kosovajob' || canViewKosovaJobs).map(source => {
+        const checkbox = (channel, label, checked) => h('label', null,
+          h('input', {type:'checkbox', checked, 'aria-label':`${source.label} · ${label}`, onChange:event=>setStorySourcePreference(source.id, channel, event.target.checked)}),
+          label);
+        return h('div', {key:source.id, className:'notification-story-source'},
+          h('div', {className:'notification-story-source-name'},
+            h('span', {className:'notification-icon notification-icon--logo', 'aria-hidden':true}, h('img', {src:source.logo, alt:'', decoding:'async'})),
+            h('strong', null, source.label)),
+          h('div', {className:'notification-story-source-options'},
+            checkbox('stories', 'Story-t', storySources[source.id]?.stories !== false),
+            checkbox('alerts', 'Njoftimet', Object.hasOwn(jobAlerts, source.id) ? Boolean(jobAlerts[source.id]) : storySources[source.id]?.alerts !== false)));
+      }));
+  };
   const renderNotificationCenter = () => {
     if (!notificationCenterOpen && !notificationPreviewOpen) return null;
     const ce = React.createElement;
@@ -21749,20 +21654,8 @@ Nënshkrimi: _____________________`;
     const empty = unreadOnly => ce('div', { className: 'notification-empty' },
       ce('span', { className: 'notification-icon' }, unitUiIcon(UNIT_UI_ICONS.check, 'w-6 h-6')),
       ce('h2', null, unreadOnly ? 'Nuk ke njoftime të palexuara' : 'Nuk ke njoftime të lexuara'));
-    const sourceControls = notificationSettingsOpen && canViewExternalStories && ce('section', {className:'notification-story-sources', 'aria-labelledby':'notification-story-sources-title'},
-      ce('h2', {id:'notification-story-sources-title'}, 'Burimet'),
-      upStoryFeed.storySources.filter(source => source.id !== 'kosovajob' || canViewKosovaJobs).map(source => {
-        const checkbox = (channel, label, checked) => ce('label', null,
-          ce('input', {type:'checkbox', checked, 'aria-label':`${source.label} · ${label}`, onChange:event=>setStorySourcePreference(source.id, channel, event.target.checked)}),
-          label);
-        return ce('div', {key:source.id, className:'notification-story-source'},
-          ce('div', {className:'notification-story-source-name'}, noticeIcon(UNIT_UI_ICONS.calendar, source.logo), ce('strong', null, source.label)),
-          ce('div', {className:'notification-story-source-options'},
-            checkbox('stories', 'Story-t', storySources[source.id]?.stories !== false),
-            checkbox('alerts', 'Njoftimet', Object.hasOwn(jobAlerts, source.id) ? Boolean(jobAlerts[source.id]) : storySources[source.id]?.alerts !== false)));
-      }));
     const preferences = ce('section', { className: 'notification-preferences', 'aria-label': 'Cilësimet e njoftimeve' },
-      sourceControls, ce(window.FakultetiNotifications.Settings));
+      notificationSettingsOpen && renderStorySourceControls(), ce(window.FakultetiNotifications.Settings));
     const shown = notificationFeed.filter(item => item.unread === (notificationTab === 'unread'));
     return ce('div', { className: 'notification-layer notification-screen' },
       ce('section', { id: 'notification-center', className: 'notification-panel', role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'notification-center-title' },
@@ -23712,7 +23605,11 @@ Nënshkrimi: _____________________`;
                     h('figure', { className:'up-story-image', 'data-fit':video.photoFit || 'cover' },
                       h(upStoryFeed.StoryArtwork, { story:video, active:Math.abs(idx - courseVideoFeedIndex) <= 1 })),
                     h('div', { className:isJob ? 'up-story-copy superpuna-story-copy' : 'up-story-copy',
-                      'data-story-scroll':isJob ? 'true' : undefined, tabIndex:isJob && isActive ? 0 : undefined },
+                      'data-story-navigation':'text', 'data-story-scroll':isJob ? 'true' : undefined, tabIndex:isJob && isActive ? 0 : undefined,
+                      onClick:isActive ? event=>{
+                        if (event.target.closest('a,button,input,select,textarea')) return;
+                        scrollToVideoFeedSlide(idx + getPhotoStoryTapDirection(event), 'horizontal');
+                      } : undefined },
                       h('p', { className:'up-story-category' }, video.category),
                       h('h2', null, video.title),
                       isJob ? h('div', { className:'job-story-employer' },
@@ -23767,7 +23664,7 @@ Nënshkrimi: _____________________`;
                           src: src?.autoplaySrc || src?.src || video.url,
                           title: video.title,
                           scrolling: 'no',
-                          allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",
+                          allow: "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share",
                           allowFullScreen: true,
                           className: "w-full h-full border-0 bg-black"
                         }))

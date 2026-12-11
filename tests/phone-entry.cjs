@@ -68,8 +68,7 @@ ok(!student.props.administratorAccount&&!student.props.adminLink,'non-administra
  ok(checksRequested===1,'link verification pauses while the app is hidden');
  timers.get('expiry')();panel=render();
  ok(!timers.has('poll')&&!listeners.has('focus')&&text(panel).includes('Lidhja ka skaduar'),'expiration stops checks and offers a new link');
- await nodes(tree).find(n=>n.type==='button').props.onClick();
- ok(f.copied==='https://grenthoxha.github.io/fakulteti-online/','copy button copies only the public app URL');
- ok(text(f.render()).includes('Linku u kopjua'),'copy has feedback');
+ ok(text(tree).includes('grenthoxha.github.io/fakulteti-online/'),'the public address stays visible');
+ ok(!nodes(tree).some(n=>n.type==='button'&&text(n)==='Kopjo linkun'),'the phone handoff offers no clipboard action');
  console.log(`PASS: ${checks} phone detection, laptop blocking, administrator verification and handoff checks`);
 })().catch(e=>{console.error(e);process.exitCode=1;});

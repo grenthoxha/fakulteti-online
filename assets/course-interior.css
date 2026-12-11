@@ -211,7 +211,6 @@ html .app-shell nav.mobile-nav--course {
 .course-daily-note-toggle[aria-expanded=true]>svg{transform:rotate(90deg)}
 .course-daily-notes textarea{width:100%;min-height:112px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--course-edge);border-radius:12px;background:var(--surface);color:var(--ink);font-size:16px;line-height:1.5;resize:vertical}
 .course-daily-notes-actions{display:flex;align-items:center;gap:12px;padding:12px 2px 0}
-.course-daily-notes-copy{min-height:44px;padding:7px 6px;color:var(--course-ink);font-size:13px;font-weight:650}
 .course-daily-notes-add {
   display:grid;
   place-items:center;

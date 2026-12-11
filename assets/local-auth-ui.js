@@ -160,7 +160,6 @@
         created ? h('div', { className: 'local-auth-recovery' },
           h('span', { className: 'local-auth-email' }, created.email),
           h('code', { className: 'local-auth-code' }, created.recoveryCode),
-          h('button', { type: 'button', className: 'local-auth-secondary', onClick: async () => { try { await navigator.clipboard.writeText(created.recoveryCode); setNotice('Kodi u kopjua.'); } catch { setNotice('Mbaje shtypur kodin për ta kopjuar.'); } } }, icon('M9 9h12v12H9zM3 15V3h12'), 'Kopjo kodin'),
           h('p', { className: 'local-auth-help' }, 'Ky kod të lejon të vendosësh fjalëkalim të ri për llogarinë në këtë pajisje.'),
           h('button', { type: 'button', className: 'local-auth-primary', onClick: finish }, 'E ruajta, vazhdo', icon('M5 12h14M13 6l6 6-6 6'))) : h(React.Fragment, null,
           !administratorOnly && mode !== 'recover' && h('div', { className: 'local-auth-tabs', role: 'tablist', 'aria-label': 'Hyrja në llogari' }, [['signup', 'Krijo llogari'], ['signin', 'Hyr']].map(([id, text]) => h('button', { key: id, type: 'button', role: 'tab', 'aria-selected': mode === id, disabled: busy, onClick: () => changeMode(id) }, text))),

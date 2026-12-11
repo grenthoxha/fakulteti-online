@@ -1078,7 +1078,6 @@ const UI_EN = {
   'Tema': 'Topic',
   'Shëno lëndën si të përfunduar': 'Mark course as completed',
   'Kapitulli': 'Chapter',
-  'Kopjo përmbajtjen': 'Copy content',
   'Përmbledhje:': 'Summary:',
   'Përfundo kapitullin →': 'Finish chapter →',
   'Provo përsëri ↺': 'Try again ↺',
@@ -1243,7 +1242,6 @@ const UI_EN = {
   'Shfletuesi nuk e mbështet leximin me zë': 'This browser does not support read-aloud',
   'Kapitulli u shënua i përfunduar.': 'Chapter marked as completed.',
   'Kapitulli u shënua si i palexuar': 'Chapter marked as unread',
-  'Nuk u mundësua kopjimi automatik': 'Automatic copying was not available',
   'Shkruaje emrin.': 'Enter your first name.',
   'Profili u përditësua.': 'Profile updated.',
   'Zgjidh një fotografi të vlefshme.': 'Choose a valid photo.',
@@ -5633,7 +5631,7 @@ function courseNoteText(record) {
     .sort(([a],[b]) => a === 'undated' ? -1 : b === 'undated' ? 1 : a.localeCompare(b))
     .map(([, text]) => text).join('\n\n');
 }
-function CourseDailyNotes({ record, onChange, onAdd, onCopy }) {
+function CourseDailyNotes({ record, onChange, onAdd }) {
   const h = React.createElement, today = dateKey();
   const days = courseNotesByDay(record);
   const [openDay, setOpenDay] = React.useState(null);
@@ -5667,7 +5665,6 @@ function CourseDailyNotes({ record, onChange, onAdd, onCopy }) {
         h('button', { type:'button', onClick:closeDraft }, 'Anulo'),
         h('button', { type:'submit', disabled:!draft.trim() }, 'Ruaj'))),
     h('footer', { className:'course-daily-notes-actions' },
-      visible.some(day => days[day]?.trim()) && h('button', { type:'button', className:'course-daily-notes-copy', onClick:onCopy }, 'Kopjo shënimet'),
       h('button', { ref:addButton, type:'button', className:'course-daily-notes-add', 'aria-label':'Shto shënim', title:'Shto shënim', 'aria-expanded':draft !== null,
         onClick:() => { if (draft !== null) draftField.current?.focus(); else { setOpenDay(null); setDraft(''); } } },
         h('svg', { width:22, height:22, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:1.8, 'aria-hidden':true },
@@ -7925,7 +7922,8 @@ function bindVideoStoryChrome(root) {
 // Photo stories move sideways; video navigation keeps its existing direction.
 const getVideoStoryAxis = (kind, axis = 'vertical') => kind === 'article' ? 'horizontal' : axis;
 const getPhotoStoryTapDirection = event => {
-  const rect = event.currentTarget.getBoundingClientRect();
+  const bounds = event.currentTarget.closest?.('.story-slide') || event.currentTarget;
+  const rect = bounds.getBoundingClientRect();
   return event.detail !== 0 && event.clientX < rect.left + rect.width * .35 ? -1 : 1;
 };
 // Shorter travel on tall phones, while respecting a last-moment reversal.
@@ -8059,10 +8057,10 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
       bothAxes: true, allowTapAfterSwipe: true, enabled,
       onTap: (event,target) => {
         if (!photoNavigation()) return false;
-        const button = target?.closest?.('[data-story-navigation]');
-        if (!button || !button.contains(event.target)) return false;
-        const direction = button.dataset.storyNavigation === 'previous' ? -1 :
-          button.dataset.storyNavigation === 'next' ? 1 : getPhotoStoryTapDirection({ currentTarget:button, clientX:event.clientX, detail:1 });
+        const surface = target?.closest?.('[data-story-navigation]');
+        if (!surface || !surface.contains(event.target)) return false;
+        const direction = surface.dataset.storyNavigation === 'previous' ? -1 :
+          surface.dataset.storyNavigation === 'next' ? 1 : getPhotoStoryTapDirection({ currentTarget:surface, clientX:event.clientX, detail:1 });
         (direction > 0 ? actionsRef.current.next : actionsRef.current.previous)?.('horizontal');
         return true;
       },
@@ -8220,7 +8218,7 @@ function UnitYouTubeReelPlayer({ embedSrc, title, onPrevious, onNext }) {
       allowFullScreen: true,
       scrolling: 'no',
       referrerPolicy: 'strict-origin-when-cross-origin',
-      allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
+      allow: 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share',
       className: 'w-full h-full border-0 bg-black'
     })
   ));
