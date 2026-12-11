@@ -61,7 +61,6 @@ function UnitInstallButton({ className = '', uiLanguage = 'sq', variant = 'row' 
   const [state, setState] = useState(UnitInstallState.snapshot);
   const [dismissed, setDismissed] = useState(() => { try { return sessionStorage.getItem('u_install_hint_hidden') === '1'; } catch { return false; } });
   const [context, setContext] = useState(getUnitInstallContext);
-  const [copyNotice, setCopyNotice] = useState('');
   const en = uiLanguage === 'en', t = (sq, english) => en ? english : sq;
   useEffect(() => { const unsubscribe = UnitInstallState.subscribe(setState); UnitInstallState.prepare(); return unsubscribe; }, []);
   const shareIcon = h('svg',{width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:'M12 3v12M7 10l5 5 5-5M5 17v4h14v-4'}));
@@ -70,10 +69,6 @@ function UnitInstallButton({ className = '', uiLanguage = 'sq', variant = 'row' 
     setOpen(true); UnitInstallState.prepare();
   };
   const dismiss = () => { setDismissed(true); try { sessionStorage.setItem('u_install_hint_hidden','1'); } catch {} };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(UNIT_INSTALL_URL); setCopyNotice(t('Linku u kopjua.','Link copied.')); }
-    catch { setCopyNotice(t('Mbaje shtypur linkun për ta kopjuar.','Press and hold the link to copy it.')); }
-  };
   const instructions = getUnitInstallSteps(context,en);
   const buttonProps = { type:'button', onClick:context.os === 'android' ? () => setOpen(true) : install, 'data-native-install': String(state.available), 'data-install-worker':state.workerReady?'ready':'pending', 'aria-haspopup':'dialog' };
   const entry = variant === 'banner'
@@ -97,7 +92,7 @@ function UnitInstallButton({ className = '', uiLanguage = 'sq', variant = 'row' 
     h('ol',{className:'list-decimal pl-5 space-y-2 text-sm text-secondary leading-6'},instructions.steps.map((step,index)=>h('li',{key:index},step))),
     h('p',{className:'text-xs text-secondary leading-5 mt-3'},instructions.note),
     window.location.protocol!=='https:' && h('a',{href:UNIT_INSTALL_URL,target:'_blank',rel:'noopener',className:'flex justify-center min-h-11 items-center rounded-xl bg-brand-600 text-white font-semibold mt-3'},t('Hap linkun online të instalimit','Open the online installation link')),
-    h('div',{className:'mt-4 pt-3 border-t border-default'},h('a',{href:UNIT_INSTALL_URL,className:'block text-xs text-brand-600 dark:text-brand-300 break-all',target:'_blank',rel:'noopener'},UNIT_INSTALL_URL),h('button',{type:'button',onClick:copy,className:'w-full min-h-10 mt-2 rounded-xl input-bg border border-default text-primary text-sm font-semibold'},t('Kopjo linkun për browser','Copy browser link')),h('p',{className:'text-xs text-secondary mt-1',role:'status','aria-live':'polite'},copyNotice)),
+    h('div',{className:'mt-4 pt-3 border-t border-default'},h('a',{href:UNIT_INSTALL_URL,className:'block text-xs text-brand-600 dark:text-brand-300 break-all',target:'_blank',rel:'noopener'},UNIT_INSTALL_URL)),
     state.available&&h('button',{type:'button',onClick:install,className:'w-full min-h-11 mt-3 rounded-xl bg-brand-600 text-white font-semibold'},t('Instalo në këtë pajisje','Install on this device')),
     h('button',{type:'button',onClick:()=>setOpen(false),className:'w-full min-h-10 mt-2 rounded-xl text-secondary text-sm font-semibold'},t('Mbyll','Close'))))));
 }

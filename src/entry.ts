@@ -3,6 +3,17 @@ type Workspace = {FakultetiWorkspaceApp: typeof App};
 declare const React: any, ReactDOM: any, AppErrorBoundary: any, App: any;
 declare function mountEntry(application: typeof App): void;
 declare const CORE_URL: string;
+
+const preventClipboardTransfer = (event: Event) => event.preventDefault();
+document.addEventListener('copy', preventClipboardTransfer, true);
+document.addEventListener('cut', preventClipboardTransfer, true);
+document.addEventListener('contextmenu', event => {
+  const target = event.target;
+  if (!(target instanceof Element) || !target.closest('input,textarea,[contenteditable]:not([contenteditable="false"])')) {
+    event.preventDefault();
+  }
+}, true);
+
 const classic = (url: string) => new Promise<void>((resolve, reject) => {
   const script = document.createElement('script');
   script.src = url;

@@ -15,15 +15,15 @@
   <link rel="manifest" href="./manifest.webmanifest?v=4">
   <meta name="apple-mobile-web-app-title" content="Fakulteti">
   <meta name="application-name" content="Fakulteti">
-  <link rel="stylesheet" href="./assets/phone-entry.css?v=20261202-1">
-  <script src="./assets/phone-entry.js?v=20261203-1"></script>
+  <link rel="stylesheet" href="./assets/phone-entry.css?v=20261211">
+  <script src="./assets/phone-entry.js?v=20261211"></script>
   <script src="./assets/cloud-accounts.js?v=2"></script>
   <script src="./assets/local-accounts.js?v=20261202-1"></script>
   <script>window.FakultetiOnlineAccountsRequired = true; var unitStorage = window.FakultetiLocalAccounts.storage;</script>
   <link rel="stylesheet" href="./assets/local-auth.css?v=4">
   <link rel="stylesheet" href="./assets/account-approvals.css?v=20261203-3">
   <link rel="stylesheet" href="./assets/student-support.css?v=20261104-logo">
-  <link rel="stylesheet" href="./assets/home-reference.css?v=20261206-note-button">
+  <link rel="stylesheet" href="./assets/home-reference.css?v=20261211-profile-stories">
   <link rel="stylesheet" href="./assets/app-refresh.css?v=20261127-1">
   <style id="profile-refinement">
     .profile-minimal.profile-refined {display:flex;flex-direction:column;gap:12px;padding-top:18px;}
@@ -68,6 +68,13 @@
     .profile-native-edit {min-height:34px;padding:5px 16px;border:1px solid rgba(var(--brand-rgb),.14);border-radius:11px;background:rgba(var(--brand-rgb),.035);font-size:12px;font-weight:600;}
     .profile-native .profile-student-card {min-height:76px;padding:12px 14px;border-radius:18px;}
     .profile-native .profile-native-menu {padding:0 14px;overflow:hidden;}
+    .profile-story-settings {padding:14px;}
+    .profile-story-settings .notification-story-sources {margin:16px 0 0;}
+    .profile-story-sector {display:grid;gap:7px;color:var(--ink);font-size:14px;font-weight:650;}
+    .profile-story-sector select {
+      width:100%; min-height:42px; padding:6px 10px; border:1px solid var(--line); border-radius:11px;
+      background:var(--surface); color:inherit; font:inherit; font-weight:500;
+    }
     .profile-native .profile-native-row {display:flex;align-items:center;gap:11px;min-height:51px;padding:8px 0;border:0;background:transparent;font-size:14px;line-height:1.4;}
     .profile-native-menu > .profile-native-row + .profile-native-row {border-top:1px solid var(--line);}
     .profile-native .profile-native-row > svg:first-child {width:19px;height:19px;flex-shrink:0;}
@@ -296,6 +303,10 @@
     }
     html { scroll-behavior: smooth; background: var(--page); }
     html, body { touch-action: pan-x pan-y; }
+    html { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+    :is(input,textarea,[contenteditable]:not([contenteditable="false"])) {
+      -webkit-user-select:text; user-select:text; -webkit-touch-callout:default;
+    }
     body { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; transition: background-color 0.3s, color 0.3s; letter-spacing: -0.008em; min-width: 0; overflow-x: clip; }
     button, input, textarea, select { font: inherit; }
     button, summary, a { -webkit-tap-highlight-color: transparent; }
@@ -1711,7 +1722,7 @@
   <link rel="stylesheet" href="./assets/course-materials.css?v=20261204-1">
   <link rel="stylesheet" href="./assets/course-material-reader.css?v=20261203-10">
   <link rel="stylesheet" href="./assets/course-learning-path.css?v=20261125-4">
-  <link rel="stylesheet" href="./assets/course-interior.css?v=20261204-3">
+  <link rel="stylesheet" href="./assets/course-interior.css?v=20261211">
 </head>
 <body class="min-h-screen">
   <div id="root"></div>
@@ -1721,11 +1732,11 @@
   <script src="./assets/editorial-content.js?v=20261206-story-title"></script>
   <script src="./assets/up-stories.js?v=20261210-story-visibility"></script>
   <script src="./assets/student-support.js?v=20261115-accounts1"></script>
-  <script src="./assets/local-auth-ui.js?v=14"></script>
+  <script src="./assets/local-auth-ui.js?v=15"></script>
   <script src="./assets/app-refresh.js?v=20261127-1"></script>
   <script src="./assets/page-transitions.js?v=20261203-2"></script>
   <link rel="stylesheet" href="./assets/page-transitions.css?v=20261202-1">
-  <script src="./assets/account-approvals.js?v=20261206-story-title"></script>
+  <script src="./assets/account-approvals.js?v=20261211-profile-stories"></script>
   <script src="./assets/admin-alerts.js?v=20261203-1"></script>
   <script src="./assets/admin-access.js?v=20261202-1"></script>
   <script src="./assets/account-alerts.js?v=20261203-1"></script>

@@ -11,7 +11,7 @@ const ok = (v,m) => {assert(v,m); checks++;};
 function notificationFixture(extra={}) {
  const actions=[];
  const c=vm.createContext({React:{createElement:h},ModalPortal:'Portal',window:{FakultetiNotifications:{Settings:'Settings'},fakultetiAndroid:{demoRepeatSupported:true}},androidNativeReady:true,androidDemoRepeating:false,
- facultyContext:{faculty:{label:'Fakulteti Filozofik'}},facultyNewsSources:[],canViewKosovaJobs:false,canViewExternalStories:false,
+ facultyContext:{faculty:{label:'Fakulteti Filozofik'}},facultyNewsSources:[],renderStorySourceControls:()=>null,
  notificationPreviewOpen:true,notificationCenterOpen:false,notificationTab:'unread',notificationLimit:40,notificationSettingsOpen:false,notificationUnreadCount:2,groupMessageUnreadCount:0,renderClassPresidentHub:()=>h('section',{id:'class-president-hub'},'Group notices'),setNotificationSettingsOpen:value=>{c.notificationSettingsOpen=value;},
  notificationFeed:Array.from({length:6},(_,i)=>({id:String(i),sourceLogo:'./assets/story-logo-up.png',title:'Title '+i,sub:'Detail '+i,unread:i<2,action:()=>actions.push(['open',i])})),
  unitUiIcon:()=>null,UNIT_UI_ICONS:{},setNotificationPreviewOpen:v=>actions.push(['preview',v]),setNotificationCenterOpen:v=>actions.push(['center',v]),markNotificationsRead:v=>actions.push(['read',...v]),setNotificationTab:v=>actions.push(['tab',v]),setView:v=>actions.push(['view',v]),...extra});

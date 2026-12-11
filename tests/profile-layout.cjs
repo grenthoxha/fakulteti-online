@@ -9,6 +9,8 @@ function fixture(extra={}){
  const actions=[],writes=[];const all={bookmarks:{c1:[2,2,-1,999,3.3],other:[1]},positions:{c1:{page:1,at:123}}};
  const c=vm.createContext({React:{createElement:h,Fragment:'Fragment'},androidNativeReady:false,view:'settings',uiLanguage:'sq',BRANCHES:[{id:'psych',label:'Psikologji'}],branchId:'psych',yr:{label:'Viti II'},yearId:2,
  facultyContext:{hasFreeRooms:true,faculty:{label:'Fakulteti Filozofik'}},window:{FakultetiManageAccountsButton:'AdminButton',matchMedia:()=>({matches:false})},
+ canViewExternalStories:true,UNIT_UI_ICONS:{settings:'settings'},storySector:'computing',upStoryFeed:{storySectors:{all:'Të gjithë sektorët',computing:'Shkenca Kompjuterike'},writeStorySector:(_,value)=>writes.push(value)},
+ unitStorage:{},setStorySector:value=>actions.push(value),renderStorySourceControls:()=>h('div',null,'Burimet'),
  enrolledCourses:[{id:'c1',title:'Psikologji sociale'},{id:'c2',title:'Metodat e hulumtimit'},{id:'c3',title:'Psikologji zhvillimore'}],done:['c1','c2'],studentGrades:{c1:8,c2:10,c3:9},pct:50,
  courseNotes:{c1:'Një shënim i ruajtur për ligjëratën.',other:'Shënim nga një lëndë tjetër'},courseBooks:{c1:{name:'Libri i psikologjisë',pages:10}},courseVideoFeed:[{id:'v1',title:'Video e ruajtur',url:'youtube'},{id:'p1',title:'Artikulli i ruajtur',kind:'article'}],likedVideoIds:['v1','p1','missing'],
  UNIT_BOOK_BM:'bookmarks',UNIT_BOOK_POS:'positions',unitReadJson:key=>all[key]||{},unitReadSave:(key,value)=>writes.push([key,JSON.parse(JSON.stringify(value))]),
@@ -39,6 +41,12 @@ ok(f.actions.length===0&&f.writes.length===0,'render does not mutate local data'
 button(tree,'Lëndët e mia3').props.onClick();ok(f.actions.at(-1)==='courses');
 button(tree,'Shënimet e mia1').props.onClick();ok(f.actions.at(-1)==='profile-notes');
 button(tree,'Materialet e ruajtura3').props.onClick();ok(f.actions.at(-1)==='profile-saved');
+button(tree,'Cilësimet e story-ve').props.onClick();ok(f.actions.at(-1)==='profile-stories');
+const stories=fixture({view:'profile-stories'});const storySettings=stories.render();
+const sector=nodes(storySettings).find(n=>n.type==='select');
+ok(sector.props.value==='computing'&&text(storySettings).includes('Burimet'),'sector and source controls share a profile screen');
+sector.props.onChange({target:{value:'all'}});
+ok(stories.writes.at(-1)==='all'&&stories.actions.at(-1)==='all','the selected sector is saved and applied');
 button(tree,'Ndrysho profilin').props.onClick();ok(f.actions.at(-1)==='editor');
 aria(tree,'Cilësimet').props.onClick();ok(f.actions.at(-1)==='profile-settings');
 button(tree,'Kartela e studentitFO-2026-001').props.onClick();ok(JSON.stringify(f.actions.slice(-2))==='[["card-side","front"],["card-open",true]]');
