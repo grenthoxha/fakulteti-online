@@ -3607,7 +3607,7 @@ function AcademyApp({
     const menu = children => h('div', { className: cardCls + ' profile-native-menu' }, children);
     const empty = (title, description, path) => h('section', { className: 'profile-native-empty card-surface border border-default' }, icon(path), h('h2', { className: 'text-base font-semibold text-primary' }, title), h('p', { className: 'text-sm text-secondary leading-6' }, description));
     const closeEditor = () => { profileNameRequestRef.current++; setProfileNameChecking(false); setIsEditingName(false); goBackOr('settings'); };
-    const page = (title, content, root = false) => h('div', { key: screen, className: 'profile-minimal profile-refined profile-native w-full max-w-xl mx-auto px-5 pb-28 lg:pb-10' },
+    const page = (title, content, root = false) => h('div', { key: screen, className: 'profile-minimal profile-refined profile-native w-full max-w-xl mx-auto px-5 pb-28 lg:pb-10' + (root ? ' profile-native--overview' : '') },
       h('header', { className: 'profile-native-header' },
         !root && !(screen === 'profile-edit' && profileNeedsRealName) && h('button', { type: 'button', className: 'profile-header-button', onClick: screen === 'profile-edit' ? closeEditor : () => goBackOr('settings'), 'aria-label': t('Kthehu', 'Back') }, icon('M14 5l-7 7 7 7')),
         h('h1', { className: root ? 'profile-native-title' : 'profile-native-detail-title' }, title),
@@ -23029,7 +23029,7 @@ Nënshkrimi: _____________________`;
         editingHomeTasks&&actions(primary)),
       openShown.length>0&&ce('div',{className:'home-task-later-list'},openShown.map(row)),
       showAllTasks&&doneToday.length>0&&ce(React.Fragment,null,ce('p',{className:'home-tasks-later-label'},appearanceText('Të kryera','Completed')),ce('div',{className:'home-task-later-list'},doneToday.map(row))),
-      !primary&&!q.open&&ce('div',{className:'home-tasks-empty'},ce('strong',{className:'text-sm'},appearanceText(total?'Detyrat e sotme u përfunduan':'Asnjë detyrë për sot',total?'Today’s tasks are complete':'No tasks for today')),!total&&ce('button',{type:'button',onClick:openTodayQuickTask,className:'home-task-start'},appearanceText('Shto detyrën e parë','Add your first task'))),
+      !primary&&!q.open&&ce('div',{className:'home-tasks-empty'},ce('strong',{className:'text-sm'},appearanceText(total?'Detyrat e sotme u përfunduan':'Asnjë detyrë për sot',total?'Today’s tasks are complete':'No tasks for today'))),
       ce('button',{type:'button',className:'home-tasks-all','aria-expanded':expandedAllTasks,onClick:()=>{setEditingHomeTasks(false);setTodayQuickTask(previous=>({...previous,open:false}));setExpandedAllTasks(value=>!value);}},appearanceText(expandedAllTasks?'Shfaq më pak':'Shiko të gjitha',expandedAllTasks?'Show less':'View all'),ce('span',{'aria-hidden':true},expandedAllTasks?'↑':'→')),
       editingHomeTasks&&ce('div',{className:'home-tasks-tools'},
         ce('button',{type:'button',onClick:()=>{setReportSelectedDate(today);setRoutineReportModalOpen(true);}},unitUiIcon('M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6','w-4 h-4'),appearanceText('Raporti i ditës','Daily report')),

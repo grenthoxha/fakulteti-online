@@ -57,8 +57,7 @@ html[data-density] main.app-main .home-dashboard > :not([hidden]) ~ .home-sectio
 .home-dashboard .home-task-menu {position:relative;flex-shrink:0;}
 .home-dashboard .home-task-menu summary {display:grid;place-items:center;width:28px;height:32px;list-style:none;color:var(--muted);cursor:pointer;}
 .home-dashboard .home-task-menu summary::-webkit-details-marker {display:none;}
-.home-dashboard .home-tasks-empty {padding:12px 4px 8px;text-align:center;}
-.home-dashboard .home-tasks-empty .home-task-start {display:flex;width:max-content;margin:10px auto 0;}
+.home-dashboard .home-tasks-empty {padding:8px 4px 2px;text-align:center;}
 .home-dashboard .home-services-reference .home-reference-heading {margin-bottom:18px;}
 .home-dashboard .home-services-heading-main {display:flex;align-items:center;gap:11px;min-width:0;}
 .home-dashboard .home-services-heading-copy {min-width:0;}

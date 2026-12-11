@@ -14,6 +14,7 @@ try {
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/142.0 Mobile Safari/537.36'});
   const page=await context.newPage(), errors=[], blocked=[], loaded=[];
   let includeNewSuperpunaJob=false;
+  const officialDeadline=new Date(Date.now()+4*86400000).toISOString();
   page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error',e.message);});
   page.on('console',m=>{if(m.type()==='error' && m.text().includes('Fakulteti Online UI error')) console.error(m.text());});
   page.on('request',r=>loaded.push(r.url()));
@@ -24,7 +25,7 @@ try {
       const published=new Date(Date.now()-3600000).toISOString();
       return route.fulfill({json:{version:1,sources:{
         mash:[{id:'mash_11111111111111111111',title:'Bursa e provës',url:'https://mash.rks-gov.net/news/bursa/',published}],
-        qs:[{id:'qs_22222222222222222222',title:'Konvikti i provës',url:'https://qs.rks-gov.net/2026/12/11/konvikti/',published}],
+        qs:[{id:'qs_22222222222222222222',title:'Konvikti i provës',url:'https://qs.rks-gov.net/2026/12/11/konvikti/',published,deadline:officialDeadline}],
         'kgu-jobs':[{id:'kgu_33333333333333333333',title:'Praktika e provës',url:'https://kosovogenu.com/jobs/0123456789abcdef01234567',published}],
         'kgu-training':[]
       }}});
@@ -90,6 +91,11 @@ try {
     const start=performance.now();
     await nav.getByText(label,{exact:true}).click({timeout:5000});
     await page.locator('main '+selector).first().waitFor({timeout:6000});
+    if(label==='Profili'){
+      const profile=page.locator('.profile-native--overview');
+      assert.equal(await profile.evaluate(element=>getComputedStyle(element).paddingTop),'8px');
+      assert.equal(await profile.evaluate(element=>element.scrollWidth<=element.clientWidth),true);
+    }
     routeTimes[label]=Math.round(performance.now()-start);
   }
   console.log('Signed-in local navigation including browser automation (ms)',JSON.stringify(routeTimes));
@@ -126,6 +132,12 @@ try {
   await page.locator('.app-notification-bell').click();
   const notices=page.locator('#notification-center');
   await notices.waitFor({timeout:5000});
+  const noticeFrame=await notices.evaluate(panel=>{
+    const {left,right}=panel.getBoundingClientRect();
+    return {left,gutter:innerWidth-right,radius:getComputedStyle(panel).borderTopLeftRadius};
+  });
+  assert.ok(noticeFrame.left>=8 && Math.abs(noticeFrame.left-noticeFrame.gutter)<2);
+  assert.equal(noticeFrame.radius,'18px');
   for(const title of ['Bursa e provës','Konvikti i provës','Praktika e provës']){
     await notices.getByText(title,{exact:true}).waitFor();
   }
@@ -269,7 +281,12 @@ try {
   assert.equal(await storyRail.getByRole('button',{name:'Konvikti i provës',exact:true}).count(),0);
   assert.equal(await notices.getByText('Bursa e provës',{exact:true}).count(),0);
   assert.equal(await notices.getByText('Story prove 0',{exact:true}).count(),0,'subscriptions do not notify historical jobs');
-  await notices.getByRole('button',{name:'Mbyll njoftimet'}).click();
+  await notices.getByText('Konvikti i provës',{exact:true}).click();
+  const officialTime=activeStory.locator('.up-story-deadline time');
+  assert.equal(await officialTime.getAttribute('datetime'),officialDeadline);
+  assert.equal(await officialTime.textContent(),new Intl.DateTimeFormat('sq',{timeZone:'Europe/Belgrade',dateStyle:'long'}).format(new Date(officialDeadline)));
+  await page.keyboard.press('Escape');
+  await storyDeck.waitFor({state:'detached'});
   await storyTrack.evaluate(track=>{track.scrollLeft=track.scrollWidth;});
   await storyRail.getByRole('button',{name:'Bursa e provës',exact:true}).waitFor();
   await openStorySettings();

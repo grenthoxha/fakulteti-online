@@ -56,12 +56,15 @@
     .profile-refined .profile-row-count {min-width:20px;text-align:right;}
     .profile-refined .approval-manage-button {margin-top:4px;}
     .profile-native .profile-native-header {display:flex;align-items:center;gap:10px;min-height:42px;}
+    .profile-minimal.profile-refined.profile-native--overview {gap:9px;padding-top:8px;}
     .profile-native-title {flex:1;margin:0;font-size:23px;font-weight:700;letter-spacing:-.035em;color:var(--ink);}
     .profile-native-detail-title {flex:1;margin:0;font-size:18px;font-weight:650;letter-spacing:-.02em;color:var(--ink);}
     .profile-header-button {display:flex;align-items:center;justify-content:center;flex-shrink:0;width:40px;height:40px;border:0;border-radius:12px;background:rgba(var(--brand-rgb),.055);color:var(--ink);}
     .profile-native .profile-overview.profile-native-identity {display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:3px 8px 10px;}
     .profile-native .profile-native-avatar-button {padding:0;border:0;background:none;border-radius:50%;}
     .profile-native .profile-native-avatar-button .profile-overview-avatar {width:68px;height:68px;font-size:23px;font-weight:600;}
+    .profile-native--overview .profile-overview.profile-native-identity {gap:5px;padding-block:0 5px;}
+    .profile-native--overview .profile-native-avatar-button .profile-overview-avatar {width:62px;height:62px;}
     .profile-native .profile-native-identity-copy {width:100%;}
     .profile-native .profile-overview-name {font-size:21px;line-height:1.3;}
     .profile-native-faculty {margin-top:5px;padding:0;border:0;background:none;font-size:12px;line-height:1.5;text-align:center;}
@@ -1583,11 +1586,24 @@
     .notification-preview-layer .notification-preview { overflow: visible; max-height: min(560px,var(--notification-anchor-height,var(--header-quick-height,calc(100dvh - 88px)))); transform-origin: var(--notification-anchor-x,80%) top; }
     .notification-preview-layer .notification-preview::before { content: ''; position: absolute; left: var(--notification-anchor-x,80%); top: -7px; width: 12px; height: 12px; background: var(--surface); border-top: 1px solid var(--line); border-left: 1px solid var(--line); transform: translateX(-50%) rotate(45deg); pointer-events: none; }
     .app-notification-bell[aria-expanded="true"] { background: rgba(var(--brand-rgb),.09); color: rgb(var(--brand-rgb)); }
-    .notification-screen { top: var(--messages-screen-top,var(--app-header-height,64px)); bottom: auto; height: var(--messages-screen-height,calc(100dvh - var(--app-header-height,64px))); background: var(--surface); }
-    .notification-screen .notification-panel { inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; animation: messages-enter .2s ease-out both; }
-    .notification-screen .notification-content { padding-bottom: 1rem; }
+    .notification-screen {
+      top: var(--messages-screen-top,var(--app-header-height,64px)); bottom: auto;
+      height: var(--messages-screen-height,calc(100dvh - var(--app-header-height,64px)));
+      display: grid; grid-template-rows: minmax(0,1fr); justify-items: center;
+      padding: 8px clamp(8px,2.5vw,20px) max(8px,env(safe-area-inset-bottom,0px));
+      background: var(--page);
+    }
+    .notification-screen .notification-panel {
+      position: relative; inset: auto; width: min(100%, 680px); min-height: 0;
+      border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+      background: var(--page); box-shadow: 0 6px 22px #0a192d0f;
+      animation: notification-card-in .15s ease-out both;
+    }
+    @keyframes notification-card-in {
+      from { opacity: .7; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     @media (prefers-reduced-motion: reduce) { .notification-screen .notification-panel { animation: none; } }
-    .notification-screen .notification-panel { background: var(--page); }
     .notification-screen .notification-header { padding: 10px 16px 9px; background: linear-gradient(160deg,rgba(var(--brand-rgb),.065),transparent 70%),var(--surface); }
     .notification-screen .notification-heading-row { gap: 10px; }
     .notification-screen .notification-heading-copy h1 { font-size: 20px; font-weight: 720; letter-spacing: -.025em; }
@@ -1623,7 +1639,7 @@
     .notification-screen .notification-source-link { align-items: center; padding-block: 9px; text-decoration: none; }
     .notification-screen .notification-source-link .notification-icon { width: 34px; height: 34px; border-radius: 10px; }
     .notification-screen .notification-row:focus-visible { outline: 2px solid var(--notification-accent); outline-offset: 2px; }
-    .notification-screen .notification-footer { padding: 8px 14px max(8px,env(safe-area-inset-bottom,0px)); border-top: 1px solid var(--line); background: var(--surface); }
+    .notification-screen .notification-footer { padding: 4px 12px; border-top: 1px solid var(--line); background: var(--surface); }
     @media (min-width:768px) {
       .notification-screen .notification-header { padding-inline:max(16px,calc((100% - 720px) / 2)); }
     }

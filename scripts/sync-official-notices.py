@@ -1,8 +1,10 @@
 """Collect public student notices, preserving the previous source on a temporary outage."""
-from datetime import datetime, timedelta, timezone
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, time, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from hashlib import sha256
 from html import unescape
+from html.parser import HTMLParser
 from pathlib import Path
 import json
 import re
@@ -10,13 +12,90 @@ import sys
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
+from zoneinfo import ZoneInfo
 
 UTC = timezone.utc
+KOSOVO = ZoneInfo("Europe/Belgrade")
 MAX_BYTES = 2_000_000
 SOURCES = ("mash", "qs", "kgu-jobs", "kgu-training")
 STUDENT_TOPICS = re.compile(
     r"burs|student|universitet|arsimi[n]? [eië] lart|erasmus|mobilitet|studime |shkenc[oë]|doktorat|hulumtim|stem|praktik|departament|fakultet", re.I
 )
+MONTHS = ("janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor")
+DATE = re.compile(
+    rf"(?<!\d)(?P<day>\d{{1,2}})(?:[./-]\s*(?P<number>\d{{1,2}})[./-]\s*(?P<year>\d{{4}})"
+    rf"|\s+(?P<month>{'|'.join((*MONTHS, 'nentor'))})\b(?:\s+(?P<named_year>\d{{4}}))?)"
+    r"(?!\d)(?:\s*,?\s*(?:n[ëe]\s+)?or[ëae]n?\s*(?P<hour>\d{1,2})[:.](?P<minute>\d{2}))?",
+    re.I,
+)
+CLOSING = re.compile(r"\b(?:deri(?:\s+m[ëe])?|p[ëe]rfund(?:on|oj[ëe])|mbyll(?:et|[ëe]))"
+                     r"\s*(?:m[ëe]\s+)?(?:dat[ëe]n?\s*)?[:–-]?\s*$", re.I)
+DEADLINE_LABEL = re.compile(r"\bafat(?:i|in)\b", re.I)
+APPLICATION = re.compile(r"\b(?:aplikim|aplikon|aplikojn|konkurrim|dor[ëe]zimit|regjistrim|ankes)", re.I)
+OTHER_DATE = re.compile(r"\b(?:rezultat|shpall(?:et|en)|publik(?:uar|ohen)|pezullim|anulim)", re.I)
+
+
+class MashPostContent(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.depth = 0
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "div":
+            if self.depth or "elementor-widget-theme-post-content" in dict(attrs).get("class", "").split():
+                self.depth += 1
+        elif self.depth and tag in {"p", "li", "br", "h2", "h3", "tr"}:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag == "div" and self.depth:
+            self.depth -= 1
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if self.depth:
+            self.parts.append(data)
+
+
+def deadline_fields(text, published):
+    published = published.astimezone(KOSOVO)
+    candidates = {}
+    for sentence in re.split(r"[\n!?;]+|(?<!\d)\.\s+|\.\s+(?=[A-ZËÇ])", text):
+        sentence = " ".join(sentence.split())
+        for match in DATE.finditer(sentence):
+            prefix = sentence[:match.start()]
+            if OTHER_DATE.search(prefix):
+                continue
+            explicit = DEADLINE_LABEL.search(prefix)
+            application = APPLICATION.search(prefix)
+            if CLOSING.search(prefix) and (explicit or application):
+                priority = 2 if application else 1
+            elif explicit and re.search(r"\b(?:fundit|[ëe]sht[ëe])\s*(?:m[ëe]\s+)?(?:dat[ëe]n?\s*)?[:–-]?\s*$|:\s*$", prefix, re.I):
+                priority = 2 if application else 1
+            else:
+                continue
+            month = int(match["number"]) if match["number"] else MONTHS.index(match["month"].lower().replace("nentor", "nëntor")) + 1
+            year = match["year"] or match["named_year"]
+            year = int(year) if year else published.year + int(published.month == 12 and month == 1)
+            try:
+                clock = time(int(match["hour"]), int(match["minute"])) if match["hour"] is not None else time.max
+                ending = datetime.combine(datetime(year, month, int(match["day"])).date(), clock, KOSOVO)
+            except ValueError:
+                continue
+            if ending >= published:
+                candidates[ending] = max(priority, candidates.get(ending, 0))
+    if not candidates:
+        return {}
+    strongest = max(candidates.values())
+    dates = [ending for ending, priority in candidates.items() if priority == strongest]
+    if len(dates) != 1:
+        return {}
+    ending = dates[0]
+    fields = {"deadline": ending.isoformat(timespec="milliseconds")}
+    if ending.time() != time.max:
+        fields["deadlineHasTime"] = True
+    return fields
 
 def clean(value, maximum):
     text = unescape(re.sub(r"<[^>]*>", " ", value or ""))
@@ -56,11 +135,14 @@ def qs_entries(xml):
         published = parsedate_to_datetime(post.findtext("pubDate", ""))
         if not (title and link):
             continue
-        summary = clean(post.findtext("description"), 180).split(" [", 1)[0]
+        description = post.findtext("description", "")
+        summary = clean(description, 180).split(" [", 1)[0]
         if title.casefold() == "njoftim" and "lirim nga pagesa" in summary.casefold():
             title = "Aplikimi për lirim nga pagesa e konviktit"
-        # Prefer the source link for full notices, which can include student records.
-        yield entry("qs", title, link, published, "Njoftim nga Qendra e Studentëve")
+        body = post.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or description
+        body = unescape(re.sub(r"<[^>]*>", " ", re.sub(r"</(?:p|li|tr)>|<br\s*/?>", "\n", body, flags=re.I)))
+        yield entry("qs", title, link, published, "Njoftim nga Qendra e Studentëve",
+                    **deadline_fields(body, published))
 
 def kgu_entries(data, section):
     key, route, category = ("jobPostings", "jobs", "Punë praktike") if section == "kgu-jobs" else ("trainings", "trainings", "Trajnim")
@@ -89,12 +171,29 @@ def fetch_public(url):
             raise ValueError("Source response exceeded the size limit")
         return body.decode("utf-8")
 
-def collect(source, fetch=fetch_public):
+def collect(source, fetch=fetch_public, previous=()):
     if source == "mash":
         news = list(mash_entries(fetch("https://mash.rks-gov.net/lajme/")))
         if not news:
             raise ValueError("MAShTI layout changed")
-        return news + list(mash_entries(fetch("https://mash.rks-gov.net/thirrje/")))
+        calls = list(mash_entries(fetch("https://mash.rks-gov.net/thirrje/")))
+        unique = {item["id"]: item for item in calls + news}
+        recent = sorted(unique.values(), key=lambda item: item["published"], reverse=True)[:24]
+        old = {item["id"]: item for item in previous}
+
+        def with_deadline(item):
+            article = MashPostContent()
+            try:
+                article.feed(fetch(item["url"]))
+                if any(article.parts):
+                    return {**item, **deadline_fields("".join(article.parts), datetime.fromisoformat(item["published"]))}
+            except (OSError, ValueError):
+                pass
+            prior = old.get(item["id"], {})
+            return {**item, **{key: prior[key] for key in ("deadline", "deadlineHasTime") if key in prior}}
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            return list(pool.map(with_deadline, recent))
     if source == "qs":
         return list(qs_entries(fetch("https://qs.rks-gov.net/feed/")))
     route = "jobs" if source == "kgu-jobs" else "trainings"
@@ -116,11 +215,12 @@ def main(output, previous):
     snapshot = {}
     now = datetime.now(UTC)
     for source in SOURCES:
+        previous_items = old.get("sources", {}).get(source, [])
         try:
-            snapshot[source] = current(collect(source), now)
+            snapshot[source] = current(collect(source, previous=previous_items), now)
             print(f"{source}: {len(snapshot[source])} current notices")
         except (OSError, ValueError, TypeError, KeyError, ElementTree.ParseError) as error:
-            snapshot[source] = current(old.get("sources", {}).get(source, []), now)
+            snapshot[source] = current(previous_items, now)
             print(f"{source}: source unavailable ({type(error).__name__}), kept {len(snapshot[source])} current notices")
     output.write_text(json.dumps({"version": 1, "sources": snapshot}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
