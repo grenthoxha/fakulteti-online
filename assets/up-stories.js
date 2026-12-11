@@ -59,6 +59,26 @@
   };
   const officialSources = Object.values(officialPublishers);
   const officialSections = {mash:'mash', qs:'qs', 'kgu-jobs':'kgu', 'kgu-training':'kgu'};
+  const storySources = [
+    {id:'university', label:'Universiteti i Prishtinës', logo:universityLogo},
+    ...Object.entries(officialPublishers).map(([id, publisher]) => ({id, label:publisher.label, logo:publisher.sourceLogo})),
+    ...Object.entries(jobSources).map(([id, publisher]) => ({id, label:publisher.name, logo:publisher.logo}))
+  ];
+  const sourceSettingsKey = 'u_story_sources_v1';
+  function readSourceSettings(storage) {
+    let saved;
+    try { saved = JSON.parse(storage.getItem(sourceSettingsKey)); } catch {}
+    return Object.fromEntries(storySources.map(({id}) => [id, {
+      stories: saved?.[id]?.stories !== false,
+      alerts: saved?.[id]?.alerts !== false
+    }]));
+  }
+  function writeSourceSettings(storage, settings) {
+    try { storage.setItem(sourceSettingsKey, JSON.stringify(settings)); } catch {}
+  }
+  function sourceEnabled(story, settings, channel) {
+    return !story.externalStory || settings[story.source]?.[channel] !== false;
+  }
 
   function officialUrl(value, publisher, path) {
     try {
@@ -156,20 +176,25 @@
     const theme = artworkTheme(story);
     const showCompanyLogo = story.source === 'kosovajob' && (circle || !story.thumbnail);
     const showOfficialLogo = story.officialNotice && (circle || !story.thumbnail);
-    const image = showOfficialLogo ? story.sourceLogo : showCompanyLogo ? story.companyLogo : story.thumbnail;
+    const image = showOfficialLogo ? story.sourceLogo : showCompanyLogo ? story.companyLogo || story.sourceLogo : story.thumbnail;
+    const logo = showOfficialLogo || showCompanyLogo;
     const position = circle ? story.focus || (story.isJob ? '50% 26%' : 'center') : story.photoFit === 'contain' ? 'center' : story.focus;
     return h(global.React.Fragment, null,
-      h('span', { className:'up-story-artwork', 'data-theme':theme, 'aria-hidden':true },
+      !logo && h('span', { className:'up-story-artwork', 'data-theme':theme, 'aria-hidden':true },
         h('span', { className:'up-story-artwork-symbol' },
           h('svg', { viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:1.65, strokeLinecap:'round', strokeLinejoin:'round' },
             h('path', { d:artworkIcons[theme] })))),
       image && h('img', {
         key:image, className:`up-story-artwork-photo${showOfficialLogo ? ' up-story-official-logo' : showCompanyLogo ? ' up-story-company-logo' : ''}`,
         src:image, alt:circle ? '' : showCompanyLogo ? story.company : story.photoAlt,
-        loading:active ? 'eager' : 'lazy', decoding:'async', draggable:false, referrerPolicy:'no-referrer',
+        loading:active || circle ? 'eager' : 'lazy', decoding:'async', draggable:false, referrerPolicy:'no-referrer',
         style:{ objectPosition:showCompanyLogo || showOfficialLogo ? 'center' : position },
         onLoad:event => { event.currentTarget.dataset.loaded = 'true'; },
-        onError:event => { delete event.currentTarget.dataset.loaded; }
+        onError:event => {
+          const photo = event.currentTarget;
+          if (story.sourceLogo && photo.getAttribute('src') !== story.sourceLogo) photo.src = story.sourceLogo;
+          else delete photo.dataset.loaded;
+        }
       }));
   }
 
@@ -366,17 +391,18 @@
     return fallback;
   }
 
-  function readJobAlerts(storage) {
+  function readJobAlerts(storage, source = 'kosovajob') {
     try {
-      const state = JSON.parse(storage.getItem(jobAlertKey));
+      const state = JSON.parse(storage.getItem(source === 'kosovajob' ? jobAlertKey : 'u_superpuna_alerts_v1'));
       return Number.isFinite(state?.since) && (state.known === null || Array.isArray(state.known)) && state.arrivals ? state : null;
     } catch { return null; }
   }
 
-  function writeJobAlerts(storage, state) {
+  function writeJobAlerts(storage, state, source = 'kosovajob') {
+    const key = source === 'kosovajob' ? jobAlertKey : 'u_superpuna_alerts_v1';
     try {
-      if (state) storage.setItem(jobAlertKey, JSON.stringify(state));
-      else storage.removeItem(jobAlertKey);
+      if (state) storage.setItem(key, JSON.stringify(state));
+      else storage.removeItem(key);
     } catch {}
   }
 
@@ -472,5 +498,5 @@
     }
     return null;
   }
-  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, parseUniversityAvailability, readUniversityAvailability, writeUniversityAvailability, loadUniversityAvailability, officialSources, parseOfficialNotices, loadOfficialNotices, storySectors, matchesStorySector, readStorySector, writeStorySector, StoryArtwork, EmployerLogo };
+  global.FakultetiUPStories = { stories, storiesForFaculty, facultyNewsSources, status, nextChange, rememberOpen, readOpens, writeOpens, parseJobFeed, loadJobs, canViewKosovaJobs, readJobAlerts, writeJobAlerts, observeJobAlerts, parseUniversityAvailability, readUniversityAvailability, writeUniversityAvailability, loadUniversityAvailability, officialSources, parseOfficialNotices, loadOfficialNotices, storySectors, matchesStorySector, readStorySector, writeStorySector, storySources, readSourceSettings, writeSourceSettings, sourceEnabled, StoryArtwork, EmployerLogo };
 })(window);

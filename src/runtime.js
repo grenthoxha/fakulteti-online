@@ -7980,6 +7980,9 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    const syncStoryClockVisibility = () => root.toggleAttribute?.('data-story-clock-hidden', document.hidden);
+    syncStoryClockVisibility();
+    document.addEventListener?.('visibilitychange', syncStoryClockVisibility);
     const removeHold = bindVideoStoryHold(root, { getPlaying: () => actionsRef.current.playing, onPlayingChange: playing => actionsRef.current.onPlayingChange?.(playing) });
     const feed = root.querySelector('#course-video-scroll-feed');
     let edgeAnimation = null;
@@ -8091,6 +8094,7 @@ function UnitVideoStoryGestures({ onNext, onPrevious, onSettle, onClose, isPlayi
     }) : null;
     if (resizeObserver) resizeObserver.observe(feed);
     return () => {
+      document.removeEventListener?.('visibilitychange', syncStoryClockVisibility);
       removeHold();
       removeSwipe();
       edgeAnimation?.cancel();

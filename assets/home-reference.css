@@ -58,7 +58,7 @@ html[data-density] main.app-main .home-dashboard > :not([hidden]) ~ .home-sectio
 .home-dashboard .home-task-menu summary {display:grid;place-items:center;width:28px;height:32px;list-style:none;color:var(--muted);cursor:pointer;}
 .home-dashboard .home-task-menu summary::-webkit-details-marker {display:none;}
 .home-dashboard .home-tasks-empty {padding:12px 4px 8px;text-align:center;}
-.home-dashboard .home-tasks-empty p {margin:7px 0 12px;color:var(--muted);font-size:13px;}
+.home-dashboard .home-tasks-empty .home-task-start {display:flex;width:max-content;margin:10px auto 0;}
 .home-dashboard .home-services-reference .home-reference-heading {margin-bottom:18px;}
 .home-dashboard .home-services-heading-main {display:flex;align-items:center;gap:11px;min-width:0;}
 .home-dashboard .home-services-heading-copy {min-width:0;}
@@ -188,9 +188,13 @@ html[data-density] main.app-main .home-dashboard > :not([hidden]) ~ .home-sectio
 
 
 /* Keep the sector control separate from the horizontally scrolling story rail. */
-.home-story-filters { display:flex; justify-content:flex-end; margin:0 0 6px; }
+.home-story-filters { display:flex; align-items:center; justify-content:flex-end; gap:6px; margin:0 0 6px; }
 .home-story-filters select {
   max-width:100%; min-height:36px; padding:4px 9px; border:1px solid var(--line);
   border-radius:10px; background:var(--surface); color:var(--ink); font:inherit; font-size:12px; cursor:pointer;
 }
 .home-story-empty { margin:8px 0; color:var(--muted); font-size:13px; }
+.home-story-source-settings {
+  display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--line);
+  border-radius:10px; background:var(--surface); color:var(--muted); cursor:pointer;
+}

@@ -493,7 +493,6 @@ function AcademyApp({
     unitStorage.setItem('u_nickname', nickname);
     unitStorage.setItem('u_name', nickname || fullName);
     onProfileUpdate(nickname || fullName, fullName);
-    showToast('Profili u përditësua.', '✓');
     return true;
   };
   const handleProfilePhoto = event => {
@@ -518,7 +517,6 @@ function AcademyApp({
         try {
           unitStorage.setItem('u_profile_photo', photo);
           setProfilePhoto(photo);
-          showToast('Fotografia u vendos.', '✓');
         } catch {
           showToast('Fotografia është shumë e madhe për t’u ruajtur.', 'ℹ️');
         }
@@ -531,7 +529,6 @@ function AcademyApp({
   const removeProfilePhoto = () => {
     unitStorage.removeItem('u_profile_photo');
     setProfilePhoto('');
-    showToast('Fotografia u largua.', '✓');
   };
   const openProfileEditor = () => {
     const identity = getStoredStudentIdentity(studentFullName || studentName);
@@ -745,11 +742,8 @@ function AcademyApp({
       return true;
     } catch { showToast('Shënimi nuk u ruajt. Provo përsëri.', '⚠️'); return false; }
   };
-  const appendCourseNote = (courseId, text) => {
-    const saved = saveCourseDayNote(courseId, dateKey(), current => [current.trimEnd(), text].filter(Boolean).join('\n\n'));
-    if (saved) showToast('U shtua te shënimet e lëndës.', '📝');
-    return saved;
-  };
+  const appendCourseNote = (courseId, text) =>
+    saveCourseDayNote(courseId, dateKey(), current => [current.trimEnd(), text].filter(Boolean).join('\n\n'));
   const [done, setDone] = useState(() => {
     try {
       const d = JSON.parse(unitStorage.getItem('u_done') || '[]');
@@ -2265,8 +2259,6 @@ function AcademyApp({
     }
   });
   const [dailyRoutineEditorOpen, setDailyRoutineEditorOpen] = useState(false);
-  const [recentlyAddedRoutineId, setRecentlyAddedRoutineId] = useState(null);
-  const [lastAddedInlineMsg, setLastAddedInlineMsg] = useState(null);
   const [coursePopoverOpen, setCoursePopoverOpen] = useState(false);
   const [datePopoverOpen, setDatePopoverOpen] = useState(false);
   const [dateTimeModalOpen, setDateTimeModalOpen] = useState(false);
@@ -3135,7 +3127,6 @@ function AcademyApp({
             }
           };
         });
-        alert('PDF-ja u ruajt në këtë pajisje dhe do të hapet edhe pas rifreskimit.');
       }
     } catch (error) {
       console.error(error);
@@ -4504,7 +4495,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           }
         };
       });
-      showToast('PDF-ja u fshi nga kjo pajisje.', '🗑️');
     } catch (error) {
       console.error(error);
       alert('PDF-ja nuk mund të fshihej. Provo përsëri.');
@@ -4686,7 +4676,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     setDuelActive(false);
     setDuelFinished(false);
     setEnrollmentEditorOpen(false);
-    showToast('U përditësuan lëndët në Kreu, Orar, Provime, Arenë dhe Dosje.', '✓');
   };
   const academicWeekStart = addCalendarDays(startOfAcademicWeek(), scheduleWeekOffset * 7);
   const academicWeekEnd = addCalendarDays(academicWeekStart, 4);
@@ -5065,8 +5054,12 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const [superpunaFeed, setSuperpunaFeed] = useState(null);
   const [officialNotices, setOfficialNotices] = useState([]);
   const [storySector, setStorySector] = useState(() => upStoryFeed.readStorySector(unitStorage));
+  const [storySources, setStorySources] = useState(() => upStoryFeed.readSourceSettings(unitStorage));
   const [kosovaJobFeed, setKosovaJobFeed] = useState(null);
-  const [kosovaJobAlerts, setKosovaJobAlerts] = useState(() => upStoryFeed?.readJobAlerts?.(unitStorage) || null);
+  const [jobAlerts, setJobAlerts] = useState(() => ({
+    kosovajob: upStoryFeed.readJobAlerts(unitStorage),
+    superpuna: upStoryFeed.readJobAlerts(unitStorage, 'superpuna')
+  }));
   const canViewExternalStories = !window.FakultetiApprovals || window.FakultetiApprovals.can('articles');
   const canViewKosovaJobs = canViewExternalStories && upStoryFeed?.canViewKosovaJobs?.();
   const facultyNewsSources = canViewExternalStories && upStoryFeed
@@ -5083,22 +5076,37 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     const nextUPStoryChange=availableExternalStories.reduce((next,item)=>Math.min(next,upStoryFeed.nextChange(item,upStoryNow,upStoryOpened[item.id])),Infinity);
     return {upStoryStates,currentExternalStories,nextUPStoryChange};
   },[canViewExternalStories,canViewKosovaJobs,facultyContext.faculty?.id,upSourceStatus,officialNotices,superpunaFeed,kosovaJobFeed,upStoryOpened,upStoryWake,upStoryFeed]);
-  const kosovaJobArrivals = canViewKosovaJobs && kosovaJobAlerts ? currentExternalStories.filter(story =>
-    story.source === 'kosovajob' && Number.isFinite(kosovaJobAlerts.arrivals[story.id])) : [];
+  const jobArrivals = useMemo(() => currentExternalStories.filter(story =>
+    story.isJob && Number.isFinite(jobAlerts[story.source]?.arrivals[story.id])
+  ), [currentExternalStories, jobAlerts]);
+  const jobFeedBySource = { kosovajob:canViewKosovaJobs ? kosovaJobFeed : null, superpuna:superpunaFeed };
   useEffect(() => {
-    if (!canViewKosovaJobs || !kosovaJobAlerts || !kosovaJobFeed) return;
-    const next = upStoryFeed.observeJobAlerts(kosovaJobAlerts, kosovaJobFeed.stories, Date.now(), kosovaJobFeed.scope);
-    if (next !== kosovaJobAlerts) {
-      upStoryFeed.writeJobAlerts(unitStorage, next);
-      setKosovaJobAlerts(next);
+    const next = { ...jobAlerts };
+    let changed = false;
+    for (const [source, feed] of Object.entries(jobFeedBySource)) {
+      if (!feed || !jobAlerts[source]) continue;
+      const observed = upStoryFeed.observeJobAlerts(jobAlerts[source], feed.stories, Date.now(), feed.scope);
+      if (observed === jobAlerts[source]) continue;
+      upStoryFeed.writeJobAlerts(unitStorage, observed, source);
+      next[source] = observed;
+      changed = true;
     }
-  }, [canViewKosovaJobs, kosovaJobAlerts, kosovaJobFeed, upStoryFeed]);
-  const toggleKosovaJobAlerts = () => {
-    if (!upStoryFeed.canViewKosovaJobs?.()) return;
-    const next = kosovaJobAlerts ? null : { since:Date.now(), scope:kosovaJobFeed?.scope, known:kosovaJobFeed?.stories.map(story => story.id) ?? null, arrivals:{} };
-    upStoryFeed.writeJobAlerts(unitStorage, next);
-    setKosovaJobAlerts(next);
-    if (next && !window.fakultetiAndroid?.scheduledRemindersSupported && window.Notification?.permission === 'default') {
+    if (changed) setJobAlerts(next);
+  }, [canViewKosovaJobs, jobAlerts, kosovaJobFeed, superpunaFeed, upStoryFeed]);
+  const setStorySourcePreference = (source, channel, checked) => {
+    if (channel === 'alerts' && Object.hasOwn(jobAlerts, source)) {
+      if (source === 'kosovajob' && !canViewKosovaJobs) return;
+      const feed = jobFeedBySource[source];
+      const next = checked ? {since:Date.now(), scope:feed?.scope, known:feed?.stories.map(story => story.id) ?? null, arrivals:{}} : null;
+      upStoryFeed.writeJobAlerts(unitStorage, next, source);
+      setJobAlerts(previous => ({...previous, [source]:next}));
+    } else {
+      const next = {...storySources, [source]:{...storySources[source], [channel]:checked}};
+      upStoryFeed.writeSourceSettings(unitStorage, next);
+      setStorySources(next);
+    }
+    if (channel === 'alerts' && checked && !window.fakultetiAndroid?.scheduledRemindersSupported && !window.fakultetiFlutter &&
+        window.Notification?.permission === 'default') {
       window.Notification.requestPermission().catch(() => {});
     }
   };
@@ -5160,7 +5168,9 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     () => homeStoryOrder(courseVideoFeed, currentExternalStories, viewedStoryIds, upStoryStates),
     [courseVideoFeed, currentExternalStories, viewedStoryIds, upStoryStates]
   );
-  const visibleHomeStories = useMemo(() => homeStories.filter(story => upStoryFeed.matchesStorySector(story,storySector)), [homeStories, storySector, upStoryFeed]);
+  const visibleHomeStories = useMemo(() => homeStories.filter(story =>
+    upStoryFeed.sourceEnabled(story, storySources, 'stories') && upStoryFeed.matchesStorySector(story, storySector)
+  ), [homeStories, storySources, storySector, upStoryFeed]);
   const viewerStories = useMemo(() => {
     if (!storyQueueIds) return courseVideoFeed;
     const byId = new Map(courseVideoFeed.map(story => [story.id,story]));
@@ -5754,7 +5764,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     setDailyRoutineDraft(p => ({ ...p, projectId: newProj.id, courseId: '' }));
     setNewProjectTitle('');
     setNewProjectModalOpen(false);
-    showToast(`Projekti “${title}” u krijua me sukses.`, '✓');
   };
 
   const submitDailyRoutine = event => {
@@ -5784,17 +5793,9 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     };
     if (dailyRoutineDraft.id) {
       setDailyRoutines(previous => previous.map(item => item.id === routine.id ? routine : item));
-      showToast(`Aktiviteti “${title}” u përditësua me sukses.`, '✓');
     } else {
       setDailyRoutines(previous => [...previous, routine].sort((a, b) => (a.time || '').localeCompare(b.time || '')));
-      if (recurrence === 'once' && routine.date && routine.date > today) {
-        showToast(`Aktiviteti “${title}” u planifikua për ${formatDateSq(routine.date)}${routine.time ? ' (' + routine.time + ')' : ''}.`, '📅');
-      } else {
-        showToast(`Aktiviteti “${title}” u regjistrua me sukses në orarin e sotëm${routine.time ? ' (' + routine.time + ')' : ''}!`, '✨');
-      }
     }
-    setRecentlyAddedRoutineId(routine.id);
-    setTimeout(() => setRecentlyAddedRoutineId(null), 4000);
     setDailyRoutineDraft({
       id: null,
       title: '',
@@ -5810,8 +5811,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       recurrence: 'once',
       date: dailyRoutineDraft.date || today
     });
-    setLastAddedInlineMsg(`✓ “${title}” u regjistrua me sukses!`);
-    setTimeout(() => setLastAddedInlineMsg(null), 3500);
     setShowAdvancedTaskButtons(false);
     setShowSubtasksInComposer(false);
     setDailyRoutineEditorOpen(true);
@@ -5891,7 +5890,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
   const removeDailyRoutine = routineId => {
     setDailyRoutines(previous => previous.filter(item => item.id !== routineId));
     setDailyRoutineDone(previous => Object.fromEntries(Object.entries(previous).map(([key, ids]) => [key, Array.isArray(ids) ? ids.filter(id => id !== routineId) : ids])));
-    showToast('Detyra u largua.', '✓');
   };
   const confirmRemoveDailyRoutine = () => {
     if (!routinePendingRemoval) return;
@@ -6091,7 +6089,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       yearId
     }]);
     setCustomTaskDraft(prev => ({ ...prev, isOpen: false, title: '' }));
-    showToast('Sesioni u shtua n\u00EB plan!', '\u2705');
   };
   const addStudentXp = amount => {
     setStudentXp(prev => {
@@ -6513,7 +6510,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     });
 
     addStudentXp(25);
-    showToast('Shpallja u publikua me sukses! (+25 XP)', '\uD83C\uDFE0');
   };
 
   const deleteHousingListing = listingId => {
@@ -6524,7 +6520,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       } catch {}
       return next;
     });
-    showToast('Shpallja u fshi.', '\uD83D\uDDD1\uFE0F');
   };
 
   /* ── BOOKS & NOTES HANDLERS ── */
@@ -6576,7 +6571,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       description: '',
       contactName: ''
     });
-    showToast('Libri / skripta u postua me sukses!', '\uD83D\uDCDA');
   };
 
   const handleDeleteBookListing = (id) => {
@@ -6585,7 +6579,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     try {
       unitStorage.setItem('u_student_books', JSON.stringify(updated));
     } catch(e) {}
-    showToast('Shpallja u fshi nga tregu.', '\uD83D\uDDD1\uFE0F');
   };
 
   /* ── SCHOLARSHIP SIMULATOR HANDLERS ── */
@@ -6633,7 +6626,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     try {
       unitStorage.setItem('u_simulated_grades', JSON.stringify(next));
     } catch(e) {}
-    showToast(`T\u00EB gjitha l\u00EBnd\u00EBt e mbetura u vendos\u00EBn n\u00EB not\u00EBn ${gradeValue}!`, '\uD83C\uDF93');
   };
 
 
@@ -6647,7 +6639,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       setJoinedGroups(nextJoined);
       try { unitStorage.setItem('u_my_joined_study_groups', JSON.stringify(nextJoined)); } catch(e) {}
       setStudyGroups(prev => prev.map(g => g.id === groupId ? { ...g, currentMembers: Math.max(1, g.currentMembers - 1) } : g));
-      showToast('U larguat nga grupi i studimit.', '\u2139\uFE0F');
     } else {
       const targetGroup = studyGroups.find(g => g.id === groupId);
       if (targetGroup && targetGroup.currentMembers >= targetGroup.maxMembers) {
@@ -6710,7 +6701,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       phone: ''
     });
     addStudentXp(20);
-    showToast('Grupi i ri i studimit u krijua me sukses! (+20 XP)', '\uD83D\uDCD6');
   };
 
   const handleDeleteStudyGroup = (groupId) => {
@@ -6718,7 +6708,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     setStudyGroups(nextGroups);
     try { unitStorage.setItem('u_study_groups', JSON.stringify(nextGroups)); } catch(e) {}
     setJoinedGroups(prev => prev.filter(id => id !== groupId));
-    showToast('Grupi i studimit u fshi.', '\uD83D\uDDD1\uFE0F');
   };
 
 
@@ -6787,14 +6776,12 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       tipText: ''
     });
     addStudentXp(25);
-    showToast('Pyetja u shtua n\u00EB arkiv\u00EBn e provimeve! (+25 XP)', '\uD83D\uDCDD');
   };
 
   const handleDeleteExamQuestion = (qId) => {
     const nextList = pastExamQuestions.filter(q => q.id !== qId);
     setPastExamQuestions(nextList);
     try { unitStorage.setItem('u_past_exam_questions', JSON.stringify(nextList)); } catch(e) {}
-    showToast('Pyetja u hoq nga arkiva.', '\uD83D\uDDD1\uFE0F');
   };
 
 
@@ -6805,13 +6792,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       const next = savedSpots.filter(id => id !== spotId);
       setSavedSpots(next);
       try { unitStorage.setItem('u_saved_campus_spots', JSON.stringify(next)); } catch(e) {}
-      showToast('Vendi u hoq nga t\u00EB preferuarat.', '\uD83D\uDCCC');
     } else {
       const next = [...savedSpots, spotId];
       setSavedSpots(next);
       try { unitStorage.setItem('u_saved_campus_spots', JSON.stringify(next)); } catch(e) {}
       addStudentXp(5);
-      showToast('Vendi u ruajt n\u00EB guid\u00EBn t\u00EBnde! (+5 XP)', '\u2B50');
     }
   };
 
@@ -6873,7 +6858,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       mapsUrl: ''
     });
     addStudentXp(20);
-    showToast('Lokacioni u shtua me sukses n\u00EB guid\u00EB! (+20 XP)', '\uD83D\uDCCD');
   };
 
 
@@ -6883,11 +6867,9 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     let next;
     if (isSelected) {
       next = selectedClashExamIds.filter(x => x !== id);
-      showToast('Provimi u hoq nga plani i afatit.', '\uD83D\uDCC5');
     } else {
       next = [...selectedClashExamIds, id];
       addStudentXp(5);
-      showToast('Provimi u shtua n\u00EB planin e afatit! (+5 XP)', '\u2705');
     }
     setSelectedClashExamIds(next);
     try { unitStorage.setItem('u_selected_clash_exams', JSON.stringify(next)); } catch(e) {}
@@ -6950,7 +6932,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     });
 
     addStudentXp(20);
-    showToast('Provimi u shtua me sukses n\u00EB orarin e afatit! (+20 XP)', '\uD83D\uDCC5');
   };
 
   const handleDeleteClashExam = (id) => {
@@ -6962,7 +6943,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       unitStorage.setItem('u_exam_clash_list', JSON.stringify(nextList));
       unitStorage.setItem('u_selected_clash_exams', JSON.stringify(nextSelected));
     } catch(e) {}
-    showToast('Provimi u fshi nga lista.', '\uD83D\uDDD1\uFE0F');
   };
 
 
@@ -6973,13 +6953,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       const next = savedBusLines.filter(id => id !== lineId);
       setSavedBusLines(next);
       try { unitStorage.setItem('u_saved_bus_lines', JSON.stringify(next)); } catch(e) {}
-      showToast('Linja u hoq nga t\u00EB preferuarat.', '\uD83D\uDE8C');
     } else {
       const next = [...savedBusLines, lineId];
       setSavedBusLines(next);
       try { unitStorage.setItem('u_saved_bus_lines', JSON.stringify(next)); } catch(e) {}
       addStudentXp(5);
-      showToast('Linja u ruajt si linj\u00EB e preferuar! (+5 XP)', '\u2B50');
     }
   };
 
@@ -6991,13 +6969,11 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       const next = savedPerkIds.filter(id => id !== perkId);
       setSavedPerkIds(next);
       try { unitStorage.setItem('u_saved_student_perks', JSON.stringify(next)); } catch(e) {}
-      showToast('Oferta u hoq nga t\u00EB ruajturat.', '\uD83C\uDFF7\uFE0F');
     } else {
       const next = [...savedPerkIds, perkId];
       setSavedPerkIds(next);
       try { unitStorage.setItem('u_saved_student_perks', JSON.stringify(next)); } catch(e) {}
       addStudentXp(5);
-      showToast('Zbritja u ruajt me sukses! (+5 XP)', '\u2B50');
     }
   };
 
@@ -7063,7 +7039,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     });
 
     addStudentXp(20);
-    showToast('Oferta u shtua n\u00EB katalogun e zbritjeve! (+20 XP)', '\uD83C\uDFF7\uFE0F');
   };
 
 
@@ -7092,10 +7067,8 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     let next;
     if (isSaved) {
       next = savedTipIds.filter(x => x !== tipId);
-      showToast('K\u00EBshilla u hoq nga t\u00EB ruajturat.', '\uD83D\uDCCC');
     } else {
       next = [...savedTipIds, tipId];
-      showToast('K\u00EBshilla u ruajt p\u00EBr rishikim!', '\u2B50');
     }
     setSavedTipIds(next);
     try { unitStorage.setItem('u_saved_senior_tips', JSON.stringify(next)); } catch(e) {}
@@ -7192,7 +7165,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     const next = scholarshipSimCourses.filter(c => c.id !== courseId);
     setScholarshipSimCourses(next);
     try { unitStorage.setItem('u_scholarship_sim_courses', JSON.stringify(next)); } catch(e) {}
-    showToast('L\u00EBnda u hoq nga simulimi.', '\uD83D\uDDD1\uFE0F');
   };
 
   const handleCreateSimCourse = () => {
@@ -7218,7 +7190,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     setIsAddSimCourseModalOpen(false);
     setNewSimCourseForm({ name: '', ects: 6, grade: 9, isCompleted: false });
     addStudentXp(15);
-    showToast('L\u00EBnda u shtua me sukses n\u00EB kalkulator! (+15 XP)', '\u2705');
   };
 
   const handleAutoSolveRequiredGrades = () => {
@@ -7339,7 +7310,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       type: 'task',
       isExamModalOpen: false
     });
-    showToast('Provimi u shtua me sukses!', '✅');
   };
   const submitDeadline = handleAddExam;
   const removeDeadline = id => {
@@ -7617,7 +7587,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     }));
     setAcademicSchedule(previous => [...previous, ...additions]);
     setOfficialSchedulePreview(null);
-    showToast(`U shtuan ${additions.length} sesione nga orari zyrtar.`, '✓');
   };
   const editScheduleItem = item => {
     setScheduleDraft({
@@ -9937,7 +9906,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           const updated = { ...customCards, [course.id]: existing.concat({ front: `${courseBook.name}, f. ${pageNum}: ${lead}…`, back: text, chapterId: `book_${pageNum}` }) };
           setCustomCards(updated);
           try { unitStorage.setItem('u_custom_cards', JSON.stringify(updated)); } catch (e) {}
-          showToast('U shtua një kartelë e re.', '🗂️');
         }
       };
       return lh(UnitBookReader, {
@@ -9970,7 +9938,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           const updated = { ...customCards, [course.id]: existing.concat({ front: `${chName}: ${lead}…`, back: text, chapterId: readerKey }) };
           setCustomCards(updated);
           try { unitStorage.setItem('u_custom_cards', JSON.stringify(updated)); } catch (e) {}
-          showToast('U shtua një kartelë e re.', '🗂️');
         }
       };
       return lh(UnitChapterReader, {
@@ -10738,7 +10705,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     const tag = `\n\n\uD83C\uDFAF [BIE N\u00CB PROVIM - ${timeNow}]: `;
     const updated = (inClassScratchText || '').trimEnd() + tag;
     updateInClassNote(updated);
-    showToast('U shtua etiketa: Bie n\u00EB Provim! \uD83C\uDFAF', '\uD83C\uDFAF');
   };
 
   const inClassStartMin = activeInClassItem ? parseClockMinutes(activeInClassItem.start) : 0;
@@ -14255,7 +14221,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     try { unitStorage.setItem('u_group_announcements_v1', JSON.stringify(nextAnns)); } catch {}
     setAnnouncementDraft({ title: '', category: 'Kolokfium', group: studentGroupId, body: '', pinned: true });
     setAnnouncementFormOpen(false);
-    showToast('Njoftimi u publikua.', '📢');
   };
   const handleDeleteGroupAnnouncement = annId => {
     const nextAnns = groupAnnouncements.filter(item => item.id !== annId);
@@ -14327,7 +14292,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     const next = groupPolls.filter(p => p.id !== pollId);
     setGroupPolls(next);
     try { unitStorage.setItem('u_group_polls_v1', JSON.stringify(next)); } catch {}
-    showToast('Sondazhi u fshi.', '🗑️');
   };
 
   const getGoogleCalendarUrl = col => {
@@ -14701,7 +14665,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
     try { unitStorage.setItem('u_tutoring_sessions_v1', JSON.stringify(nextList)); } catch {}
     setIsOfferTutoringModalOpen(false);
     setOfferTutoringDraft(prev => ({ ...prev, topicTitle: '', description: '' }));
-    showToast('Grupi për Mësim Shtesë (max 7 studentë) u publikua me sukses!', '🎓');
   };
 
   const handlePayTutoringInstallment = (sessionId, customAmount) => {
@@ -14775,7 +14738,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
           };
         });
         try { unitStorage.setItem('u_tutoring_sessions_v1', JSON.stringify(next)); } catch {}
-        showToast(`Materiali "${file.name}" u ngarkua dhe është i disponueshëm vetëm për studentët e paguar!`, '📎');
         return next;
       });
     };
@@ -14843,7 +14805,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       return next;
     });
     setTutoringReviewInputs(prev => ({ ...prev, [sessionId]: { rating: 5, comment: '' } }));
-    showToast('Review jot i verifikuar u publikua! Tani studentët e tjerë mund ta shohin para se të paguajnë.', '⭐');
   };
 
   const handleCreateTutorRequestPool = e => {
@@ -14916,7 +14877,6 @@ nativeCreateElement(window.UnitStudentSupport.ServicesCards, {
       try { unitStorage.setItem('u_tutoring_requests_v1', JSON.stringify(next)); } catch {}
       return next;
     });
-    showToast('Kontributi yt u shtua në fondin e grupit për këtë lëndë!', '💶');
   };
 
   const handleSubmitTutorApplication = e => {
@@ -17213,13 +17173,11 @@ Nënshkrimi: _____________________`;
         fullText: generated
       };
       setSavedComplaints(prev => [newComp, ...prev]);
-      showToast('Kërkesa u ruajt me sukses në Arkivën tënde!', '💾');
       setRightsTab('archive');
     };
 
     const handleDeleteSavedComplaint = (compId) => {
       setSavedComplaints(prev => prev.filter(c => c.id !== compId));
-      showToast('Kërkesa u hoq nga arkiva.', '🗑️');
     };
 
     const filteredFaqs = STUDENT_RIGHTS_FAQS.filter(item => {
@@ -17843,7 +17801,6 @@ Nënshkrimi: _____________________`;
       setCareerPortfolioProjects(prev => [newItem, ...prev]);
       setIsAddPortfolioModalOpen(false);
       setNewPortfolioForm({ title: '', category: 'Hulumtim & Analizë Rasti', course: '', mentor: '', grade: 10, pages: 16, summary: '', skills: '' });
-      showToast('Punimi u verifikua dhe u shtua me sukses në Portofolin tënd!', '✅');
     };
 
     const filteredInternships = careerFilterSector === 'all'
@@ -18626,8 +18583,13 @@ Nënshkrimi: _____________________`;
             const sector=event.target.value;
             upStoryFeed.writeStorySector(unitStorage,sector);
             setStorySector(sector);
-          }}, Object.entries(upStoryFeed.storySectors).map(([id,label])=>React.createElement('option', { key:id, value:id }, label)))),
-        !visibleHomeStories.length && React.createElement('p', { className:'home-story-empty' }, 'Nuk ka shpallje aktive në këtë sektor.'),
+          }}, Object.entries(upStoryFeed.storySectors).map(([id,label])=>React.createElement('option', { key:id, value:id }, label))),
+          canViewExternalStories && React.createElement('button', {type:'button', className:'home-story-source-settings', 'aria-label':'Burimet e story-ve', onClick:()=>{
+            setNotificationCenterOpen(true);
+            setNotificationSettingsOpen(true);
+          }}, unitUiIcon(UNIT_UI_ICONS.settings,'w-4 h-4'))),
+        !visibleHomeStories.length && React.createElement('p', { className:'home-story-empty' },
+          storySector === 'all' ? 'Nuk ka story aktive nga burimet e zgjedhura.' : 'Nuk ka shpallje aktive në këtë sektor.'),
         /*#__PURE__*/React.createElement(StoryRail, {
           key:storySector,
           className: "flex items-start gap-3.5 sm:gap-[18px] overflow-x-auto overscroll-x-contain scrollbar-none snap-x -mx-4 px-4 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:-mx-8 lg:px-8 lg:scroll-px-8",
@@ -18675,7 +18637,7 @@ Nënshkrimi: _____________________`;
                     className: 'absolute inset-0 w-full h-full object-cover'
                   })),
                 vid.sourceLogo && !vid.officialNotice && React.createElement('img', {
-                  className:'up-story-source-badge', src:vid.sourceLogo, alt:'', loading:'lazy', decoding:'async', draggable:false,
+                  className:'up-story-source-badge', src:vid.sourceLogo, alt:'', draggable:false,
                   'data-source':vid.source, onError:event=>{ event.currentTarget.hidden = true; }
                 })),
               publisher ? React.createElement('span', { className:'up-story-thumb-caption' },
@@ -19342,25 +19304,6 @@ Nënshkrimi: _____________________`;
                   title: "Mbyll",
                   className: "w-8 h-8 rounded-xl solid-box border border-default text-secondary hover:text-primary hover:bg-slate-500/10 active:scale-90 flex items-center justify-center text-base font-bold cursor-pointer transition-all"
                 }, "×")
-              ),
-
-              /* Live Inline Feedback Banner */
-              lastAddedInlineMsg && /*#__PURE__*/React.createElement("div", {
-                className: "p-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-between gap-2 anim-fade-in shadow-inner"
-              },
-                /* Left */
-                /*#__PURE__*/React.createElement("div", { className: "flex items-center gap-2 min-w-0" },
-                  /* Check Circle */
-                  /*#__PURE__*/React.createElement("span", {
-                    className: "w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-black shadow-xs shrink-0"
-                  }, "✓"),
-                  /* Text */
-                  /*#__PURE__*/React.createElement("span", { className: "font-semibold truncate" }, lastAddedInlineMsg)
-                ),
-                /* Right Hint */
-                /*#__PURE__*/React.createElement("span", {
-                  className: "text-[10px] text-emerald-600/80 dark:text-emerald-400/80 font-medium shrink-0 hidden sm:inline"
-                }, "Gati për të radhës")
               ),
 
               /* Integrated Title & Description Box with Precise Single-Time Highlight */
@@ -21245,53 +21188,6 @@ Nënshkrimi: _____________________`;
             })()
           )),
 
-          /* ========================================================================= */
-          /* CONFIRMATION MODAL TO REMOVE / DELETE ROUTINE                             */
-          /* ========================================================================= */
-          routinePendingRemoval && /*#__PURE__*/React.createElement(ModalPortal, null, /*#__PURE__*/React.createElement("div", {
-            className: "fixed inset-0 z-[999999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-hidden anim-fade-in",
-            style: { position: "fixed", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100dvh", zIndex: 999999 },
-            onClick: e => { if (e.target === e.currentTarget) setRoutinePendingRemoval(null); }
-          },
-            /* Modal Card */
-            /*#__PURE__*/React.createElement("div", {
-              className: "w-full max-w-sm p-5 sm:p-6 rounded-3xl solid-popover border border-rose-500/35 shadow-2xl space-y-4 anim-zoom-in my-auto text-center"
-            },
-              /* Icon */
-              /*#__PURE__*/React.createElement("div", {
-                className: "w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shadow-xs"
-              }, /*#__PURE__*/React.createElement(TaskIcons.Ban, { className: "w-6 h-6" })),
-              /* Text */
-              /*#__PURE__*/React.createElement("div", null,
-                /*#__PURE__*/React.createElement("h3", {
-                  className: "text-sm sm:text-base font-bold text-primary"
-                }, "Fshij Aktivitetin?"),
-                /*#__PURE__*/React.createElement("p", {
-                  className: "text-xs text-secondary mt-1"
-                }, `A jeni të sigurt që dëshironi të fshini "${routinePendingRemoval.title}"?`)
-              ),
-              /* Buttons */
-              /*#__PURE__*/React.createElement("div", {
-                className: "flex items-center justify-center gap-2 pt-2"
-              },
-                /* Cancel */
-                /*#__PURE__*/React.createElement("button", {
-                  type: "button",
-                  onClick: () => setRoutinePendingRemoval(null),
-                  className: "px-4 py-2 rounded-xl text-xs font-semibold text-secondary hover:text-primary solid-box border border-default cursor-pointer transition-colors"
-                }, "Anulo"),
-                /* Confirm Delete */
-                /*#__PURE__*/React.createElement("button", {
-                  type: "button",
-                  onClick: () => {
-                    removeDailyRoutine(routinePendingRemoval.id);
-                    setRoutinePendingRemoval(null);
-                  },
-                  className: "px-5 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-all cursor-pointer shadow-md shadow-rose-500/25 active:scale-95"
-                }, "Fshij")
-              )
-            )
-          )),
 
           null
         )
@@ -21740,16 +21636,22 @@ Nënshkrimi: _____________________`;
   /* ── 11 · NJOFTIMET ── */
   const notificationNow = Date.now();
   const notificationExpiresAt = item => item.unread ? Infinity : (item.readAt ?? 0) + 86400000;
-  const notificationFeed = currentExternalStories.filter(story => story.source === 'university' || story.officialNotice)
-    .sort((first,second) => (second.startsAt ?? Date.parse(second.published)) - (first.startsAt ?? Date.parse(first.published)))
+  const storyNoticeAt = story => story.isJob ? jobAlerts[story.source]?.arrivals[story.id] : story.startsAt ?? Date.parse(story.published);
+  const jobNoticeId = story => `reminder:${story.source}:${story.id}`;
+  const notificationFeed = [
+    ...currentExternalStories.filter(story => (story.source === 'university' || story.officialNotice) &&
+      upStoryFeed.sourceEnabled(story, storySources, 'alerts')),
+    ...jobArrivals
+  ].sort((first,second) => storyNoticeAt(second) - storyNoticeAt(first))
     .map(story => {
-    const reminder = upStoryStates.get(story.id).phase === 'reminder';
-    const id = reminder ? `${story.id}_last24h` : story.id;
+    const reminder = !story.isJob && upStoryStates.get(story.id).phase === 'reminder';
+    const id = story.isJob ? jobNoticeId(story) : reminder ? `${story.id}_last24h` : story.id;
     const storyReadAt = reminder ? upStoryOpened[story.id]?.final : upStoryOpened[story.id]?.first;
     const readAt = Math.min(notificationOpenedAt.get(id) ?? Infinity, storyReadAt ?? Infinity);
     return {
-      id, icon: UNIT_UI_ICONS.calendar, sourceLogo: story.sourceLogo, title: story.title,
-      sub: story.deadlineLabel ? `${reminder ? '24 orët e fundit' : story.deadlineCaption || 'Afati'} · ${story.deadlineLabel}` : story.summary || story.category,
+      id, icon: UNIT_UI_ICONS.calendar, sourceLogo: story.sourceLogo, title: story.title, isJob:story.isJob,
+      sub: story.isJob ? [story.company, story.city, story.category].filter(Boolean).join(' · ')
+        : story.deadlineLabel ? `${reminder ? '24 orët e fundit' : story.deadlineCaption || 'Afati'} · ${story.deadlineLabel}` : story.summary || story.category,
       unread: !Number.isFinite(readAt) && !notificationReadIds.includes(id),
       readAt: Number.isFinite(readAt) ? readAt : undefined,
       action: () => { setNotificationCenterOpen(false); setNotificationPreviewOpen(false); openExternalStory(story); }
@@ -21795,13 +21697,13 @@ Nënshkrimi: _____________________`;
   const androidNotificationSnapshot = JSON.stringify({
     scope: androidNotificationScope,
     expires: new Date(`${today}T23:59:59`).getTime(),
-    items: notificationFeed.filter(item => item.unread).slice(0, 30).map(item => ({
+    items: notificationFeed.filter(item => item.unread && !item.isJob).slice(0, 30).map(item => ({
       id: String(item.id).slice(0, 400), title: String(item.title || '').slice(0, 200),
       detail: String(item.sub || '').slice(0, 600)
     }))
   });
   const androidNotificationActions = useRef(null);
-  androidNotificationActions.current = { notificationFeed, openNotification, openExternalStory, kosovaJobArrivals };
+  androidNotificationActions.current = { notificationFeed, openNotification };
   useEffect(() => {
     const open = event => {
       const current = androidNotificationActions.current;
@@ -21809,13 +21711,7 @@ Nënshkrimi: _____________________`;
       setNotificationPreviewOpen(false);
       setCourseVideoFeedOpen(false);setSearchOpen(false);setGroupMessagesOpen(false);
       if (item) current.openNotification(item);
-      else if (String(event.detail).startsWith('reminder:kosovajob:')) {
-        const story = current.kosovaJobArrivals.find(job => `reminder:kosovajob:${job.id}` === event.detail);
-        setNotificationCenterOpen(false);
-        if (story) current.openExternalStory(story);
-        else setView('home');
-      }
-      else if(String(event.detail).startsWith('reminder:')) {setNotificationCenterOpen(false);const kind=String(event.detail).split(':')[1];setView(kind==='roomwatch'?'freerooms':kind==='schedule'?'week':(kind==='routine'||kind==='pomodoro')?'home':'student');if(kind==='exam'||kind==='deadline')setStudentTab('exams');if(kind==='pomodoro')setPomoOpen(true);}
+      else if(String(event.detail).startsWith('reminder:')) {setNotificationCenterOpen(false);const kind=String(event.detail).split(':')[1];setView(kind==='roomwatch'?'freerooms':kind==='schedule'?'week':['routine','pomodoro','kosovajob','superpuna'].includes(kind)?'home':'student');if(kind==='exam'||kind==='deadline')setStudentTab('exams');if(kind==='pomodoro')setPomoOpen(true);}
       else { setNotificationSettingsOpen(false); setNotificationTab('unread'); setNotificationCenterOpen(true); }
     };
     window.addEventListener('fakulteti:notification-open', open);
@@ -21852,14 +21748,21 @@ Nënshkrimi: _____________________`;
     };
     const empty = unreadOnly => ce('div', { className: 'notification-empty' },
       ce('span', { className: 'notification-icon' }, unitUiIcon(UNIT_UI_ICONS.check, 'w-6 h-6')),
-      ce('h2', null, unreadOnly ? 'Nuk ke njoftime të palexuara' : 'Nuk ke njoftime të lexuara'),
-      ce('p', null, 'Njoftimet e Universitetit të Prishtinës do të shfaqen këtu.'));
+      ce('h2', null, unreadOnly ? 'Nuk ke njoftime të palexuara' : 'Nuk ke njoftime të lexuara'));
+    const sourceControls = notificationSettingsOpen && canViewExternalStories && ce('section', {className:'notification-story-sources', 'aria-labelledby':'notification-story-sources-title'},
+      ce('h2', {id:'notification-story-sources-title'}, 'Burimet'),
+      upStoryFeed.storySources.filter(source => source.id !== 'kosovajob' || canViewKosovaJobs).map(source => {
+        const checkbox = (channel, label, checked) => ce('label', null,
+          ce('input', {type:'checkbox', checked, 'aria-label':`${source.label} · ${label}`, onChange:event=>setStorySourcePreference(source.id, channel, event.target.checked)}),
+          label);
+        return ce('div', {key:source.id, className:'notification-story-source'},
+          ce('div', {className:'notification-story-source-name'}, noticeIcon(UNIT_UI_ICONS.calendar, source.logo), ce('strong', null, source.label)),
+          ce('div', {className:'notification-story-source-options'},
+            checkbox('stories', 'Story-t', storySources[source.id]?.stories !== false),
+            checkbox('alerts', 'Njoftimet', Object.hasOwn(jobAlerts, source.id) ? Boolean(jobAlerts[source.id]) : storySources[source.id]?.alerts !== false)));
+      }));
     const preferences = ce('section', { className: 'notification-preferences', 'aria-label': 'Cilësimet e njoftimeve' },
-          ce(window.FakultetiNotifications.Settings),
-            canViewKosovaJobs && ce('div', { className:'notification-demo-actions', style:{flexWrap:'wrap'} },
-              ce('button', {type:'button', onClick:toggleKosovaJobAlerts, 'aria-pressed':Boolean(kosovaJobAlerts)},
-                kosovaJobAlerts ? 'Ndali njoftimet e KosovaJob' : 'Aktivizo njoftimet e KosovaJob'),
-              ce('small', {style:{flexBasis:'100%',lineHeight:1.4}}, 'Për sinjalizime të reja nga KosovaJob, lejo njoftimet te cilësimet e pajisjes.')));
+      sourceControls, ce(window.FakultetiNotifications.Settings));
     const shown = notificationFeed.filter(item => item.unread === (notificationTab === 'unread'));
     return ce('div', { className: 'notification-layer notification-screen' },
       ce('section', { id: 'notification-center', className: 'notification-panel', role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'notification-center-title' },
@@ -22561,7 +22464,6 @@ Nënshkrimi: _____________________`;
         id: `deadline_${stamp}_${i}`, title: `Provimi: ${it.title}`, courseId: it.courseId, date: it.date, time: it.time || '', room: it.room || '', type: 'exam', source: 'import', branchId, yearId
       }))]);
       setExamImport({ open: false, url: examImport.url, status: 'idle', items: [], error: '' });
-      showToast(chosen.length === 1 ? 'Provimi u shtua.' : `${chosen.length} provime u shtuan.`, '✅');
     };
     const closeImport = () => setExamImport(prev => ({ ...prev, open: false }));
     const importSheet = examImport.open && sheetShell("Nga linku zyrtar", closeImport,
@@ -22610,7 +22512,7 @@ Nënshkrimi: _____________________`;
         ce("button", { type: "button", onClick: () => setExamSelect({ on: false, ids: [] }), className: "flex-1 h-11 rounded-[14px] bg-brand-600/10 dark:bg-brand-400/15 text-brand-700 dark:text-brand-300 text-[14.5px] font-semibold cursor-pointer" }, "Anulo"),
         ce("button", {
           type: "button", disabled: !count,
-          onClick: () => { examSelect.ids.forEach(id => removeDeadline(id)); setExamSelect({ on: false, ids: [] }); showToast(count === 1 ? 'Provimi u fshi.' : `${count} provime u fshinë.`, '✓'); },
+          onClick: () => { examSelect.ids.forEach(id => removeDeadline(id)); setExamSelect({ on: false, ids: [] }); },
           className: "flex-1 h-11 rounded-[14px] bg-red-500 text-white text-[14.5px] font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-default"
         }, count ? `Fshi (${count})` : 'Fshi'));
       return typeof ReactDOM !== 'undefined' && ReactDOM.createPortal && document.body ? ReactDOM.createPortal(node, document.body) : node;
@@ -22665,7 +22567,6 @@ Nënshkrimi: _____________________`;
       completedAt: null
     };
     setDailyRoutines(previous => [...previous, routine].sort((a, b) => (a.time || '').localeCompare(b.time || '')));
-    showToast(`“${title}” u shtua${routine.time ? ' për ' + routine.time : ''}.`, '✓');
     setTodayQuickTask({ open: false, title: '', time: '', minutes: 25, priority: 'p4' });
   };
   const openTodayFullComposer = () => {
@@ -23216,7 +23117,7 @@ Nënshkrimi: _____________________`;
         editingHomeTasks&&actions(primary)),
       openShown.length>0&&ce('div',{className:'home-task-later-list'},openShown.map(row)),
       showAllTasks&&doneToday.length>0&&ce(React.Fragment,null,ce('p',{className:'home-tasks-later-label'},appearanceText('Të kryera','Completed')),ce('div',{className:'home-task-later-list'},doneToday.map(row))),
-      !primary&&!q.open&&ce('div',{className:'home-tasks-empty'},ce('strong',{className:'text-sm'},appearanceText(total?'Detyrat e sotme u përfunduan':'Asnjë detyrë për sot',total?'Today’s tasks are complete':'No tasks for today')),!total&&ce('p',null,appearanceText('Shto çfarë do të bësh sot.','Add what you plan to do today.')),!total&&ce('button',{type:'button',onClick:openTodayQuickTask,className:'home-task-start'},appearanceText('Shto detyrën e parë','Add your first task'))),
+      !primary&&!q.open&&ce('div',{className:'home-tasks-empty'},ce('strong',{className:'text-sm'},appearanceText(total?'Detyrat e sotme u përfunduan':'Asnjë detyrë për sot',total?'Today’s tasks are complete':'No tasks for today')),!total&&ce('button',{type:'button',onClick:openTodayQuickTask,className:'home-task-start'},appearanceText('Shto detyrën e parë','Add your first task'))),
       ce('button',{type:'button',className:'home-tasks-all','aria-expanded':expandedAllTasks,onClick:()=>{setEditingHomeTasks(false);setTodayQuickTask(previous=>({...previous,open:false}));setExpandedAllTasks(value=>!value);}},appearanceText(expandedAllTasks?'Shfaq më pak':'Shiko të gjitha',expandedAllTasks?'Show less':'View all'),ce('span',{'aria-hidden':true},expandedAllTasks?'↑':'→')),
       editingHomeTasks&&ce('div',{className:'home-tasks-tools'},
         ce('button',{type:'button',onClick:()=>{setReportSelectedDate(today);setRoutineReportModalOpen(true);}},unitUiIcon('M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6','w-4 h-4'),appearanceText('Raporti i ditës','Daily report')),
@@ -23232,11 +23133,11 @@ Nënshkrimi: _____________________`;
   const scheduleMinToMinutes = hm => { const [h, m] = String(hm || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
   window.FakultetiNotifications.useBridge({
     scope: window.FakultetiLocalAccounts.databaseName('notifications'),
-    jobAlerts:kosovaJobArrivals.filter(story => !upStoryOpened[story.id]?.first &&
-      !notificationOpenedAt.has(`reminder:kosovajob:${story.id}`)).map(story => ({
-      id:`reminder:kosovajob:${story.id}`, title:`KosovaJob · ${story.title}`.slice(0, 180),
+    jobAlerts:jobArrivals.filter(story => !upStoryOpened[story.id]?.first &&
+      !notificationOpenedAt.has(jobNoticeId(story))).map(story => ({
+      id:jobNoticeId(story), title:`${story.sourceName} · ${story.title}`.slice(0, 180),
       detail:`${story.category} · ${story.company} · ${story.city}`.slice(0, 500),
-      at:kosovaJobAlerts.arrivals[story.id], target:'home'
+      at:storyNoticeAt(story), target:'home'
     })),
     allow: {exams:window.FakultetiApprovals?.can('exams'),home:window.FakultetiApprovals?.can('home'),schedule:window.FakultetiApprovals?.can('schedule')},
     deadlines: sortedDeadlines, routines: dailyRoutines.filter(isPersonalRoutine), routineDone: dailyRoutineDone, pomo, pomoSettings,
@@ -23682,6 +23583,8 @@ Nënshkrimi: _____________________`;
     const h = React.createElement;
     const firstSlide = Math.max(0, courseVideoFeedIndex - 2);
     const endSlide = Math.min(total, courseVideoFeedIndex + 3);
+    const storyText = [curVideo.title, curVideo.summary, ...(curVideo.requirements || []), ...(curVideo.qualifications || [])].filter(Boolean).join(' ');
+    const storyDuration = Math.min(60000, Math.max(curVideo.isJob ? 16000 : 8500, storyText.trim().split(/\s+/).length * 270));
     const storySpacer = (key, count) => count > 0 && h('div', {
       key, 'aria-hidden': true, style: { flex: `0 0 ${count * 100}%` }
     });
@@ -23713,7 +23616,10 @@ Nënshkrimi: _____________________`;
         h('div', { className: "story-shell w-full h-full min-h-0 flex flex-col" },
 
           h('div', { className: 'story-topbar' },
-            isPhoto && h('span', { className: 'story-status-progress', 'aria-hidden': true }),
+            isPhoto && h('span', { key:curVideo.id, className: 'story-status-progress', 'aria-hidden': true },
+              h('span', { style:{animationDuration:`${storyDuration}ms`}, onAnimationEnd:event=>{
+                if (!event.currentTarget.closest('[data-story-clock-hidden]')) scrollToVideoFeedSlide(courseVideoFeedIndex + 1, 'horizontal');
+              }})),
             h('span', { className: 'tiktok-feed-heading' }, appearanceText('Për ty', 'For you')),
             h('button', {
               type: 'button', onClick: () => setCourseVideoFeedOpen(false),
@@ -23721,7 +23627,7 @@ Nënshkrimi: _____________________`;
               'aria-label': appearanceText('Mbyll postimin', 'Close story')
             }, h('svg', { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', 'aria-hidden': true }, h('path', { d: 'M14 5l-7 7 7 7' }))),
             isPhoto && h('div', { className: 'story-status-identity' },
-              curVideo.officialNotice ? h('img', { src:curVideo.sourceLogo, alt:'', className:'story-official-logo' })
+              curVideo.sourceLogo ? h('img', { src:curVideo.sourceLogo, alt:'', className:'story-official-logo' })
                 : curVideo.externalStory ? h('span', { className: 'story-up-source-mark', 'aria-hidden': true }, curVideo.sourceMark || 'UP')
                 : h('img', { src: './assets/fakulteti-online-logo-dark-192.png', alt: '' }),
               h('div', null,
@@ -26528,7 +26434,6 @@ Nënshkrimi: _____________________`;
             }
           };
         });
-        alert('Rasti u shtua me sukses si "Shtesë nga Profesori"!');
       },
       className: "px-3 py-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 text-xs font-semibold hover:bg-indigo-500/20 transition-colors"
     }, "+ Rast Studimor"), /*#__PURE__*/React.createElement("label", {
@@ -26999,8 +26904,8 @@ Nënshkrimi: _____________________`;
   }, "Anulo"), /*#__PURE__*/React.createElement("button", {
     onClick: saveSyllabusDraft,
     className: "px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-sm"
-  }, role === 'instructor' || role === 'admin' ? 'Publiko syllabus-in' : 'Ruaj kopjen time'))))), routinePendingRemoval && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-[70] flex items-center justify-center p-4",
+  }, role === 'instructor' || role === 'admin' ? 'Publiko syllabus-in' : 'Ruaj kopjen time'))))), routinePendingRemoval && /*#__PURE__*/React.createElement(ModalPortal, null, /*#__PURE__*/React.createElement("div", {
+    className: "fixed inset-0 z-[999999] flex items-center justify-center p-4",
     role: "dialog",
     "aria-modal": "true",
     "aria-labelledby": "remove-activity-title"
@@ -27030,7 +26935,7 @@ Nënshkrimi: _____________________`;
     type: "button",
     onClick: confirmRemoveDailyRoutine,
     className: "min-h-11 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-sm"
-  }, "Largoje")))), pdfDraft && /*#__PURE__*/React.createElement("div", {
+  }, "Largoje"))))), pdfDraft && /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-0 z-50 flex items-center justify-center p-4",
     role: "dialog",
     "aria-modal": "true",
@@ -27112,7 +27017,6 @@ Nënshkrimi: _____________________`;
         };
       });
       setPdfDraft(null);
-      alert('Ligjërata u ruajt dhe formësua me sukses!');
     },
     className: "px-6 py-3 rounded-xl font-bold bg-brand-600 hover:bg-brand-500 text-white shadow-lg transition-all"
   }, "Ruaj Leksionin")))), /*#__PURE__*/React.createElement(ToastContainer, {

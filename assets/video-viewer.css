@@ -251,8 +251,18 @@
   inset:7px 10px auto;
   height:2px;
   border-radius:4px;
-  background:#ffffffc9;
+  background:#ffffff4a;
+  overflow:hidden;
   pointer-events:none;
+}
+.story-status-progress > span {
+  display:block; width:100%; height:100%; border-radius:inherit; background:#fff;
+  transform-origin:left; animation:story-progress-fill linear both;
+}
+@keyframes story-progress-fill { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+.course-video-stories:is([data-holding="true"],[data-story-clock-hidden]) .story-status-progress > span,
+.course-video-stories:has(.story-stage[data-dragging], [data-story-scroll]:active, [data-story-scroll]:focus-visible) .story-status-progress > span {
+  animation-play-state:paused;
 }
 .course-video-stories .story-status-identity {
   display:flex;
@@ -331,7 +341,7 @@
   position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0;
 }
 .up-story-artwork-photo[data-loaded="true"] { opacity:1; }
-.up-story-company-logo { box-sizing:border-box; padding:6px; background:#fff; object-fit:contain; }
+.up-story-company-logo { box-sizing:border-box; padding:6px; background:#fff; object-fit:contain; opacity:1; }
 .up-story-thumb-label {
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
   width:100%; text-align:center; overflow-wrap:anywhere; color:var(--ink); font-size:11px; line-height:14px; font-weight:650;
@@ -347,7 +357,7 @@
 .up-story-source-badge[data-source="kosovajob"] { width:25px; height:16px; }
 .up-story-source-badge[data-source="superpuna"] { background:#080808; }
 .up-story-artwork-photo.up-story-official-logo {
-  object-fit:contain; padding:8px; background:#fff; box-sizing:border-box;
+  object-fit:contain; padding:8px; background:#fff; box-sizing:border-box; opacity:1;
 }
 .course-video-stories .up-story-image .up-story-official-logo { padding:clamp(20px,8vw,48px); }
 .course-video-stories .story-status-identity .story-official-logo {
