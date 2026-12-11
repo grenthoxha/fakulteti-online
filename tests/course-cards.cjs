@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'fakulteti-online.html'),'utf8');
+const root=path.resolve(__dirname,'..'),html=require('../scripts/app-source.cjs')();
 const part=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a))),line=a=>part(a,'\n');
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(x=>x!=null&&x!==false)});
 const nodes=t=>t&&typeof t==='object'?[t,...t.children.flatMap(nodes)]:[];
@@ -224,6 +224,5 @@ const denied = sharedCourse('?course=course-a',false,[course]);
 ok(denied.opened.length===0&&denied.messages.length===0,'accounts without course permissions do not process course links');
 const missing = sharedCourse('?course=unknown',true,[course]);
 ok(missing.opened.length===0&&missing.messages.length===1,'unknown course links leave navigation intact and explain the missing subject');
-for(const mirror of ['github-publish/index.html','github-publish/fakulteti-online.html'])ok(fs.readFileSync(path.join(root,mirror),'utf8')===html,'HTML mirror matches');
 console.log(`PASS: ${checks} course card checks — staff roles, programme/year/group scope, missing names, progress and navigation.`);
 module.exports={html,h,nodes,text,context:c,selected,course};

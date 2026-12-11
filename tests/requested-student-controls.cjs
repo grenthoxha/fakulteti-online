@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync('fakulteti-online.html','utf8');
+const html=require('../scripts/app-source.cjs')();
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(n=>n!=null&&n!==false)});
 const nodes=n=>n&&typeof n==='object'?[n,...n.children.flatMap(nodes)]:[];
 const text=n=>n&&typeof n==='object'?n.children.map(text).join(''):String(n??'');

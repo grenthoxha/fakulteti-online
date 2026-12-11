@@ -36,7 +36,6 @@ const length=calls.length;emit('fakulteti:widget-command',{kind:'pomo',scope:'ot
 emit('fakulteti:widget-command',{kind:'pomo',scope:options.scope,id:'bad',pomo:{...options.pomo,total:-1}});ok(calls.length===length,'malformed timer command rejected');
 emit('fakulteti:widget-command',{kind:'open',scope:options.scope,target:'schedule'});ok(calls.at(-1)==='schedule','schedule destination retained');
 root.FakultetiApprovals.policy.status='suspended';timer();ok(sent.at(-1)==='widget-clear','suspended account clears native snapshot');cleanup();ok([...listeners.values()].every(set=>set.size===0),'bridge listeners cleaned up');
-const html=fs.readFileSync('fakulteti-online.html','utf8');ok(html.includes('onHydrated: () => setAndroidWidgetsHydrated(true)')&&html.includes('if (!androidWidgetsHydrated) return;'),'timer completion waits for native pause reconciliation');
+const html=require('../scripts/app-source.cjs')();ok(html.includes('onHydrated: () => setAndroidWidgetsHydrated(true)')&&html.includes('if (!androidWidgetsHydrated) return;'),'timer completion waits for native pause reconciliation');
 for(const file of ['assets/local-accounts.js','assets/local-auth-ui.js','assets/account-approvals.js'])ok(fs.readFileSync(file,'utf8').includes("send('widget-clear')"),'clear widgets on auth boundary '+file);
-if(fs.existsSync('github-publish/assets'))for(const file of ['android-widgets.js','local-accounts.js','local-auth-ui.js','account-approvals.js'])ok(fs.readFileSync('assets/'+file).equals(fs.readFileSync('github-publish/assets/'+file)),'asset mirror '+file);
 console.log(`PASS: ${checks} widget account isolation, source freshness, official times, replacements, timer reconciliation and integration checks.`);

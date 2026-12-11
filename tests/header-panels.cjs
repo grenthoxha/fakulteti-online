@@ -1,6 +1,6 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'fakulteti-online.html'), 'utf8');
+const html = require('../scripts/app-source.cjs')();
 const section = (a,b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
 const h = (type, props, ...children) => ({type, props:props || {}, children:children.flat(Infinity).filter(x=>x!=null && x!==false)});
 const nodes = t => t && typeof t === 'object' ? [t,...t.children.flatMap(nodes)] : [];
@@ -120,7 +120,7 @@ input.props.onChange({target:{value:'Etika'}});ok(searchActions.pop()[1]==='Etik
 input.props.onKeyDown({key:'Enter'});ok(searchActions.pop()==='remember','header Enter remembers search');
 input.props.onKeyDown({key:'Escape'});ok(searchActions.pop()==='close','header Escape closes search');
 ok(html.includes('searchOpen && renderHeaderSearchInput()'),'actual app header owns input renderer');
-const appHeader=section('  }, /*#__PURE__*/React.createElement("header", {\r\n    className: `app-header','  }, view === \'course\'');
+const appHeader=section('  }, /*#__PURE__*/React.createElement("header", {\n    className: `app-header','  }, view === \'course\'');
 ok(appHeader.indexOf('app-header-identity')<appHeader.indexOf('searchOpen && renderHeaderSearchInput()'),'identity stays before expanded search');
 ok(appHeader.indexOf('unit-brand-name')<appHeader.indexOf('searchOpen && renderHeaderSearchInput()'),'name remains next to logo during search');
 ok(!html.includes('.app-header.is-searching > div:not(.header-search-heading)'),'search does not hide the identity block');
@@ -169,6 +169,5 @@ const open=vm.createContext(Object.fromEntries(['NotificationPreviewOpen','Notif
 vm.runInContext(section('  const openHeaderSearch =','  const headerPanelOpen =')+'openHeaderSearch();',open);
 ok(JSON.stringify(opening)==='[["NotificationPreviewOpen",false],["NotificationCenterOpen",false],["GroupMessagesOpen",false],["SearchOpen",true]]','search excludes other header panels');
 
-for(const name of ['github-publish/index.html','github-publish/fakulteti-online.html']) ok(fs.readFileSync(path.join(root,name),'utf8')===html,'HTML mirror matches');
 console.log(`PASS: ${checks} header panel checks — notification actions, full center, search navigation/filters, chat entry, and mirrors.`);
 module.exports={html,section,notificationFixture,h,searchContext:c,messageContext:m,nodes,text,find};

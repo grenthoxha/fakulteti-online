@@ -37,11 +37,24 @@
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 15000);
     try {
       const response = await root.fetch(SERVICE + path, {method, cache:'no-store', credentials:'omit', signal:abort.signal,
-        headers:{'Content-Type':'application/json','X-Fakulteti-Id':who.id,'X-Fakulteti-Time':time,'X-Fakulteti-Nonce':nonce,'X-Fakulteti-Signature':signature}, ...(body ? {body} : {})});
+        headers:{'Content-Type':'application/json',...(path === '/api/admin/requests' && {Accept:'application/vnd.fakulteti.requests-page+json'}),'X-Fakulteti-Id':who.id,'X-Fakulteti-Time':time,'X-Fakulteti-Nonce':nonce,'X-Fakulteti-Signature':signature}, ...(body ? {body} : {})});
       let result; try { result = await response.json(); } catch { throw Error('SERVICE_UNAVAILABLE'); }
       if (!response.ok) { if(result.error==='SESSION_REVOKED'){storage.removeItem(KEYS.cache);accounts.signOut();root.location.reload();} throw Error(result.error || 'SERVICE_UNAVAILABLE'); }
       return result;
     } finally { clearTimeout(timer); }
+  }
+  async function listRequests() {
+    const first = await call('/api/admin/requests');
+    let cursor = first.nextCursor;
+    const seen = new Set();
+    while (cursor) {
+      if (!/^\d{1,16}-[a-f0-9]{64}$/.test(cursor) || seen.has(cursor)) throw Error('SERVICE_UNAVAILABLE');
+      seen.add(cursor);
+      const page = await call('/api/admin/requests/page/' + cursor);
+      first.requests.push(...page.requests);
+      cursor = page.nextCursor;
+    }
+    return first;
   }
   function applicant() {
     const account = accounts.current();
@@ -119,11 +132,11 @@
     accessActivity: () => call('/api/admin/access'), accessSession:sessionId=>call('/api/access-session','POST',{sessionId}),
     alertsEnroll:()=>call('/api/admin/alerts','POST',{}),alertsRevoke:()=>call('/api/admin/alerts','DELETE'),
     accountAlertsEnroll:()=>call('/api/account/alerts','POST',{}),accountAlertsRevoke:()=>call('/api/account/alerts','DELETE'),
-    list: () => call('/api/admin/requests'), update: async (id, policy) => {const result=await call('/api/admin/requests/' + id,'PATCH',policy);root.dispatchEvent(new CustomEvent('fakulteti:requests-updated'));return result;} };
+    list: listRequests, update: async (id, policy) => {const result=await call('/api/admin/requests/' + id,'PATCH',policy);root.dispatchEvent(new CustomEvent('fakulteti:requests-updated'));return result;} };
 
   const h = React.createElement, {useState,useEffect,useRef} = React;
   const icon = path => h('svg',{width:22,height:22,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:path}));
-  const brand = () => h('div',{className:'approval-brand'},h('img',{src:root.document.documentElement.classList.contains('dark')?'./assets/fakulteti-online-logo-dark.png':'./assets/fakulteti-online-logo.png',alt:'',width:36,height:36}),h('strong',null,'Fakulteti'));
+  const brand = () => h('div',{className:'approval-brand'},h('img',{src:root.document.documentElement.classList.contains('dark')?'./assets/fakulteti-online-logo-dark-192.png':'./assets/fakulteti-online-logo-192.png',alt:'',width:36,height:36}),h('strong',null,'Fakulteti'));
   const errorText = error => ({ ADMIN_ALREADY_LINKED:'Administrimi është lidhur në një pajisje tjetër.', POLICY_CHANGED:'Kërkesa ndryshoi. Rifresko listën dhe rihap kërkesën.', PROFILE_CHANGED:'Përdoruesi e ndryshoi profilin. Rifresko listën dhe rihap kërkesën para ruajtjes.', ACADEMIC_INVALID:'Zgjidh fakultetin, drejtimin, vitin dhe semestrin përkatës.', MIGRATION_REQUIRED:'Përdoruesi duhet ta lidhë llogarinë online para caktimit të drejtimit.', PROFILE_REQUIRED:'Plotëso emrin dhe mbiemrin për ta dërguar kërkesën.', RATE_LIMITED:'Ka shumë kërkesa. Provo përsëri pas pak.', ADMIN_REQUIRED:'Vetëm administratori i lidhur mund ta kryejë këtë veprim.', SIGNATURE_INVALID:'Kontrollo datën dhe orën e pajisjes dhe provo përsëri.' }[error?.message] || 'Lidhja me aprovimet nuk u krye. Provo përsëri me internet.');
   const academicOf = profile => Object.fromEntries(['faculty','branch','year','semester'].map(key=>[key,String(profile?.[key]||'')]));
   function AdminDeviceLink() {
@@ -194,7 +207,7 @@
     // Only cold entry waits behind the logo. Background checks keep the approved tree mounted.
     if(!policy && busy && !needsProfile && !error) return h('main',{className:'approval-launch',role:'status','aria-label':'Po ngarkohet Fakulteti','aria-busy':true},
       h('div',{className:'approval-launch-content','aria-hidden':true},
-        h('div',{className:'approval-launch-mark'},h('img',{src:root.document.documentElement.classList.contains('dark')?'./assets/fakulteti-online-logo-dark.png':'./assets/fakulteti-online-logo.png',alt:'Fakulteti',width:80,height:80}))));
+        h('div',{className:'approval-launch-mark'},h('img',{src:root.document.documentElement.classList.contains('dark')?'./assets/fakulteti-online-logo-dark-192.png':'./assets/fakulteti-online-logo-192.png',alt:'Fakulteti',width:80,height:80}))));
     const status=policy?.status || 'loading';
     const titles={pending:'Në pritje të aprovimit',rejected:'Kërkesa nuk u aprovua',suspended:'Qasja është pezulluar',loading:needsProfile?'Plotëso profilin':'Kërkesa për aprovim'};
     return h('main',{className:'approval-wait-page'},h('section',{className:'approval-wait-card card-surface border border-default'},brand(),

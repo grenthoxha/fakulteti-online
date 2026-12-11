@@ -18,7 +18,7 @@
     const verifyAdmin=!television&&administratorAccount;
     const copy=async()=>{try{await root.navigator.clipboard.writeText(publicURL);setCopied(true);setCopyError(false);}catch{setCopyError(true);}};
     return h('main',{className:'phone-entry-page'},h('section',{className:'phone-entry-card','aria-labelledby':'phone-entry-title'},
-      h('div',{className:'phone-entry-brand'},h('img',{src:'./assets/fakulteti-online-logo.png',alt:'',width:38,height:38}),h('span',null,'Fakulteti')),
+      h('div',{className:'phone-entry-brand'},h('img',{src:'./assets/fakulteti-online-logo-192.png',alt:'',width:38,height:38}),h('span',null,'Fakulteti')),
       h('div',{className:'phone-entry-device','aria-hidden':true},h('svg',{viewBox:'0 0 96 128',fill:'none'},h('rect',{x:16,y:5,width:64,height:116,rx:16,stroke:'currentColor',strokeWidth:3}),h('path',{d:'M37 14h22M39 111h18',stroke:'currentColor',strokeWidth:3,strokeLinecap:'round'}),h('path',{d:'m35 62 10 10 19-23',stroke:'currentColor',strokeWidth:4,strokeLinecap:'round',strokeLinejoin:'round'}))),
       h('h1',{id:'phone-entry-title'},television?'TV-ja nuk mbështetet':verifyAdmin?'Verifiko administrimin':'Kthehu në telefon'),
       h('p',{className:'phone-entry-description'},television?'Fakulteti nuk hapet në TV. Vazhdo në telefon ose, për administrim, në kompjuter.':verifyAdmin?(adminLink?'Je kyçur. Lidhe këtë pajisje për të hapur administrimin.':'Je kyçur. Qasja e administratorit kontrollohet online.'):'Për studentët, hape Fakulteti në Android ose iPhone. Administratori mund të hyjë edhe nga kjo pajisje.'),

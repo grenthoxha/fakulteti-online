@@ -45,5 +45,5 @@ body=source[source.index('public final class RoomWatchReminders'):].replace('pub
 folder=root/'.build/room-watch-tests';folder.mkdir(parents=True,exist_ok=True)
 (folder/'RoomWatchTest.java').write_text(prefix+body+'\n}',encoding='utf-8')
 java=Path(os.environ['JAVA_HOME'])/'bin';jar=root/'.build/widget-tests/json.jar'
-subprocess.run([str(java/'javac.exe'),'--release','17','-cp',str(jar),str(folder/'RoomWatchTest.java')],check=True)
-subprocess.run([str(java/'java.exe'),'-cp',str(folder)+os.pathsep+str(jar),'RoomWatchTest'],check=True)
+subprocess.run([str(java/'javac'),'--release','17','-encoding','UTF-8','-cp',str(jar),str(folder/'RoomWatchTest.java')],check=True)
+subprocess.run([str(java/'java'),'-cp',str(folder)+os.pathsep+str(jar),'RoomWatchTest'],check=True)

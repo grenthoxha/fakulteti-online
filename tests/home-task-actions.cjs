@@ -1,5 +1,5 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const html = fs.readFileSync('fakulteti-online.html', 'utf8');
+const html = require('../scripts/app-source.cjs')();
 const begin = html.indexOf('  const renderTodayTasksMinimal =');
 const end = html.indexOf('  const scheduleMinDaySessions', begin);
 const code = html.slice(begin, end) + '\nthis.render=renderTodayTasksMinimal;';
@@ -49,5 +49,4 @@ ok(f.c.todayQuickTask.title === 'Unfinished draft', 'changing modes preserves th
 byClass(tree, 'home-tasks-all')[0].props.onClick(); tree = f.render();
 ok(!f.c.todayQuickTask.open && editControls(tree).length === 0, 'view all closes an explicitly opened composer as well');
 const empty = fixture(true); tree = empty.render(); ok(!byLabel(tree, 'Ndrysho detyrat') && byLabel(tree, 'Shto detyrë'), 'empty state keeps add available without unnecessary edit controls');
-for (const mirror of ['github-publish/index.html', 'github-publish/fakulteti-online.html']) ok(fs.readFileSync(mirror, 'utf8') === html, 'published HTML matches source');
 console.log(`PASS: ${checks} task preview, list-only expansion, explicit editing and preserved task actions checks`);

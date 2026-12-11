@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 function academicCatalog(root = path.resolve(__dirname, '..')) {
-  const html = fs.readFileSync(path.join(root, 'fakulteti-online.html'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'src/runtime.js'), 'utf8');
   const slice = (start, end) => html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)));
   const roman = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
   const psychology = JSON.parse(fs.readFileSync(path.join(root,'assets/psychology-programme-2026.json'),'utf8'));
@@ -16,6 +16,7 @@ function academicCatalog(root = path.resolve(__dirname, '..')) {
   vm.runInContext(slice('const BRANCHES =', '/* End faculty context helpers. */'), c);
   const fallback = html.match(/^const FILOZOFIKU_ROOMS_FALLBACK = (.+);$/m);
   c.FILOZOFIKU_ROOMS_FALLBACK = JSON.parse(fallback[1]);
+  vm.runInContext(slice('const SOCIAL_WORK_PSYCHOLOGY_PREVIEW =', 'function installFilozofiku'), c);
   vm.runInContext(slice('function installFilozofikuScheduleDirections(data)', 'function getCourseTeachingStaff'), c);
   return JSON.parse(vm.runInContext(`JSON.stringify(UNIT_FACULTIES.map(f => ({id:f.id,label:f.label,programmes:getFacultyBranches(f.id).map(b => ({id:b.id,label:b.label,level:getBranchStudyLevel(b),years:b.years.map(y => ({id:String(y.id),label:y.label,semesters:y.semesters.map(s => ({id:String(s.id),label:s.label}))}))}))})).filter(f=>f.programmes.length))`, c));
 }

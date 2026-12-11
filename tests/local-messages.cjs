@@ -1,6 +1,6 @@
 // Test dependency: npm install --prefix tmp/message-test-deps fake-indexeddb@6.2.8
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path'),crypto=require('node:crypto');
-const {indexedDB,IDBKeyRange,IDBObjectStore}=require(process.env.FAKE_INDEXEDDB_PATH||'../tmp/message-test-deps/node_modules/fake-indexeddb');
+const {indexedDB,IDBKeyRange,IDBObjectStore}=require(process.env.FAKE_INDEXEDDB_PATH||'fake-indexeddb');
 let actor={id:'a',email:'arta@example.test'},checks=0;
 const values=new Map([['u_real_name','Arta Hoxha']]);
 const root={crypto,indexedDB,IDBKeyRange,FakultetiLocalAccounts:{current:()=>actor,databaseName:base=>base+'-'+actor.id,storage:{getItem:key=>values.get(key)}}};

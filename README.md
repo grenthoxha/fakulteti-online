@@ -146,3 +146,7 @@ Administratori i verifikuar merr njoftime për kërkesa të reja, hyrje në llog
 Njoftimet përdorin logon e Fakultetit dhe hapin administrimin. Hyrjet e reja shfaqen edhe te zilja në app. Kërkesa ose ngjarja e njëjtë nuk njoftohet sërish gjatë ndërrimit të faqeve, rifreskimit ose rikthimit nga sfondi. Shërbimi regjistron vetëm identitetin e llogarisë, llojin e qasjes dhe kohën; nuk dërgon shënime, materiale apo fjalëkalime. Kredenciali i leximit në sfond merr vetëm numra dhe identifikues anonimë, me kontrollin ekzistues të administratorit dhe revokimit.
 
 Administratori mund ta hapë app-in edhe në kompjuter ose tablet, pas verifikimit online. Studentët ruajnë hyrjen vetëm nga telefoni. Pajisjet TV të identifikuara mbeten të bllokuara edhe për administratorin. Flamuri lokal, emri ose emaili pa verifikim nuk e hap përjashtimin.
+
+## Zhvillimi dhe verifikimi
+
+Burimi i aplikacionit gjendet në `src/`. Me Node 24 përdor `npm ci --ignore-scripts`, `npm run build` dhe `npm test`. Ndërtimi përditëson të dyja hyrjet HTML të GitHub Pages. [Auditimi, matjet, testet dhe rikthimi i versionit](docs/phase-1.md)

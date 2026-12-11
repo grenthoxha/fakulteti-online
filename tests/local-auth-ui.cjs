@@ -25,7 +25,6 @@ const installedStorage=new Map();f=fixture({storage:installedStorage});f.render(
 f=fixture({legacyMedia:true});f.render();f.events['media:(display-mode: minimal-ui):change']({matches:true});ok(text(f.render()).includes('Mirë se erdhe'));f.unmount();ok(Object.keys(f.events).length===0);
 f=fixture({standalone:true,blockedStorage:true});ok(text(f.render()).includes('Mirë se erdhe'));f=fixture({blockedStorage:true});ok(text(f.render()).includes('Mëso më lehtë.'));
 f=fixture({adminOnly:true});t=f.render();ok(text(t).includes('Administrimi')&&fields(t).length===2&&!nodes(t).some(n=>n.props.role==='tab'),'desktop administrator entry has only sign-in, with no registration or public introduction');
-const html=fs.readFileSync('fakulteti-online.html','utf8');ok(html.includes('window.FakultetiPhoneEntry?.Entry'),'authenticated accounts keep the existing entry');ok(html.includes('local-auth-ui.js?v=14'));ok(html.includes('installed = true; window.FakultetiInstalledEntry?.remember();'),'installation remembered even while signed in');
-if(fs.existsSync('github-publish'))ok(fs.readFileSync('assets/local-auth-ui.js').equals(fs.readFileSync('github-publish/assets/local-auth-ui.js')));
+const html=require('../scripts/app-source.cjs')();ok(html.includes('window.FakultetiPhoneEntry?.Entry'),'authenticated accounts keep the existing entry');ok(html.includes('local-auth-ui.js?v=14'));ok(html.includes('installed = true; window.FakultetiInstalledEntry?.remember();'),'installation remembered even while signed in');
 console.log(`PASS: ${checks} installed-app entry, browser intro, registration, ASK, sign-in, recovery and session-preservation checks`);
 })().catch(e=>{console.error(e);process.exitCode=1});

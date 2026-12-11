@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'fakulteti-online.html'),'utf8');
+const root=path.resolve(__dirname,'..'),html=require('../scripts/app-source.cjs')();
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(x=>x!=null&&x!==false)}),nodes=t=>t&&typeof t==='object'?[t,...t.children.flatMap(nodes)]:[],text=t=>t&&typeof t==='object'?t.children.map(text).join(''):String(t??'');
 let checks=0;const ok=(value,label)=>{assert(value,label);checks++;};
 function context(protocol='file:') {
@@ -32,7 +32,6 @@ const tick=()=>new Promise(setImmediate);
   ok(loaded.files.length===index[id].count,'file count matches '+id);
   ok(loaded.files.every(f=>/^https:\/\/fakulteti-aprovimet\.personalebuds\.chatgpt\.site\/api\/materials\/[a-f0-9]{32}\.[a-z0-9]{1,8}\?download=1$/.test(f.url)&&/^[a-f0-9]{64}$/.test(f.sha256)&&/^[a-f0-9]{32}\.(?:pdf|jpg|json)$/.test(f.preview.path)&&['pdf','image','text','table','archive'].includes(f.preview.type)&&!f.url.includes('ouid=')&&Number.isFinite(f.size)&&f.size>=0&&api.categories[f.category]),'app original URLs, hashes and native previews valid '+id);
   const entries=api.buildEntries(loaded.files),flat=entries.flatMap(e=>e.files);ok(flat.length===loaded.files.length&&new Set(flat.map(f=>f.id)).size===flat.length,'grouping keeps every file exactly once '+id);all.push(...loaded.files);
-  ok(fs.readFileSync(path.join(root,'github-publish/assets/course-materials/'+id+'.js'),'utf8')===fs.readFileSync(path.join(root,'assets/course-materials/'+id+'.js'),'utf8'),'course catalogue mirror matches '+id);
  }
  ok(all.length===1335&&new Set(all.map(f=>f.id)).size===1335,'all 1335 learning files are covered once');
  ok(all.every(f=>f.title!=='.DS_Store'&&f.title!=='WhatsApp Image 2026-04-15 at 21.21.51.jpeg'),'technical files and verified repeated advertisement excluded');
@@ -110,7 +109,6 @@ const tick=()=>new Promise(setImmediate);
  scanned.length=0;
  await api.searchBookCollection(libraryBooks, 'kujtesa', librarySignal.signal, update=>{if(update.active.length===2) librarySignal.abort();}, scan);
  ok(scanned.length===2, 'cancelled search never starts the remaining books');
- for(const file of ['course-materials.js','course-materials.css','course-materials-index.js','course-material-reader.js','course-material-reader.css','vendor/pdfjs/VERSION.txt','vendor/pdfjs/LICENSE'])ok(fs.readFileSync(path.join(root,'assets',file),'utf8')===fs.readFileSync(path.join(root,'github-publish/assets',file),'utf8'),'asset mirror matches '+file);
  ok(!html.includes('downloadCourseSyllabus')&&!html.includes('Shkarko programin (PDF)'), 'course menu has no syllabus-download action');
  console.log(`PASS: ${checks} course library checks — complete mapping, lazy loading, filters, native previews, galleries, permissions and account scope.`);
 })();

@@ -24,7 +24,7 @@ assert.equal(plan({deadlines:[...exams,...exams]}).length,2);
 jobs=plan({deadlines:[{...exams[0],date:'2027-01-15'}],routines:Array.from({length:30},(_,i)=>({...routine,id:'r'+i,recurrence:'daily'}))});assert.equal(jobs.length,60);assert(jobs.some(j=>j.id.startsWith('reminder:exam:exam-a:day:')));
 const native=fs.readFileSync('android-native/src/io/github/grenthoxha/fakultetionline/ScheduledReminders.java','utf8');assert(native.includes('delivered'));assert(native.includes('setExactAndAllowWhileIdle'));assert(native.includes('setAndAllowWhileIdle'));assert(native.includes('VISIBILITY_PRIVATE'));
 const manifest=fs.readFileSync('android-native/AndroidManifest.xml','utf8');assert(manifest.includes('RECEIVE_BOOT_COMPLETED'));assert(manifest.includes('.ScheduledReminders'));
-const html=fs.readFileSync('fakulteti-online.html','utf8');assert(html.includes('FakultetiNotifications.useBridge'));assert(!html.includes('const checkUpcomingRoutines ='));assert(html.includes('FakultetiNotifications.Settings'));
+const html=require('../scripts/app-source.cjs')();assert(html.includes('FakultetiNotifications.useBridge'));assert(!html.includes('const checkUpcomingRoutines ='));assert(html.includes('FakultetiNotifications.Settings'));
 assert(!/fetch\(/.test(fs.readFileSync('assets/notifications.js','utf8')));
 (async()=>{
 let requested=0,shown=[];root.Notification={permission:'default',requestPermission:async()=>{requested++;return 'granted';}};

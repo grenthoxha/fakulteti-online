@@ -72,5 +72,5 @@ public class ApprovalAlertTest {
 folder=root/'.build/approval-alert-tests';folder.mkdir(parents=True,exist_ok=True)
 (folder/'ApprovalAlertTest.java').write_text(prefix+body+'\n}',encoding='utf-8')
 java=Path(os.environ['JAVA_HOME'])/'bin';jar=root/'.build/widget-tests/json.jar'
-subprocess.run([str(java/'javac.exe'),'--release','17','-cp',str(jar),str(folder/'ApprovalAlertTest.java')],check=True)
-subprocess.run([str(java/'java.exe'),'-cp',str(folder)+os.pathsep+str(jar),'ApprovalAlertTest'],check=True)
+subprocess.run([str(java/'javac'),'--release','17','-encoding','UTF-8','-cp',str(jar),str(folder/'ApprovalAlertTest.java')],check=True)
+subprocess.run([str(java/'java'),'-cp',str(folder)+os.pathsep+str(jar),'ApprovalAlertTest'],check=True)

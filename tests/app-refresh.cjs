@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync('assets/app-refresh.js','utf8'),html=fs.readFileSync('fakulteti-online.html','utf8');
+const source=fs.readFileSync('assets/app-refresh.js','utf8'),html=require('../scripts/app-source.cjs')();
 let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
 function events(target={}){const map=new Map();return Object.assign(target,{listeners:map,addEventListener(k,f){if(!map.has(k))map.set(k,new Set());map.get(k).add(f);},removeEventListener(k,f){map.get(k)?.delete(f);},emit(k,e={}){map.get(k)?.forEach(f=>f(e));}});}
 function fixture(options={}){
