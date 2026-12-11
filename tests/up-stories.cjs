@@ -254,7 +254,8 @@ assert.equal(matchesStorySector({isJob:true,source:'superpuna',title:'Zyrtar i T
 assert.equal(matchesStorySector({isJob:true,source:'superpuna',sector:'information_technology',title:'Inxhinier'},'computing'),true);
 assert.equal(matchesStorySector({isJob:true,source:'kosovajob',field:'computing'},'computing'),true);
 assert.equal(matchesStorySector({isJob:true,source:'kosovajob',title:'Arkëtar'},'computing'),false);
-assert.equal(matchesStorySector(master,'computing'),false);
+assert.equal(matchesStorySector(master,'computing'),true);
+assert.equal(matchesStorySector({officialNotice:true,source:'mash'},'psychology'),true);
 assert.equal(readStorySector(storage),'all');
 writeStorySector(storage,'computing');
 assert.equal(readStorySector(storage),'computing');

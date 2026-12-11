@@ -49,4 +49,7 @@ ok(f.c.todayQuickTask.title === 'Unfinished draft', 'changing modes preserves th
 byClass(tree, 'home-tasks-all')[0].props.onClick(); tree = f.render();
 ok(!f.c.todayQuickTask.open && editControls(tree).length === 0, 'view all closes an explicitly opened composer as well');
 const empty = fixture(true); tree = empty.render(); ok(!byLabel(tree, 'Ndrysho detyrat') && byLabel(tree, 'Shto detyrë'), 'empty state keeps add available without unnecessary edit controls');
+ok(!text(tree).includes('Shto detyrën e parë'), 'the empty state has no duplicate add button');
+byLabel(tree, 'Shto detyrë').props.onClick();
+ok(nodes(empty.render()).some(n => n.type === 'form'), 'the header plus still opens the task form');
 console.log(`PASS: ${checks} task preview, list-only expansion, explicit editing and preserved task actions checks`);

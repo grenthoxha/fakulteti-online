@@ -30,7 +30,7 @@
     if (/shit|sales|kamerier|kuzhin|barist|sherbim|customer service|retail/.test(name)) return 'commerce';
     return 'other';
   }
-  const matchesStorySector = (story, sector) => sector === 'all' || Boolean(story.isJob && jobStorySector(story) === sector);
+  const matchesStorySector = (story, sector) => !story.isJob || sector === 'all' || jobStorySector(story) === sector;
   const storySectorKey = 'u_story_sector_v1';
   function readStorySector(storage) {
     try {
@@ -62,7 +62,7 @@
   const storySources = [
     {id:'university', label:'Universiteti i Prishtinës', logo:universityLogo},
     ...Object.entries(officialPublishers).map(([id, publisher]) => ({id, label:publisher.label, logo:publisher.sourceLogo})),
-    ...Object.entries(jobSources).map(([id, publisher]) => ({id, label:publisher.name, logo:publisher.logo}))
+    ...Object.entries(jobSources).map(([id, publisher]) => ({id, label:publisher.name, logo:publisher.logo, isJob:true}))
   ];
   const sourceSettingsKey = 'u_story_sources_v1';
   function readSourceSettings(storage) {
@@ -92,7 +92,6 @@
   function parseOfficialNotices(data, now = Date.now()) {
     if (data?.version !== 1 || !data.sources || !Object.keys(officialSections).every(key => Array.isArray(data.sources[key]))) return null;
     const notices = new Map();
-    const formatDeadline = new Intl.DateTimeFormat('sq', {timeZone:'Europe/Belgrade',dateStyle:'long'});
     for (const [section,source] of Object.entries(officialSections)) {
       const publisher = officialPublishers[source];
       for (const item of data.sources[section].slice(0,12)) {
@@ -108,7 +107,7 @@
           id:item.id, title:item.title, label:item.title, startsAt, endsAt:new Date(ends).toISOString(),
           published:new Date(startsAt).toISOString().slice(0,10),
           deadline:Number.isFinite(deadline) ? new Date(deadline).toISOString() : undefined,
-          deadlineLabel:Number.isFinite(deadline) ? formatDeadline.format(deadline) : undefined,
+          deadlineLabel:Number.isFinite(deadline) ? officialDeadlineLabel(deadline, item.deadlineHasTime === true) : undefined,
           source, sourceUrl, sourceName:publisher.label, sourceLogo:publisher.sourceLogo, thumbnail,
           summary:typeof item.summary === 'string' ? item.summary.slice(0,160) : '',
           category:typeof item.category === 'string' ? item.category.slice(0,80) : publisher.label,
@@ -117,6 +116,17 @@
       }
     }
     return [...notices.values()].sort((a,b)=>b.startsAt-a.startsAt);
+  }
+
+  const officialMonths = ['janar', 'shkurt', 'mars', 'prill', 'maj', 'qershor', 'korrik', 'gusht', 'shtator', 'tetor', 'nëntor', 'dhjetor'];
+  const kosovoDate = new Intl.DateTimeFormat('en-GB', {
+    timeZone:'Europe/Belgrade', day:'numeric', month:'numeric', year:'numeric',
+    hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+  });
+  function officialDeadlineLabel(timestamp, timed) {
+    const date = Object.fromEntries(kosovoDate.formatToParts(timestamp).map(({type,value}) => [type,value]));
+    const label = Number(date.day) + ' ' + officialMonths[Number(date.month) - 1] + ' ' + date.year;
+    return timed ? label + ', ora ' + date.hour + ':' + date.minute : label;
   }
 
   let officialRequest, lastOfficialNotices, officialRefreshAt = 0;

@@ -6,12 +6,18 @@
   const defaults={enabled:true,exams:true,deadlines:true,schedule:true,routines:true};
   const settings=()=>{try{return {...defaults,...JSON.parse(root.FakultetiLocalAccounts.storage.getItem(KEY)||'{}')};}catch{return {...defaults};}};
   const update=value=>{root.FakultetiLocalAccounts.storage.setItem(KEY,JSON.stringify({...settings(),...value}));root.dispatchEvent(new Event('fakulteti:reminder-settings'));};
-  const canDeliverJobAlert=job=>{
+  const storyAlertId=id=>/^reminder:(official|kosovajob|superpuna):/.test(id);
+  const canDeliverStoryAlert=job=>{
     if(job.id.startsWith('reminder:kosovajob:'))return root.FakultetiUPStories?.canViewKosovaJobs?.()===true;
-    if(job.id.startsWith('reminder:superpuna:'))return root.FakultetiApprovals?.can?.('articles')===true;
-    return false;
+    return storyAlertId(job.id)&&root.FakultetiApprovals?.can?.('articles')===true;
   };
-  root.addEventListener('fakulteti:reminders-permission',event=>{if(event.detail?.granted)update({enabled:true});});
+  let reminderPermissionRequest=true;
+  root.addEventListener('fakulteti:reminders-permission',event=>{
+    const reminders=reminderPermissionRequest;
+    reminderPermissionRequest=true;
+    if(event.detail?.granted&&reminders)update({enabled:true});
+    root.dispatchEvent(new CustomEvent('fakulteti:device-notification-permission',{detail:{...event.detail,reminders}}));
+  });
   const stamp=(day,time)=>root.FakultetiWidgets.stamp(day,time);
   function plan(options,now=Date.now()){
     const prefs=options.settings||defaults,jobs=[];
@@ -58,20 +64,23 @@
     if(root.FakultetiLocalAccounts.current?.()===null)return false;
     if(expectedAccountId&&root.FakultetiLocalAccounts.current()?.id!==expectedAccountId)return false;
     if(job.target==='freerooms'&&root.FakultetiApprovals?.isAdmin?.()!==true)return false;
-    if(/^reminder:(kosovajob|superpuna):/.test(job.id)&&!canDeliverJobAlert(job))return false;
+    if(storyAlertId(job.id)&&!canDeliverStoryAlert(job))return false;
     if(registration){await registration.showNotification(job.title,options);return true;}
     const notification=new root.Notification(job.title,options);notification.onclick=()=>{root.focus?.();root.dispatchEvent(new CustomEvent('fakulteti:notification-open',{detail:job.id}));notification.close();};return true;
   }
-  async function permission(){
-    if(root.fakultetiAndroid?.scheduledRemindersSupported){root.fakultetiAndroid.send('reminders-permission');return 'pending';}
-    if(root.fakultetiFlutter?.requestReminders){await root.fakultetiFlutter.requestReminders();return 'pending';}
+  async function permission(reminders=true){
+    if(root.fakultetiAndroid?.scheduledRemindersSupported){reminderPermissionRequest=reminders;root.fakultetiAndroid.send('reminders-permission');return 'pending';}
+    if(root.fakultetiFlutter?.requestReminders){reminderPermissionRequest=reminders;await root.fakultetiFlutter.requestReminders();return 'pending';}
     if(!root.Notification)return 'unsupported';
     const result=root.Notification.permission==='granted'?'granted':await root.Notification.requestPermission();
-    if(result==='granted')update({enabled:true});
+    if(result==='granted'){
+      if(reminders)update({enabled:true});
+      else root.dispatchEvent(new CustomEvent('fakulteti:device-notification-permission',{detail:{granted:true,reminders:false}}));
+    }
     return result;
   }
   function useBridge(options){
-    const {useEffect,useRef}=root.React,latest=useRef(options),running=useRef(false);latest.current=options;
+    const {useEffect,useRef}=root.React,latest=useRef(options),running=useRef(false),lastNativeSync=useRef(null);latest.current=options;
     useEffect(()=>{
       const storage=root.FakultetiLocalAccounts.storage;
       const update=async()=>{
@@ -84,18 +93,29 @@
           const flutter=root.fakultetiFlutter?.syncReminders ? root.fakultetiFlutter : null;
           const pending=root.__fakultetiPendingReminder;
           if(approved&&pending?.scope===current.scope&&typeof pending.id==='string'&&pending.id.startsWith('reminder:')){delete root.__fakultetiPendingReminder;root.dispatchEvent(new CustomEvent('fakulteti:notification-open',{detail:pending.id}));root.fakultetiFlutter?.ackReminder?.();}
-          const jobAlerts=approved ? (current.jobAlerts||[]).filter(job=>job.at>=Date.now()-480000&&canDeliverJobAlert(job)) : [];
-          if(!android&&!flutter&&(!approved||(!prefs.enabled&&!jobAlerts.length)||root.Notification?.permission!=='granted'))return;
+          const now=Date.now();
+          // Feed items may be discovered well after publication. Queue them at the current delivery interval.
+          const feedAlerts=approved ? (current.storyAlerts||[])
+            .filter(job=>job.at>=now-DAY&&job.at<=now&&canDeliverStoryAlert(job))
+            .map(job=>({...job,at:Math.max(job.at,Math.floor(now/300000)*300000)})) : [];
+          if(!android&&!flutter&&(!approved||(!prefs.enabled&&!feedAlerts.length)||root.Notification?.permission!=='granted'))return;
           let jobs=approved?plan({...current,settings:prefs}):[];
           if(approved&&root.fakultetiFlutter&&current.pomoSettings?.notify&&Number(current.pomo?.endsAt)>Date.now()){
             jobs=[{id:'reminder:pomodoro:'+current.pomo.endsAt,title:current.pomo.phase==='focus'?'Fokusi përfundoi':'Pushimi përfundoi',detail:'Hape Pomodoro-n për fazën e radhës.',at:Number(current.pomo.endsAt),target:'home'},...jobs].slice(0,60);
           }
-          if(jobAlerts.length)jobs=[...jobAlerts,...jobs].sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)).slice(0,60);
-          const payload={schema:1,scope:current.scope,enabled:approved&&(prefs.enabled||jobAlerts.length>0||jobs.some(j=>j.id.startsWith('reminder:pomodoro:'))),expires:Date.now()+365*DAY,jobs};
-          if(android){android.send('reminders-state:'+JSON.stringify(payload));return;}
-          if(flutter){flutter.syncReminders(payload);return;}
+          if(feedAlerts.length)jobs=[...feedAlerts,...jobs].sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)).slice(0,60);
+          const payload={schema:1,scope:current.scope,enabled:approved&&(prefs.enabled||feedAlerts.length>0||jobs.some(j=>j.id.startsWith('reminder:pomodoro:'))),expires:Math.floor(now/DAY)*DAY+365*DAY,jobs};
+          if(android||flutter){
+            const serialized=JSON.stringify(payload),bridge=android||flutter;
+            if(lastNativeSync.current?.bridge!==bridge||lastNativeSync.current?.serialized!==serialized){
+              if(android)android.send('reminders-state:'+serialized);
+              else flutter.syncReminders(payload);
+              lastNativeSync.current={bridge,serialized};
+            }
+            return;
+          }
           let sent;try{sent=JSON.parse(storage.getItem('u_delivered_reminders_v1')||'[]');if(!Array.isArray(sent))sent=[];}catch{sent=[];}
-          for(const job of jobs.filter(j=>j.at<=Date.now()&&j.at>Date.now()-60000&&!sent.includes(j.id))){
+          for(const job of jobs.filter(j=>j.at<=now&&j.at>now-(storyAlertId(j.id)?600000:60000)&&!sent.includes(j.id))){
             if(await show(job,current.scope,account.id)){sent.push(job.id);storage.setItem('u_delivered_reminders_v1',JSON.stringify(sent.slice(-400)));}
           }
         }catch(error){root.dispatchEvent(new CustomEvent('fakulteti:reminder-error',{detail:'Kujtesa nuk u planifikua. Rihape app-in dhe kontrollo lejen e njoftimeve.'}));}
@@ -108,16 +128,34 @@
       root.navigator.serviceWorker?.addEventListener('message',open);
       const query=new URLSearchParams(root.location.search),initial=query.get('reminder');
       if(initial&&query.get('reminderScope')===options.scope){setTimeout(()=>open({data:{type:'fakulteti-reminder-open',scope:options.scope,id:initial}}),0);query.delete('reminder');query.delete('reminderScope');root.history.replaceState(root.history.state,'',root.location.pathname+(query.size?'?'+query.toString():'')+root.location.hash);}
-      root.addEventListener('fakulteti:reminder-settings',update);root.addEventListener('fakulteti:android-ready',update);root.addEventListener('fakulteti:flutter-ready',update);root.addEventListener('pageshow',visible);root.document.addEventListener('visibilitychange',visible);
-      root.addEventListener('fakulteti:flutter-open',update);
-      const off=options.store?.subscribe(update),timer=setInterval(update,20000);update();
-      return()=>{clearInterval(timer);off?.();root.removeEventListener('fakulteti:cloud-signout',signout);root.removeEventListener('fakulteti:flutter-open',update);root.navigator.serviceWorker?.removeEventListener('message',open);root.removeEventListener('fakulteti:reminder-settings',update);root.removeEventListener('fakulteti:android-ready',update);root.removeEventListener('fakulteti:flutter-ready',update);root.removeEventListener('pageshow',visible);root.document.removeEventListener('visibilitychange',visible);};
-    },[options.scope,JSON.stringify([options.deadlines,options.routines,options.routineDone,options.revision,options.allow,options.pomo,options.pomoSettings,options.jobAlerts])]);
+      const syncDevice=()=>{lastNativeSync.current=null;update();};
+      root.addEventListener('fakulteti:reminder-settings',update);root.addEventListener('fakulteti:android-ready',syncDevice);root.addEventListener('fakulteti:flutter-ready',syncDevice);root.addEventListener('pageshow',visible);root.document.addEventListener('visibilitychange',visible);
+      root.addEventListener('fakulteti:flutter-open',update);root.addEventListener('fakulteti:device-notification-permission',syncDevice);
+      const off=options.store?.subscribe(update),timer=setInterval(update,20000);syncDevice();
+      return()=>{clearInterval(timer);off?.();root.removeEventListener('fakulteti:cloud-signout',signout);root.removeEventListener('fakulteti:flutter-open',update);root.removeEventListener('fakulteti:device-notification-permission',syncDevice);root.navigator.serviceWorker?.removeEventListener('message',open);root.removeEventListener('fakulteti:reminder-settings',update);root.removeEventListener('fakulteti:android-ready',syncDevice);root.removeEventListener('fakulteti:flutter-ready',syncDevice);root.removeEventListener('pageshow',visible);root.document.removeEventListener('visibilitychange',visible);};
+    },[options.scope,JSON.stringify([options.deadlines,options.routines,options.routineDone,options.revision,options.allow,options.pomo,options.pomoSettings,options.storyAlerts])]);
+  }
+  function StoryPhonePermission(){
+    const {createElement:h,useEffect,useState}=root.React;
+    const [state,setState]=useState(()=>root.Notification?.permission==='granted'?'granted':'');
+    useEffect(()=>{
+      const received=event=>setState(event.detail?.granted?'granted':'denied');
+      root.addEventListener('fakulteti:device-notification-permission',received);
+      return()=>root.removeEventListener('fakulteti:device-notification-permission',received);
+    },[]);
+    const enable=async()=>{try{const result=await permission(false);if(result!=='pending')setState(result);}catch{setState('denied');}};
+    return h('div',{className:'profile-story-phone'},
+      h('div',null,h('h2',null,'Njoftimet në telefon'),
+        h('p',{role:'status'},state==='granted'?'Njoftimet janë lejuar.'
+          :state==='unsupported'?'Hape app-in e instaluar për njoftime.'
+          :state==='denied'?'Lejo njoftimet te cilësimet e pajisjes.'
+          :'Merri njoftimet nga burimet e zgjedhura.')),
+      state!=='granted'&&h('button',{type:'button',onClick:enable,'aria-label':'Lejo njoftimet në telefon'},'Lejo'));
   }
   function Settings(){
     const h=root.React.createElement,{useState,useEffect}=root.React,[prefs,setPrefs]=useState(settings),[notice,setNotice]=useState('');
     const save=next=>{root.FakultetiLocalAccounts.storage.setItem(KEY,JSON.stringify(next));setPrefs(next);root.dispatchEvent(new Event('fakulteti:reminder-settings'));};
-    useEffect(()=>{const granted=e=>{if(e.detail?.granted){save({...settings(),enabled:true});setNotice(e.detail.exact===false?'Njoftimet janë aktive. Lejo “Alarmet dhe kujtesat” për kohë më të saktë.':'Kujtesat u aktivizuan.');}else setNotice('Lejo njoftimet te cilësimet e telefonit.');};const error=e=>setNotice(e.detail);root.addEventListener('fakulteti:reminders-permission',granted);root.addEventListener('fakulteti:reminder-error',error);return()=>{root.removeEventListener('fakulteti:reminders-permission',granted);root.removeEventListener('fakulteti:reminder-error',error);};},[]);
+    useEffect(()=>{const granted=e=>{if(!e.detail?.reminders)return;if(e.detail.granted){save({...settings(),enabled:true});setNotice(e.detail.exact===false?'Njoftimet janë aktive. Lejo “Alarmet dhe kujtesat” për kohë më të saktë.':'Kujtesat u aktivizuan.');}else setNotice('Lejo njoftimet te cilësimet e telefonit.');};const error=e=>setNotice(e.detail);root.addEventListener('fakulteti:device-notification-permission',granted);root.addEventListener('fakulteti:reminder-error',error);return()=>{root.removeEventListener('fakulteti:device-notification-permission',granted);root.removeEventListener('fakulteti:reminder-error',error);};},[]);
     const toggle=async()=>{if(prefs.enabled){save({...prefs,enabled:false});setNotice('Kujtesat u ndalën.');return;}try{const result=await permission();if(result==='granted'){save({...prefs,enabled:true});setNotice('Kujtesat u aktivizuan.');}else if(result!=='pending')setNotice(result==='unsupported'?'Ky browser nuk mbështet njoftime. Përdor APK-në e përditësuar.':'Lejo njoftimet te cilësimet e browser-it.');}catch{setNotice('Leja e njoftimeve nuk u aktivizua.');}};
     const native=Boolean(root.fakultetiAndroid?.scheduledRemindersSupported||root.fakultetiFlutter);
     const allow=async()=>{try{const result=await permission();if(result==='granted'){save({...prefs,enabled:true});setNotice('Kujtesat u aktivizuan.');}else if(result!=='pending')setNotice(result==='unsupported'?'Ky browser nuk mbështet njoftime.':'Lejo njoftimet te cilësimet e telefonit ose browser-it.');}catch{setNotice('Leja e njoftimeve nuk u aktivizua.');}};
@@ -127,5 +165,5 @@
       root.FakultetiAccountAlertsSettings&&h(root.FakultetiAccountAlertsSettings),
       h('small',{style:{flexBasis:'100%',lineHeight:1.4}},root.fakultetiAndroid?.scheduledRemindersSupported||root.fakultetiFlutter?'Kujtesat ruhen në telefon.':'Në browser kujtesat kontrollohen ndërsa app-i është i hapur. Për kujtesa me app-in të mbyllur përdor APK-në.'),notice&&h('small',{role:'status',style:{flexBasis:'100%'}},notice));
   }
-  root.FakultetiNotifications=Object.freeze({plan,settings,update,permission,useBridge,Settings,show});
+  root.FakultetiNotifications=Object.freeze({plan,settings,update,permission,useBridge,Settings,StoryPhonePermission,show});
 })(window);
