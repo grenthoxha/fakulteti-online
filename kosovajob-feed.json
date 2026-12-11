@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "checkedAt": "2026-12-11T16:58:58+00:00",
+  "checkedAt": "2026-12-11T21:29:53+00:00",
   "scope": "all-active",
   "jobs": [
     {
@@ -834,6 +834,35 @@
         ],
         "checkedAt": 1796900516
       }
+    },
+    {
+      "slug": "72627",
+      "title": "Farmacist/e",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/bora-pharmacy/farmaciste",
+      "deadline": "2027-01-10T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1679999889.png",
+      "requirements": [
+        "Të ketë përvojë pune në barnatore;",
+        "Të ketë licencën për ushtrimin e detyrës si Farmacist/e;",
+        "Aftësi të shkëlqyera komunikuese;",
+        "Dëshirë për të mësuar dhe seriozitet në punë;",
+        "Aftësi për të punuar në mënyrë të pavarur;",
+        "Pagë konkurruese;",
+        "Sigurim shëndetësor;",
+        "Bonuse mujore;",
+        "Bonuse vjetore në varësi të performancës;",
+        "Trajnime për ngritje profesionale dhe zhvillim në karrierë.",
+        "Ju lutemi dërgoni CV-në tuaj së bashku me dokumentet relevante në adresën e emailit: ermira.ferizi@italmedks.com",
+        "Për më shumë informacione: +383 45 120 540"
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Bora Pharmacy"
     },
     {
       "slug": "72625",
