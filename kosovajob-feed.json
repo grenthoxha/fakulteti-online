@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "checkedAt": "2026-12-10T21:01:09+00:00",
+  "checkedAt": "2026-12-11T12:05:16+00:00",
   "scope": "all-active",
   "jobs": [
     {
@@ -621,49 +621,6 @@
       "company": "SD IT Services"
     },
     {
-      "slug": "72079",
-      "title": "IT System Engineer (m/w/d)",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/icc-innovative-customer-care/it-system-engineer-mwd",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "2026-11-25T13:30:47+00:00",
-      "field": "computing",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1791362142.png",
-      "requirements": [
-        "Abgeschlossene Ausbildung im IT-Bereich (z. B. Fachinformatiker:in fur Systemintegration) oder eine vergleichbare Qualifikation",
-        "Mehrjahrige Berufserfahrung in mindestens drei der folgenden Microsoft-Technologien:",
-        "Windows Server 2016+ Microsoft Exchange Virtual Machine Manager MECM / SCCM",
-        "Hyper-V PovverShell Storage Spaces Direct Data Protection Manager",
-        "Tiefgreifende Kenntnisse skalierbarer Microsoft-Infrastrukturen, im Netzwerkbereich (TCP/IP, DNS u. a.) und im Scripting mit PowerShell",
-        "Selbstständige und ergebnisorientierte Arbeitsweise, Selbstbewusstsein, hohe Belastbarkeit und",
-        "Kooperationsfähigkeit - du bist ein echter Teamplayer"
-      ],
-      "qualifications": [
-        "Kenntnisse und Erfahrung mit cloudbasierten hybriden Umgebungen sowie mit Linux."
-      ],
-      "criteriaInAttachment": false,
-      "image": "https://kosovajob.com/admin/uploads/1794316955-47078121a481.png",
-      "company": "ICC Innovative Customer Care",
-      "attachmentCriteria": {
-        "requirements": [
-          "Abgeschlossene Ausbildung im IT-Bereich (z. B. Fachinformatiker:in fur Systemintegration) oder eine vergleichbare Qualifikation",
-          "Mehrjahrige Berufserfahrung in mindestens drei der folgenden Microsoft-Technologien:",
-          "Windows Server 2016+ Microsoft Exchange Virtual Machine Manager MECM / SCCM",
-          "Hyper-V PovverShell Storage Spaces Direct Data Protection Manager",
-          "Tiefgreifende Kenntnisse skalierbarer Microsoft-Infrastrukturen, im Netzwerkbereich (TCP/IP, DNS u. a.) und im Scripting mit PowerShell",
-          "Selbstständige und ergebnisorientierte Arbeitsweise, Selbstbewusstsein, hohe Belastbarkeit und",
-          "Kooperationsfähigkeit - du bist ein echter Teamplayer"
-        ],
-        "qualifications": [
-          "Kenntnisse und Erfahrung mit cloudbasierten hybriden Umgebungen sowie mit Linux."
-        ],
-        "urls": [
-          "https://kosovajob.com/admin/uploads/1794316955-47078121a481.png"
-        ],
-        "checkedAt": 1796900516
-      }
-    },
-    {
       "slug": "72367",
       "title": "Psikolog në Qendrën Burimore Xheladin Deda (Pejë)",
       "city": "Pejë",
@@ -854,6 +811,157 @@
         ],
         "checkedAt": 1796900516
       }
+    },
+    {
+      "slug": "72616",
+      "title": "HR & Culture Coordinator",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/msecb/hr-culture-coordinator",
+      "deadline": "2027-01-08T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "psychology",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1641900912.png",
+      "requirements": [
+        "Bachelor's degree in Human Resources, Psychology, Business Administration, Management or a related field;",
+        "Minimum 3 years of relevant professional experience, preferably in Human Resources, Administration, or Organizational Development;",
+        "Strong organizational and administrative skills, with excellent attention to detail. Excellent interpersonal and communication skills, with the ability to build trust and maintain positive professional relationships;",
+        "Strong observational and analytical skills, with the ability to objectively assess situations and identify opportunities for improvement;",
+        "Ability to provide constructive feedback, address sensitive situations diplomatically, and communicate concerns professionally;",
+        "Proactive mindset, with a strong sense of ownership, accountability, and initiative.",
+        "Ability to work independently, manage multiple priorities, and consistently follow up on assigned responsibilities;",
+        "Strong problem-solving skills and a practical, solution-oriented approach.",
+        "Ability to collaborate effectively with employees and management at different organizational levels;",
+        "High standards of integrity, professionalism, discretion, and confidentiality;",
+        "Excellent written and spoken English;",
+        "Proficiency in Microsoft Office applications."
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "MSECB"
+    },
+    {
+      "slug": "72614",
+      "title": "Recepsionist/e, Kamarier/e",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/venus-hotel/recepsioniste-kamariere",
+      "deadline": "2027-01-10T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1557412667.png",
+      "requirements": [
+        "Njohuri të mira të gjuhës angleze; gjuhët e tjera përbëjnë përparësi.",
+        "Aftësi të shkëlqyera komunikimi dhe shërbimi ndaj mysafirëve.",
+        "Njohuri bazë të programeve kompjuterike.",
+        "Pamje profesionale, korrektësi dhe përgjegjësi në punë.",
+        "Aftësi për të punuar në ekip dhe në situata me ngarkesë.",
+        "Gatishmëri për punë me ndërrime."
+      ],
+      "qualifications": [
+        "Përvojë pune në recepsion ose në fushën e hotelerisë (e preferueshme)."
+      ],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Venus Hotel"
+    },
+    {
+      "slug": "72613",
+      "title": "Customer Support (m/w/d) Technischer Service (Gjilan)",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/avedo/customer-support-mwd-technischer-service-gjilan",
+      "deadline": "2027-01-10T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "computing",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1669637204.png",
+      "requirements": [
+        "sehr gute Deutschkenntnisse in Wort und Schrift",
+        "erste Erfahrungen im IT-Support-Umfeld oder als SEO/SEM und Webseiten Developer wünschenswert",
+        "idealerweise gutes Gespür für den Vertrieb und eine gute Kundenbindung",
+        "Andere zu beraten ist deine Stärke",
+        "starke Service- und Kundenorientierung sowie gewissenhaftes Arbeiten",
+        "Haben wir dein Interesse geweckt? Dann sollten wir uns unbedingt kennenlernen. Mit über 40 Contact Centern in Deutschland und weltweit sind wir ein starker Partner für unsere Kunden. Damit das gelingt, steht Teamwork bei uns an erster Stelle. Gemeinsam sorgen wir dafür, dass wir nicht nur erfolgreich sind, sondern auch bessere Kundenerlebnisse gestalten.",
+        "Also, worauf wartest du noch? Bewirb dich als Customer Support (m/w/d) technischer Service in nur wenigen Minuten ganz ohne Lebenslauf und Anschreiben. Wir freuen uns auf dich!",
+        "Sämtliche Bezeichnungen richten sich an alle Geschlechter."
+      ],
+      "qualifications": [
+        "sicherer Umgang mit PC-Anwendungen (z.B. MS Office) von Vorteil"
+      ],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Avedo"
+    },
+    {
+      "slug": "72612",
+      "title": "Përgjegjës/e për Blerje, Depoist, Shitje eCommerce (Punë nga zyra), Shitëse (Gerbera Flower Shop)",
+      "city": "Disa lokacione",
+      "url": "https://kosovajob.com/agrocoop-group-shpk/pergjegjese-per-blerje-depoist-shitje-ecommerce-pune-nga-zyra-shitese-gerbera-flower-shop",
+      "deadline": "2027-01-10T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1674125483.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Agrocoop Group SH.P.K"
+    },
+    {
+      "slug": "72611",
+      "title": "Senior Digital Marketing Manager",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/onelink-recruitment/senior-digital-marketing-manager",
+      "deadline": "2027-01-09T19:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1796937314-61cc68d0df8d.png",
+      "requirements": [
+        "Së paku 3 vjet përvojë në Digital Marketing.",
+        "Përvojë e dëshmuar në menaxhimin e fushatave digjitale dhe buxheteve të marketingut.",
+        "Njohuri të avancuara në Meta Business Suite, Google Ads dhe Google Analytics.",
+        "Përvojë në menaxhimin e disa projekteve, brendeve ose klientëve njëkohësisht.",
+        "Përvojë në udhëheqjen dhe koordinimin e ekipeve ose projekteve.",
+        "Aftësi të forta analitike, organizative dhe komunikuese.",
+        "Njohuri të rrjedhshme të gjuhës shqipe dhe angleze, me shkrim dhe me gojë.",
+        "Aftësi për të punuar në mënyrë të pavarur, për të menaxhuar prioritetet dhe për të përmbushur afatet."
+      ],
+      "qualifications": [
+        "Përvojë me kompani ndërkombëtare dhe tregje të jashtme.",
+        "Përvojë në sektorin financiar, shërbimet profesionale ose B2B marketing.",
+        "Njohuri në UGC Marketing, SEO dhe Email Marketing.",
+        "Certifikime në Meta Blueprint, Google Ads ose të ngjashme."
+      ],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "OneLink Recruitment"
+    },
+    {
+      "slug": "72610",
+      "title": "Asistente e Shitjes",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/label-nue/asistente-e-shitjes",
+      "deadline": "2027-01-10T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1684245509.png",
+      "requirements": [
+        "Të ketë përvojë pune si asistente e shitjes ose të ngjajshme",
+        "Diplomë të shkollës së mesme",
+        "Të ketë njohuri të gjuhës angleze",
+        "Të ketë aftësi të mira organizimi, komunikimi dhe sistemimi",
+        "T’i përshtatet orarit fleksibil të punës",
+        "Të ketë saktësi dhe vëmendje në detaje të punës",
+        "Njohuri të theksuar të Microsoft Office"
+      ],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "Label Nue"
     },
     {
       "slug": "72609",
@@ -3090,41 +3198,6 @@
       "company": "InterPlay Labs"
     },
     {
-      "slug": "72512",
-      "title": "Praktikant - Asistent i Shërbimeve (Alb/Eng) (Lipjan)",
-      "city": "Lipjan",
-      "url": "https://kosovajob.com/teb-banka/praktikant-asistent-i-sherbimeve-albeng-lipjan",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1626254232.png",
-      "requirements": [
-        "T’i kuptoj produktet dhe shërbimet bankare",
-        "Shkathtësi të shkëlqyeshme komunikuese dhe aftësi për të ndërtuar relacione të mira me klientë",
-        "Njohuri të mira të MS Office",
-        "Efikas në punë ekipore",
-        "Aftësi të shkëlqyera të gjuhës angleze",
-        "Kontratë për gjashtë muaj do të ofrohet.",
-        "Understanding of banking products and services",
-        "Excellent communication skills with the internal/external customers",
-        "Good knowledge in MS Office",
-        "Efficient in team work",
-        "Excellent level of English Language",
-        "Six months internship contract will be offered.",
-        "Application should be done online through bank’s web page www.teb-kos.com . For applying please refer to the Career Opportunities and follow the link https://recruitment.teb-kos.com/rc/ . Deadline for applying is 10.12.2026. Not completed applications will not be considered. Only short listed candidates will be contacted."
-      ],
-      "qualifications": [
-        "Diploma e universitetit Ekonomik ose Administrim Biznesi",
-        "patentë shoferi",
-        "university degree in Economics or Business Administration",
-        "to have Driving License"
-      ],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "TEB Banka"
-    },
-    {
       "slug": "72511",
       "title": "Shankiste (Pejton)",
       "city": "Prishtinë",
@@ -3355,9 +3428,9 @@
     },
     {
       "slug": "72496",
-      "title": "Sigurim Fizik (Mitrovicë)",
-      "city": "Mitrovicë",
-      "url": "https://kosovajob.com/devolli-logistic-system/sigurim-fizik-mitrovice",
+      "title": "Sigurim Fizik (Obiliq)",
+      "city": "Kastriot",
+      "url": "https://kosovajob.com/devolli-logistic-system/sigurim-fizik-obiliq",
       "deadline": "2026-12-31T23:55:00+01:00",
       "publishedAt": "",
       "field": "general",
@@ -3544,6 +3617,22 @@
       "image": "",
       "attachmentUrls": [],
       "company": "Divm Logistic"
+    },
+    {
+      "slug": "72482",
+      "title": "Teknik i Elektros (2), Teknik i Ngrohjes Qendrore dhe Klimatizimit, Teknik i Molerimit",
+      "city": "Prishtinë",
+      "url": "https://kosovajob.com/nika-pro-ing/teknik-i-elektros-2-teknik-i-ngrohjes-qendrore-dhe-klimatizimit-teknik-i-molerimit",
+      "deadline": "2027-01-10T23:55:00+01:00",
+      "publishedAt": "",
+      "field": "general",
+      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1796204007-dd9031428b15.png",
+      "requirements": [],
+      "qualifications": [],
+      "criteriaInAttachment": false,
+      "image": "",
+      "attachmentUrls": [],
+      "company": "NIKA PRO ING"
     },
     {
       "slug": "72481",
@@ -4438,45 +4527,6 @@
       "company": "Meridian Corporation"
     },
     {
-      "slug": "72434",
-      "title": "Vende të lira pune (5)",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/arjeta-group/vende-te-lira-pune-5",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1673614021.png",
-      "requirements": [
-        "Diplomë Bachelor në Administrim Biznesi, Marketing, Financë ose një fushë të lidhur.",
-        "Mbi 5 vjet përvojë progresive në shitje, duke përfshirë 2+ vjet menaxhim të një ekipi shitjesh.",
-        "Aftësi të forta lidershipi dhe motivimi",
-        "Aftësi në analizën e të dhënave dhe parashikimin e shitjeve",
-        "Ekspertizë në platformën CRM dhe ERP",
-        "Aftësi negociuese, komunikimi dhe zgjidhjeje problemesh",
-        "Njohuri të mira të gjuhës angleze.",
-        "Njohuri të mira të MS Office, veçanërisht MS Excel.",
-        "Posedim patentë shoferi kategori B",
-        "Kompania ofron një paketë standarde shperblimi duke kombinuar një pagë bazë konkurruese dhe bonus shtese të bazuar në performancë, stimuj dhe përfitime afatgjata.",
-        "Diplomë Bachelor në administrim biznesi, marketing, financë ose një fushë të ngjashme",
-        "3 deri në 5 vjet sukses të provuar në shitje",
-        "Ekspertizë në platformën CRM",
-        "Patentë shoferi e vlefshme te kategorise B ose C.",
-        "1 deri në 3+ vjet në shitje në terren, shitje në rrugë ose shpërndarje të mallrave të konsumit të shpejtë (FMCG).",
-        "Aftësi të forta komunikimi, negocimi dhe ndërpersonale.",
-        "Diplomë bachelor në biznes, marketing, menaxhim të zinxhirit të furnizimit, menaxhim të shitjeve me pakicë ose tregtim të produkteve (Home, Ushqimore, Pije etj.).",
-        "Përvojë 3+ vite në blerje ose menaxhim inventari ne pozita të larta ose role si menaxher kategorie",
-        "Kuptimi i marzheve të fitimit, rritjeve të çmimit, normave të shitjes, buxheteve të hapura për blerje dhe furnizim.",
-        "Aftësi të forta verbale dhe me shkrim për t'u marrë me furnizues të ndryshëm dhe për të bindur ose negociuar në mënyrë efektive.",
-        "Përvojë me sistemet ERP, SAP ose Oracle, softuerin e Pikës së Shitjes (POS) dhe spreadsheet-et e avancuara do te konsiderohen avantazh",
-        "Aftësi për të vlerësuar rrezikun, për të reaguar shpejt ndaj trendeve të konsumatorëve që ndryshojnë me shpejtësi dhe për të menaxhuar buxhetet e ngushta të inventarit."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Arjeta Group"
-    },
-    {
       "slug": "72433",
       "title": "Account Manager",
       "city": "Prishtinë",
@@ -5119,33 +5169,6 @@
       "company": "SwissDigital"
     },
     {
-      "slug": "72395",
-      "title": "Koordinator/e i/e Marketingut",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/hebs/koordinatore-ie-marketingut",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1648731616.png",
-      "requirements": [
-        "Diplomë universitare në Marketing, Ekonomi, Menaxhim, Administrim Biznesi ose fusha të ngjashme;",
-        "Minimumi dy (2) vite përvojë profesionale në marketing ose pozita të ngjashme.",
-        "Aftësi të mira organizative dhe koordinuese;",
-        "Aftësi të mira komunikuese dhe prezantuese;",
-        "Kreativitet dhe iniciativë profesionale;",
-        "Aftësi për punë të pavarur dhe në ekip;",
-        "Aftësi për zgjidhjen e problemeve;",
-        "Fleksibilitet dhe përshtatshmëri.",
-        "Heb’s Kosova është një punëdhënës i cili ofron punësim me mundësi të barabarta dhe inkurajon të gjithë individët e kualifikuar të aplikojnë, pa diskriminim bazuar në gjini, moshë, etni, racë, fe, aftësi të kufizuara, status martesor ose përkatësi tjetër personale. Ne besojmë në diversitetin, përfshirjen dhe respektin e ndërsjellë si një pjesë thelbësore të kulturës sonë biznesore.",
-        "Dorëzimi i këtij aplikimi nga ana e kandidatëve nuk përfaqëson asnjë përgjegjësi të asnjë lloji për kompaninë, dhe kompania ka të drejtë të vendosë standardet që i konsideron të përshtatshme për punën sipas informacionit të disponueshëm për të gjithë aplikantët dhe të zgjedhë kandidatët që do të marrin pjesë në procedurat e rekrutimit nga radhët e aplikantëve në përputhje me këto standarde."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Heb's"
-    },
-    {
       "slug": "72393",
       "title": "Multimedia Designer",
       "city": "Ferizaj",
@@ -5208,34 +5231,6 @@
       "image": "",
       "attachmentUrls": [],
       "company": "BPO Advisory"
-    },
-    {
-      "slug": "72389",
-      "title": "Operations Agent/in (m/w/d), 100 %, Prishtinë",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/kollabo-llc/operations-agentin-mwd-100-prishtine",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1665663995.png",
-      "requirements": [
-        "Mind. 1 Jahr Erfahrung im Call Center, Kundendienst, Detailhandel oder kaufmännischen Bereich",
-        "Freude am Telefonieren, zuverlässige und lösungsorientierte Arbeitsweise",
-        "Bereitschaft für Schichten (08 bis 17 oder 09 bis 18 Uhr) und Einsätze an kosovarischen Feiertagen",
-        "Arbeit vor Ort in unserem Büro in Prishtina, kein Homeoffice",
-        "Feste Anstellung bei der Kollabo L. L. C.",
-        "Faire Entlöhnung, pünktlich und vollständig angemeldet",
-        "Feste Arbeitszeiten am Tag, keine Abend- oder Nachtschichten",
-        "Bezahlte Einarbeitung durch erfahrene Teamleads",
-        "Kleines Team statt Grossraum–Call-Center, direkter Kontakt mit Personalberatern in der Schweiz"
-      ],
-      "qualifications": [
-        "Deutsch auf C1-Niveau in Wort und Schrift, Erfahrung mit Schweizerdeutsch von Vorteil"
-      ],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Kollabo LLC"
     },
     {
       "slug": "72388",
@@ -8324,30 +8319,6 @@
       "company": "Max Elevator"
     },
     {
-      "slug": "72228",
-      "title": "Administrator i Platformës Rentman",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/amc-corporation/administrator-i-platformes-rentman",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1624365397.png",
-      "requirements": [
-        "Njohuri të mira në përdorimin e kompjuterit.",
-        "Gatishmëri për mësim dhe zhvillim profesional.",
-        "Përgjegjësi, përpikëri dhe aftësi organizative.",
-        "Përvoja paraprake me Rentman nuk është e domosdoshme.",
-        "Paga dhe zhvillimi profesional",
-        "Paga fillestare është 700 € në muaj për tre muajt e parë , periudhë gjatë së cilës kandidati do të angazhohet në mësimin, aftësimin dhe përvetësimin profesional të platformës Rentman.",
-        "Pas përfundimit të kësaj periudhe, në varësi të njohurive të fituara, aftësisë për përdorim të pavarur të platformës dhe performancës në punë, paga mund të rishikohet dhe të rritet ."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "AMC Corporation"
-    },
-    {
       "slug": "72227",
       "title": "Vende të lira pune (Prishtinë)",
       "city": "Prishtinë",
@@ -9481,22 +9452,6 @@
       "company": "Culaccino Lounge"
     },
     {
-      "slug": "72164",
-      "title": "Pastiçier/e në Prodhim",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/prince-coffee-house/pasticiere-ne-prodhim",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1612257270.png",
-      "requirements": [],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Prince Coffee House"
-    },
-    {
       "slug": "72163",
       "title": "Sanitare",
       "city": "Prishtinë",
@@ -10028,90 +9983,6 @@
       "company": "Profiti Group"
     },
     {
-      "slug": "72124",
-      "title": "Mjek Specialist - Shëndeti Publik, Mjek Specialist - Epidemiolog, Kimist (Prizren, Ferizaj)",
-      "city": "Disa lokacione",
-      "url": "https://kosovajob.com/ministria-e-shendetesise/mjek-specialist-shendeti-publik-mjek-specialist-epidemiolog-kimist-prizren-ferizaj",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1533579290.png",
-      "requirements": [
-        "Arsimimi i kërkuar: Diplomë e arsimit të lartë- Fakulteti i Mjekësisë dhe specializimi i lëmisë përkatëse.",
-        "Diploma e Fakultetit të Mjekësisë,",
-        "Çertifikata e specializimit,",
-        "Licenca e Punës valide c Mjekut Specialist nga Insitucioni kompetent i Republikës së",
-        "Kosovës,",
-        "Grupi dhe fusha e kërkuar e arsimit: Grupi i kimisë - Diplomë e arsimit të lartë — drejtimin e",
-        "Kimis ose fusha të tjera të ngjajshme. zë",
-        "Përvoja: Së paku tri (3) vite përvojë pune profesionalc në sistemin shëndetësor.",
-        "Të drejtë aplikimi kanë të gjithë shtetasit e Republikës së Kosovës të moshës madhore të cilët kanë zotësi të plotë për të vepruar, kanë mbaruar shkollimin adekuat dhe kanë aftësinë profesionale për kryerjen e detyrave.",
-        "Procedurat e konkurimit: Konkurimi është i hapur për të gjithë kandidatët e interesuar që i plotësojn kriteret e kërkuara të konkursit.",
-        "Data e hapjes dhe mbylljes së konkursit: Konkursi publikohet në webfagen e SIMBNJ për 30 ditë nga 11.11.2026 deri 10.12.2026 pastaj dorëzimi i aplikacioneve bëhet brenda këtij afati tridhjetë ditor (30 ditë).",
-        "Të gjitha njoftimet e procedurave të rekrutimit për mbajtjen e testit me shkrim deri në shpalljen e përfundimtare të rezultatateve do të bëhen përmes Web faqes së TKSHPK-sé.",
-        "Paraqitja e kërkesave: Aplikacionet (duhet të plotësohen në mënyrë clektronike) mund të shkarkohet online në SIMBNJ dhe web faqe të IKSHPK-së, dhe dorëzohet në Divizionin e",
-        "Burimeve Njerëzore në IKSIIPK.",
-        "Në aplikacion duhet të cekët qartë titulli i vendit të punës dhe numri i referencës dhe vendi i njësisë organizative të IKSHPK-së.Të gjitha dokumentet dhe dëshmitë profesionale t'i bashkëngjiten aplikacionit.",
-        "Svi punoletni gradani Republike",
-        "Kosovo koji imaju punu radnu sposobnost, imaju odgovarajuće obrazovanje i prolesionalnc sposobnosti za obavljanje svojih dužnosti imaju pravo da sc prijave;",
-        "Konkursnc procedure: Konkurs je otvoren za svc zainteresovanc kandidate koji ispunjavaju tražene kritcrijume konkursa.",
-        "Datum otvaranje i zatvaranje konkursa:Konkurs je objavljen na wcb sajt u SIMBNJ u roku 30 dana od 11.11.2026 do 10.12.2026, onda se podnošcnje prijava vrši u ovom tridesetodncvnom",
-        "(30-dnevnom) roku.",
-        "Sve objave procedura regrutovanja za pismeni test do konačnog objavljivanja rezultata biće obavljene putem sajta NIJZK.",
-        "Podnošenje prijava: Prijave (koje sc popunjavaju elektronskim putem) mogu sc prcuzcti sa web stranice SIMBNJ i NIJZK i podnose se u Diviziju za ljudske resurse NIJZK,",
-        "Uz prijavu treba jasno navesti naziv radnog mesta, broj reference i lokacija organizaciona jedinice u NIJZK.",
-        "Prijave dostavljene nakon isteka konkursa i ncpotpune prijave neéc biti prihvaćene. Kandidati koji sc prijave moraju dostaviti dokaze po raspisanom konkursu. Kandidati koji ne ispunjavaju uslove konkursa ncćc biti pozivani na intcrvju.",
-        "Divizija za Ljudske Resurse/NIJZK",
-        "Datum:10.11.2026"
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "https://kosovajob.com/admin/uploads/1794485490-7b2932fe47a3.png",
-      "company": "Ministria e Shëndetësisë",
-      "attachmentCriteria": {
-        "requirements": [
-          "Arsimimi i kërkuar: Diplomë e arsimit të lartë- Fakulteti i Mjekësisë dhe specializimi i lëmisë përkatëse.",
-          "Diploma e Fakultetit të Mjekësisë,",
-          "Çertifikata e specializimit,",
-          "Licenca e Punës valide c Mjekut Specialist nga Insitucioni kompetent i Republikës së",
-          "Kosovës,",
-          "Grupi dhe fusha e kërkuar e arsimit: Grupi i kimisë - Diplomë e arsimit të lartë — drejtimin e",
-          "Kimis ose fusha të tjera të ngjajshme. zë",
-          "Përvoja: Së paku tri (3) vite përvojë pune profesionalc në sistemin shëndetësor.",
-          "Të drejtë aplikimi kanë të gjithë shtetasit e Republikës së Kosovës të moshës madhore të cilët kanë zotësi të plotë për të vepruar, kanë mbaruar shkollimin adekuat dhe kanë aftësinë profesionale për kryerjen e detyrave.",
-          "Procedurat e konkurimit: Konkurimi është i hapur për të gjithë kandidatët e interesuar që i plotësojn kriteret e kërkuara të konkursit.",
-          "Data e hapjes dhe mbylljes së konkursit: Konkursi publikohet në webfagen e SIMBNJ për 30 ditë nga 11.11.2026 deri 10.12.2026 pastaj dorëzimi i aplikacioneve bëhet brenda këtij afati tridhjetë ditor (30 ditë).",
-          "Të gjitha njoftimet e procedurave të rekrutimit për mbajtjen e testit me shkrim deri në shpalljen e përfundimtare të rezultatateve do të bëhen përmes Web faqes së TKSHPK-sé.",
-          "Paraqitja e kërkesave: Aplikacionet (duhet të plotësohen në mënyrë clektronike) mund të shkarkohet online në SIMBNJ dhe web faqe të IKSHPK-së, dhe dorëzohet në Divizionin e",
-          "Burimeve Njerëzore në IKSIIPK.",
-          "Në aplikacion duhet të cekët qartë titulli i vendit të punës dhe numri i referencës dhe vendi i njësisë organizative të IKSHPK-së.Të gjitha dokumentet dhe dëshmitë profesionale t'i bashkëngjiten aplikacionit.",
-          "Svi punoletni gradani Republike",
-          "Kosovo koji imaju punu radnu sposobnost, imaju odgovarajuće obrazovanje i prolesionalnc sposobnosti za obavljanje svojih dužnosti imaju pravo da sc prijave;",
-          "Konkursnc procedure: Konkurs je otvoren za svc zainteresovanc kandidate koji ispunjavaju tražene kritcrijume konkursa.",
-          "Datum otvaranje i zatvaranje konkursa:Konkurs je objavljen na wcb sajt u SIMBNJ u roku 30 dana od 11.11.2026 do 10.12.2026, onda se podnošcnje prijava vrši u ovom tridesetodncvnom",
-          "(30-dnevnom) roku.",
-          "Sve objave procedura regrutovanja za pismeni test do konačnog objavljivanja rezultata biće obavljene putem sajta NIJZK.",
-          "Podnošenje prijava: Prijave (koje sc popunjavaju elektronskim putem) mogu sc prcuzcti sa web stranice SIMBNJ i NIJZK i podnose se u Diviziju za ljudske resurse NIJZK,",
-          "Uz prijavu treba jasno navesti naziv radnog mesta, broj reference i lokacija organizaciona jedinice u NIJZK.",
-          "Prijave dostavljene nakon isteka konkursa i ncpotpune prijave neéc biti prihvaćene. Kandidati koji sc prijave moraju dostaviti dokaze po raspisanom konkursu. Kandidati koji ne ispunjavaju uslove konkursa ncćc biti pozivani na intcrvju.",
-          "Divizija za Ljudske Resurse/NIJZK",
-          "Datum:10.11.2026"
-        ],
-        "qualifications": [],
-        "urls": [
-          "https://kosovajob.com/admin/uploads/1794485490-7b2932fe47a3.png",
-          "https://kosovajob.com/admin/uploads/1794485494-6856ddf27050.png",
-          "https://kosovajob.com/admin/uploads/1794485499-ab6c274f0389.png",
-          "https://kosovajob.com/admin/uploads/1794485504-7d8f62b557b8.png",
-          "https://kosovajob.com/admin/uploads/1794485509-248371df90d5.png",
-          "https://kosovajob.com/admin/uploads/1794485513-1d9875194088.png",
-          "https://kosovajob.com/admin/uploads/1794485518-825e7983d8de.png",
-          "https://kosovajob.com/admin/uploads/1794485523-13423aace443.png"
-        ],
-        "checkedAt": 1796900516
-      }
-    },
-    {
       "slug": "72123",
       "title": "Assistant Technical Writer, Procurement Specialist",
       "city": "Prishtinë",
@@ -10341,28 +10212,6 @@
       "company": "Minna Fashion"
     },
     {
-      "slug": "72099",
-      "title": "Call Center Agent (Remote)",
-      "city": "Gjithë Kosovën",
-      "url": "https://kosovajob.com/dearborn-dialing-services/call-center-agent-remote-1",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1790060462.png",
-      "requirements": [
-        "Të flisni rrjedhshëm gjuhën angleze",
-        "Aftësi të mira komunikimi",
-        "Përkushtim dhe korrektësi në punë",
-        "Gatishmëri për të punuar nga shtëpia",
-        "Për aplikim, kontaktoni vetëm në WhatsApp: + 1 734 360 8910"
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Dearborn Dialing Services"
-    },
-    {
       "slug": "72098",
       "title": "Sales Representative (Remote)",
       "city": "Gjithë Kosovën",
@@ -10404,404 +10253,6 @@
       "image": "",
       "attachmentUrls": [],
       "company": "Mokne"
-    },
-    {
-      "slug": "72092",
-      "title": "Arkatar/e, Sektorist/e, Depoist (Prizren)",
-      "city": "Prizren",
-      "url": "https://kosovajob.com/super-viva/arkatare-sektoriste-depoist-prizren",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1556089636.png",
-      "requirements": [],
-      "qualifications": [],
-      "criteriaInAttachment": true,
-      "image": "https://kosovajob.com/admin/uploads/1794382508-296240ae81a4.jpeg",
-      "company": "Super Viva",
-      "attachmentCriteria": {
-        "requirements": [],
-        "qualifications": [],
-        "urls": [
-          "https://kosovajob.com/admin/uploads/1794382508-296240ae81a4.jpeg"
-        ],
-        "checkedAt": 1796900516
-      }
-    },
-    {
-      "slug": "72088",
-      "title": "Stellenangebote für deutschsprachige Kandidaten",
-      "city": "Gjithë Kosovën",
-      "url": "https://kosovajob.com/eridon-elshani-consulting/stellenangebote-fur-deutschsprachige-kandidaten",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1749796941.png",
-      "requirements": [
-        "Deutsch auf mindestens C1-Niveau (fließend und verhandlungssicher in Wort und Schrift)",
-        "Erste bis fundierte Erfahrung im B2B-Vertrieb, Telesales oder der telefonischen Neukundenakquise (Cold Calling)",
-        "Überzeugendes, durchsetzungsstarkes Auftreten am Telefon und hohe Disziplin bei Follow-ups",
-        "Strukturierte, eigenverantwortliche Arbeitsweise",
-        "Eigene Hardware: Ruhiger Arbeitsplatz, leistungsfähiger PC/Laptop, Headset und stabile Internetverbindung",
-        "Vergütung: 1.600 € – 2.100 € / Monat Fixum auf B2B-Rechnungsbasis (je nach Erfahrung) + ungedeckelte Provision (in der Regel 50 € – 100 € pro stattgefundenem Termin)",
-        "Arbeitszeiten: Vollzeit (Mo–Fr, 09:00 bis 17:00 Uhr CET, inkl. flexibler Pausen)",
-        "Setup: 100 % Remote-Tätigkeit (Wohnsitz außerhalb der EU)",
-        "Verlässliche Kultur: Kein Mikromanagement – wir messen Leistung an Ergebnissen, nicht an Bildschirmzeit",
-        "Langfristige Zusammenarbeit: Wir suchen langfristige Teammitglieder mit voller Verfügbarkeit während der vereinbarten Arbeitszeiten.",
-        "(Hinweis: Die Abrechnung erfolgt über einen B2B-Dienstleistungsvertrag. Für die Versteuerung und Sozialabgaben in deinem Wohnsitzland bist du selbst verantwortlich.)",
-        "Bitte sende deine Bewerbung direkt per WhatsApp an +383 49 447 247 (oder alternativ per E-Mail an eridonelshani.consulting@gmail.com ):",
-        "Sprachnachricht (max. 60 Sekunden auf Deutsch): Stell dich kurz vor und überzeuge uns – als wärst du bereits im Verkaufsgespräch –, warum genau du die richtige Besetzung für diese Rolle bist. (Bitte verzichte auf Daten wie Geburtsort/-datum und lies nicht deinen Lebenslauf vor).",
-        "Unterlagen & Infos: Deinen aktuellen Lebenslauf, deine Gehaltsvorstellung sowie deine frühestmögliche Verfügbarkeit / Kündigungsfrist.",
-        "Bei Rückfragen vorab schreib uns bitte kurz per WhatsApp oder E-Mail (bitte keine unangekündigten Anrufe).",
-        "Auswahlprozess: Kurzes Kennenlerngespräch + maximal zwei Interviews. Wir melden uns zeitnah, sobald dein Profil passt.",
-        "P.S.: Du bist kein Outbound-Profil oder dein Deutsch liegt aktuell noch unter C1? Für Januar 2027 planen wir neue Remote-Projekte in den Bereichen Inbound, Backoffice und Social Media. Sende uns gerne deinen Lebenslauf mit dem Betreff „Talentpool 2027“ per E-Mail zu."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Eridon Elshani Consulting"
-    },
-    {
-      "slug": "72086",
-      "title": "Monter / Teren",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/chameleon/monter-teren",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1556544062.png",
-      "requirements": [],
-      "qualifications": [],
-      "criteriaInAttachment": true,
-      "image": "https://kosovajob.com/admin/uploads/1794325005-3ba6eb9fff9b.jpg",
-      "company": "Chameleon",
-      "attachmentCriteria": {
-        "requirements": [],
-        "qualifications": [],
-        "urls": [
-          "https://kosovajob.com/admin/uploads/1794325005-3ba6eb9fff9b.jpg"
-        ],
-        "checkedAt": 1796900516
-      }
-    },
-    {
-      "slug": "72085",
-      "title": "Kamarier/e (3), Shankist/e (2)",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/pizzeria-edaas-art/kamariere-3-shankiste-2",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1781978163.jpeg",
-      "requirements": [],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Pizzeria Edaa’s ART"
-    },
-    {
-      "slug": "72084",
-      "title": "M&A Sparringspartner der Geschäftsführung (m/w/d)",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/headfound/ma-sparringspartner-der-geschaftsfuhrung-mwd",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1786005299.png",
-      "requirements": [
-        "Abgeschlossenes Studium in Business Administration, Finance oder eine vergleichbare Qualifikation",
-        "Mindestens 1,5 Jahre Berufserfahrung mit Schwerpunkt M&A und Gesellschaftsrecht, idealerweise in einer Kanzlei, Beratung oder Transaktionsabteilung",
-        "Sehr gute Deutsch- und Englischkenntnisse (min. C1-Niveau)",
-        "Unternehmerisches und strategisches Denken sowie Freude an Zahlen und Strukturen",
-        "Hohe Eigeninitiative, Verlässlichkeit und Leistungsbereitschaft - Du übernimmst Themen und treibst sie selbstständig voran",
-        "Lust auf ein schnell wachsendes, internationales Umfeld",
-        "Klingt nach Deinem nächsten Schritt? wir freuen uns auf deine Bewerbung!",
-        "Nuk dëshiron të ofrosh thjesht këshilla juridike, por të jesh pjesë aktive e vendimmarrjes dhe zhvillimit të biznesit?",
-        "Po ndërtojmë një ekip të ri në Prishtinë dhe po kërkojmë një profesionist të fortë ligjor me përvojë në M&A për të marrë një rol kyç që nga fillimi",
-        "Në këtë pozitë, do të bashkëpunosh drejtpërdrejt me themeluesin dhe Drejtorin Ekzekutiv (CEO), duke e mbështetur në marrjen e vendimeve të rëndësishme për zhvillimin e kompanisë.",
-        "Do të përfshihesh në transaksione biznesore, do të japësh kontributin tënd në planet e rritjes dhe do të marrësh pjesë në zhvillimin e mëtejshëm të grupit të kompanive.",
-        "Diplomë universitare në Administrim Biznesi, Financa ose fushë të ngjashme.",
-        "Të paktën 1.5 vite përvojë pune në fushën e bashkimeve dhe blerjeve të kompanive (M&A) dhe të drejtës së kompanive, preferohet në një zyrë ligjore, kompani konsulence ose departament të transaksioneve.",
-        "Njohuri shumë të mira të gjuhës gjermane dhe angleze (minimumi niveli C1).",
-        "Aftësi të mira të të menduarit strategjik dhe të kuptuarit të biznesit, si dhe interesim për analiza financiare dhe organizim.",
-        "Iniciativë, përgjegjësi dhe përkushtim në punë, si dhe aftësi për të marrë përsipër detyra dhe për t'i përfunduar ato në mënyrë të pavarur.",
-        "Gatishmëri për të punuar në një ambient ndërkombëtar dhe me ritëm të shpejtë zhvillimi."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Headfound"
-    },
-    {
-      "slug": "72081",
-      "title": "Agjent/e i/e Shitjes, Ndihmës Depoist",
-      "city": "Ferizaj",
-      "url": "https://kosovajob.com/agro-com-group/agjente-ie-shitjes-ndihmes-depoist",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1673620508.png",
-      "requirements": [
-        "Patentë Shoferi,",
-        "Njohja e mire e gjuhes Serbokroate ose Angleze",
-        "Njohja e punës me kompjuter, Ms Office",
-        "Aftësi të mira në prezantim dhe komunikim efektiv me klientë,",
-        "Të ketë experience të mëparshme në këtë industry konsiderohet si perparesi,",
-        "Të ketë vullnet për zhvillim në përmes seminareve dhe konferencave, dhe",
-        "Përgjegjësia në punë",
-        "Patentë Shoferi kategoria “B”.",
-        "Të kujdeset për mallin dhe mjetet e punës",
-        "Aplikimin për punë mund ta bëni duke e bashkangjitur CV-në tuaj në e-mail: info@agrocom-ks.com ose permes butonit te meposhtem."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Agro Com Group"
-    },
-    {
-      "slug": "72080",
-      "title": "Agjent/e i/e Shitjes",
-      "city": "Disa lokacione",
-      "url": "https://kosovajob.com/maximus-vision/agjente-ie-shitjes",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1794317823-61f0508b898a.png",
-      "requirements": [
-        "Aftësi të mira komunikimi.",
-        "Përkushtim, seriozitet dhe ambicie për sukses.",
-        "Gatishmëri për punë dinamike.",
-        "Patentë shoferi – kategoria B.",
-        "Pune me orar te shkurt"
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Maximus Vision"
-    },
-    {
-      "slug": "72075",
-      "title": "Telefon - Kundenberater (m/w/d) (Homeoffice)",
-      "city": "Gjithë Kosovën",
-      "url": "https://kosovajob.com/elektroroller-futura/telefon-kundenberater-mwd-homeoffice",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1794306651-7f7e67a72afc.png",
-      "requirements": [
-        "Deutsch auf muttersprachlichem Niveau, gut verständlich und freundlich am Telefon (z. B. in Deutschland, Österreich oder der Schweiz aufgewachsen oder lange dort gearbeitet)",
-        "Erfahrung im Callcenter, Telefonverkauf oder Kundenservice",
-        "Geduld mit älteren Kunden",
-        "Ruhiger Arbeitsplatz, stabiles Internet, gutes Headset, Computer mit aktuellem Browser",
-        "Verfügbarkeit Montag bis Freitag zwischen 8:00 und 17:00 Uhr",
-        "5–9 € pro Stunde, je nach Erfahrung und Deutschniveau",
-        "Langfristige Zusammenarbeit",
-        "Einarbeitung online, alle Fahrzeuge und Abläufe werden erklärt",
-        "Telefonie direkt im Browser, keine eigenen Telefonkosten",
-        "Bezahlter Probelauf",
-        "Schreibe deine Bewerbung auf Deutsch und beginne sie mit dem Wort „Halsenbach“.",
-        "Nimm eine Sprachaufnahme von etwa 60 Sekunden auf: Stelle dich vor und erkläre einem älteren Kunden, warum eine Lieferung zwei Tage später kommt. Lade sie als Datei hoch oder füge einen Link ein (z. B. Google Drive oder WeTransfer).",
-        "Schreibe, wie viele Stunden du pro Woche arbeiten kannst und ab wann.",
-        "Bewerbungen ohne Sprachaufnahme oder nicht auf Deutsch können wir leider nicht berücksichtigen.",
-        "Zugang zu Kundendaten gibt es erst nach Vertragsabschluss und Datenschutzvereinbarung."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Elektroroller Futura"
-    },
-    {
-      "slug": "72074",
-      "title": "Punëtor/e për Stikerim dhe Deklaracion",
-      "city": "Lipjan",
-      "url": "https://kosovajob.com/albi-distribution/punetore-per-stikerim-dhe-deklaracion",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1782312115.png",
-      "requirements": [
-        "Shkollë e mesme e përfunduar",
-        "Përgjegjshmëri dhe vëmendje në detaje",
-        "Aftësi për punë në ekip dhe komunikim të mirë",
-        "Disponibilitet për punë në turne dhe orar fleksibil"
-      ],
-      "qualifications": [
-        "Përvojë në pozicione të ngjashme konsiderohet përparësi"
-      ],
-      "criteriaInAttachment": false,
-      "image": "https://kosovajob.com/admin/uploads/1794314545-4fad59.png",
-      "company": "Albi Distribution",
-      "attachmentCriteria": {
-        "requirements": [
-          "Shkollë e mesme e përfunduar",
-          "Përgjegjshmëri dhe vëmendje në detaje",
-          "Aftësi për punë në ekip dhe komunikim të mirë",
-          "Disponibilitet për punë në turne dhe orar fleksibil"
-        ],
-        "qualifications": [
-          "Përvojë në pozicione të ngjashme konsiderohet përparësi"
-        ],
-        "urls": [
-          "https://kosovajob.com/admin/uploads/1794314545-4fad59.png"
-        ],
-        "checkedAt": 1796900516
-      }
-    },
-    {
-      "slug": "72073",
-      "title": "Merchandiser/e",
-      "city": "Disa lokacione",
-      "url": "https://kosovajob.com/albi-distribution/merchandisere",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1782312115.png",
-      "requirements": [
-        "Kandidatet duhet të kenë të paktën të përfunduar shkollën e mesme:",
-        "Patentë shoferi kategoria B;"
-      ],
-      "qualifications": [
-        "E preferuar 1 vit përvojë pune në shitje merchandising:"
-      ],
-      "criteriaInAttachment": false,
-      "image": "https://kosovajob.com/admin/uploads/1794314299-a18e04.png",
-      "company": "Albi Distribution",
-      "attachmentCriteria": {
-        "requirements": [
-          "Kandidatet duhet të kenë të paktën të përfunduar shkollën e mesme:",
-          "Patentë shoferi kategoria B;"
-        ],
-        "qualifications": [
-          "E preferuar 1 vit përvojë pune në shitje merchandising:"
-        ],
-        "urls": [
-          "https://kosovajob.com/admin/uploads/1794314299-a18e04.png"
-        ],
-        "checkedAt": 1796900516
-      }
-    },
-    {
-      "slug": "72070",
-      "title": "Telefonist/e, Kamarier/e, Shankist/e, Ndihmës/e Kuzhinier/e, Enëlarës/e, Shofer",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/pastao-eatery/telefoniste-kamariere-shankiste-ndihmese-kuzhiniere-enelarese-shofer",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1685872555.png",
-      "requirements": [],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Pastao Eatery"
-    },
-    {
-      "slug": "72065",
-      "title": "Operator në Prodhim (2)",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/korabi-puratos/operator-ne-prodhim-2",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1694086377.png",
-      "requirements": [],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Korabi Puratos"
-    },
-    {
-      "slug": "72064",
-      "title": "Shankist/e (Prishtinë)",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/matisse-patisserie/shankiste-prishtine-1",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1740044572.png",
-      "requirements": [],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Matisse Patisserie"
-    },
-    {
-      "slug": "72063",
-      "title": "Video Editor/e (2)",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/kosovapress/video-editore-2",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1601927695.png",
-      "requirements": [
-        "Të ketë njohuri të shkëlqyer teknike në programet: Adobe Premiere, Adobe Illustrator, Adobe Photoshop, Adobe after effect.",
-        "Së paku gjashtë muaj përvojë pune në punë të ngjashme",
-        "Aftësi për të punuar nën presion dhe si pjesë e ekipit",
-        "Kreativitet dhe aftësi për të punuar me vetiniciativë"
-      ],
-      "qualifications": [
-        "Të ketë njohuri shumë të mira të gjuhës angleze (e preferueshme)"
-      ],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "KosovaPress"
-    },
-    {
-      "slug": "72058",
-      "title": "Barista & Waffle Maker",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/tully-caffe/barista-waffle-maker",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1789307760.png",
-      "requirements": [
-        "Përgjegjësi dhe korrektësi në punë",
-        "Aftësi për të punuar në ekip",
-        "Gatishmëri për të punuar me orar të plotë",
-        "Paga: Sipas marrëveshjes"
-      ],
-      "qualifications": [
-        "përvojë pune si barista ose në kuzhinë"
-      ],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Tully Caffe"
-    },
-    {
-      "slug": "72052",
-      "title": "Arkatar/e",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/star-express/arkatare",
-      "deadline": "2026-12-10T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1794232441-1cf6818dd2c7.png",
-      "requirements": [
-        "Të ketë aftësi të mira komunikimi dhe bashkëpunimi me klientët.",
-        "Të ketë aftësi për të punuar në ekip.",
-        "Të interesuarit për aplikim mund të kontaktojnë në numrin: 049 119 119",
-        "Bëhu pjesë e ekipit të Star Expres Market!"
-      ],
-      "qualifications": [
-        "Përvoja e mëparshme në pozitën e arkatarit/es përbën përparësi."
-      ],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Star Express"
     },
     {
       "slug": "72036",
