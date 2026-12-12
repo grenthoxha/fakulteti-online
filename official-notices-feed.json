@@ -62,6 +62,24 @@
     ],
     "kgu-jobs": [
       {
+        "id": "kgu_0f84fb3df8d8976f84a0",
+        "title": "Praktikant/e për Mirmbajtje",
+        "url": "https://kosovogenu.com/jobs/6b1c7fd09f5cf3489514a9b4",
+        "published": "2026-12-11T22:57:20.651000+00:00",
+        "category": "Punë praktike",
+        "summary": "Florent Krasniqi B.I",
+        "deadline": "2026-12-13T22:56:49.011000+00:00"
+      },
+      {
+        "id": "kgu_92f12a9e7fc7552098a8",
+        "title": "Praktikant/e për Gjuhë Angleze",
+        "url": "https://kosovogenu.com/jobs/6b1c7aeb9f5cf3489514a7ec",
+        "published": "2026-12-11T22:36:27.593000+00:00",
+        "category": "Punë praktike",
+        "summary": "ENGY D.SH",
+        "deadline": "2026-12-31T22:31:54.608000+00:00"
+      },
+      {
         "id": "kgu_803c93b8b105fcdd659a",
         "title": "Praktikant/e për Front Desk/Regjistrim dhe Administrim te Pacienteve",
         "url": "https://kosovogenu.com/jobs/6b1c05ed9f5cf34895148d6a",
@@ -69,15 +87,6 @@
         "category": "Punë praktike",
         "summary": "GENT DENTAL SH.P.K.",
         "deadline": "2026-12-31T14:15:16.440000+00:00"
-      },
-      {
-        "id": "kgu_6fdb3501242c66800d13",
-        "title": "Praktikant/e për Administrim te Zyres",
-        "url": "https://kosovogenu.com/jobs/6b1bb0ed9f5cf34895145d58",
-        "published": "2026-12-11T08:14:37.820000+00:00",
-        "category": "Punë praktike",
-        "summary": "Vizioni Rinor i Shalës",
-        "deadline": "2026-12-11T23:00:00+00:00"
       },
       {
         "id": "kgu_59ec62c4a71b6f1b4431",
@@ -159,15 +168,6 @@
         "category": "Punë praktike",
         "summary": "CATION LLC",
         "deadline": "2026-12-22T08:47:36.578000+00:00"
-      },
-      {
-        "id": "kgu_19b83c89bbb9b15bce76",
-        "title": "Praktikant/e për administrate",
-        "url": "https://kosovogenu.com/jobs/6b16c14b9f5cf348951267ac",
-        "published": "2026-12-07T14:23:07.502000+00:00",
-        "category": "Punë praktike",
-        "summary": "Tog Chocolate",
-        "deadline": "2026-12-15T14:22:50.575000+00:00"
       }
     ],
     "kgu-training": [
