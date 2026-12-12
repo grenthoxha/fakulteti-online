@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "checkedAt": "2026-12-11T22:26:34+00:00",
+  "checkedAt": "2026-12-12T08:48:18+00:00",
   "scope": "all-active",
   "jobs": [
     {
@@ -4074,22 +4074,6 @@
       "company": "Dekoll"
     },
     {
-      "slug": "72462",
-      "title": "Contract Award Notice - ITT/AQH/2026/005",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/aqh-project/contract-award-notice-ittaqh2026005",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1611917795.png",
-      "requirements": [],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "AQH Project"
-    },
-    {
       "slug": "72461",
       "title": "Vende të lira pune (Shitje dhe Marketing)",
       "city": "Prishtinë",
@@ -4262,22 +4246,6 @@
         ],
         "checkedAt": 1796900516
       }
-    },
-    {
-      "slug": "72455",
-      "title": "Punë Sezonale (Nanadimreshë)",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/paper-print/pune-sezonale-nanadimreshe-1",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1733477990.png",
-      "requirements": [],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Paper Print"
     },
     {
       "slug": "72454",
@@ -5186,74 +5154,6 @@
       "image": "",
       "attachmentUrls": [],
       "company": "Pizza Crust"
-    },
-    {
-      "slug": "72405",
-      "title": "Agjent i Shitjes",
-      "city": "Disa lokacione",
-      "url": "https://kosovajob.com/jobs?id=72405",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1559722193.png",
-      "requirements": [
-        "Të ketë përfunduar arsimin e lartë",
-        "Të ketë gatishmëri të lartë për t’i shërbyer klientëve",
-        "Të ketë aftësi shumë të mira komunikimi",
-        "Të ketë aftësi shumë të mira ndërpersonale",
-        "Të ketë vetëbesim dhe motivim të lartë",
-        "Të ketë këmbëngulje dhe fokus tek objektivat",
-        "Të ketë njohuri të mira të gjuhës angleze",
-        "Të ketë njohuri të mira të paketës Microsoft Office",
-        "Leje drejtimi automjeti",
-        "Dërgoni CV-në tuaj tek hr@agnakosova.com"
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "AGNA Kosova"
-    },
-    {
-      "slug": "72402",
-      "title": "Ekonomist (Astana, Kazakistan)",
-      "city": "Jashtë Vendit",
-      "url": "https://kosovajob.com/shield-recruitmenthr/ekonomist-astana-kazakistan",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1605010064.png",
-      "requirements": [
-        "Diplomë universitare në Fakultetin Ekonomik, preferohet drejtimi Financa, Kontabilitet, Ekonomi ose fusha të ngjashme.",
-        "Së paku 5 (pesë) vite përvojë pune profesionale në fushën e financave, ekonomisë ose kontabilitetit.",
-        "Përvoja e punës në kompani të sektorit të ndërtimtarisë.",
-        "Përvoja në monitorimin financiar të projekteve ndërtimore.",
-        "Njohja e programeve financiare dhe të kontabilitetit.",
-        "Përvoja e punës në kompani ndërkombëtare.",
-        "Njohja e gjuhës angleze, në të folur dhe në të shkruar, është e obligueshme.",
-        "Njohuri të mira të paketës Microsoft Office, me theks të veçantë në Microsoft Excel.",
-        "Aftësi të mira analitike, organizative dhe administrative.",
-        "Përgjegjshmëri, motivim, përkushtim dhe vëmendje ndaj detajeve gjatë kryerjes së detyrave të caktuara.",
-        "Aftësi të mira komunikimi dhe bashkëpunimi me kolegët dhe departamentet e tjera.",
-        "Aftësi për të punuar në mënyrë të pavarur dhe në ekip, duke respektuar afatet e përcaktuara.",
-        "Gatishmëri për të jetuar dhe punuar në Astana, Kazakistan.",
-        "Pagë konkurruese, në përputhje me kualifikimet dhe përvojën profesionale të kandidatit.",
-        "Akomodim të siguruar nga kompania.",
-        "Ushqim të siguruar nga kompania.",
-        "Transport të siguruar nga kompania.",
-        "Ambient profesional dhe ndërkombëtar të punës.",
-        "Mundësi për zhvillim profesional dhe avancim në karrierë.",
-        "Bashkëpunim me një ekip profesional dhe me përvojë.",
-        "Mundësi për angazhim në projekte të rëndësishme ndërtimore.",
-        "Të gjithë të interesuarit mund të aplikojnë përmes Web faqes së Shield Recruitment & HR https://shieldrecruitment.org/ deri me datë 11 Dhjetor 2026 në ora 16:00.",
-        "Ju do të kontaktoheni vetëm në qoftë se CV-ja juaj do të kualifikohet.",
-        "Tek ne CV-ja juaj është e sigurt dhe trajtohet në konfidencialitet të plotë."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Shield Recruitment&HR"
     },
     {
       "slug": "72400",
@@ -9889,43 +9789,6 @@
       "company": "Kosomania Shpk"
     },
     {
-      "slug": "72133",
-      "title": "Sous Chef, Demi Chef de Partie, Enëlarëse",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/restaurant-ember/sous-chef-demi-chef-de-partie-enelarese",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1794491135-c84541b8e44a.png",
-      "requirements": [
-        "Përvojë paraprake si Sous Chef ose në pozitë të ngjashme.",
-        "Njohuri të mira në teknikat e gatimit dhe përgatitjen e ushqimeve të ndryshme.",
-        "Aftësi udhëheqëse dhe organizative.",
-        "Aftësi për të punuar në ekip dhe nën presion.",
-        "Përgjegjësi, kreativitet dhe përkushtim në punë.",
-        "Kërkojmë një Demi Chef de Partie me përvojë në përgatitjen e pastave dhe risottove, me njohuri të mira të teknikave të gatimit, organizimit të stacionit dhe respektimit të standardeve të larta të cilësisë dhe prezantimit.",
-        "Përvojë paraprake në kuzhinë, preferohet në pozitë të ngjashme.",
-        "Njohuri në përgatitjen e pastave dhe risottove.",
-        "Njohuri në teknikat e gatimit dhe prezantimit të pjatave.",
-        "Njohuri të kuzhinës italiane përbëjnë përparësi.",
-        "Aftësi për punë ekipore dhe nën presion.",
-        "Përvojë e mëparshme pune si enëlarëse, ose në pozita të ngjashme në restorante/lounge është përparësi",
-        "Nëse i përmbushni kriteret, ju lutemi dërgoni CV-në tuaj në linqet më poshtë:",
-        "Sous Chef: https://coms.darda.com/apply/sous-chef-792fa2",
-        "Demi Chef de Partie/ DEMI CDP: https://coms.darda.com/apply/demi-chef-de-partie-cdp-e29763",
-        "Enëlarës: https://coms.darda.com/apply/dishwasher-4f973b",
-        "Info: +383 49 701 610.",
-        "Ne jemi një punëdhënës që ofron mundësi të barabarta dhe nuk diskriminojmë asnjë punonjës apo aplikant për shkak të racës, ngjyrës, gjinisë, moshës, origjinës kombëtare, fesë, orientimit seksual apo identitetit gjinor."
-      ],
-      "qualifications": [
-        "Përvojë në përgatitjen e pastave të freskëta (Fresh Pasta) përbën përparësi."
-      ],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Restaurant Ember"
-    },
-    {
       "slug": "72131",
       "title": "Debat Publik - Për kërkesën për t'u pajisur me Leje Mjedisore",
       "city": "Prishtinë",
@@ -10024,48 +9887,6 @@
       "company": "Profiti Group"
     },
     {
-      "slug": "72123",
-      "title": "Assistant Technical Writer, Procurement Specialist",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/itbm-group/assistant-technical-writer-procurement-specialist",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "computing",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1704362086.png",
-      "requirements": [
-        "Bachelor's degree in English, Communications, Business, or a related field.",
-        "0–2 years of relevant experience.",
-        "Strong writing, editing, and proofreading skills.",
-        "Good command of Microsoft Office and familiarity with SharePoint.",
-        "Excellent organizational and communication skills.",
-        "Good English proficiency.",
-        "Support procurement planning and strategy implementation.",
-        "Identify, evaluate, and manage supplier relationships.",
-        "Prepare and review RFPs, RFQs, and RFIs.",
-        "Coordinate purchase orders, deliveries, and invoice processing.",
-        "Monitor supplier performance and procurement compliance.",
-        "Conduct market research and negotiate supplier terms.",
-        "Collaborate with internal departments to ensure efficient procurement operations.",
-        "Bachelor's degree in Economics, Business Administration, or a related field.",
-        "Minimum 4 years of relevant experience.",
-        "Strong negotiation, communication, and organizational skills.",
-        "Proficiency in Microsoft Office Suite.",
-        "Knowledge of procurement processes and best practices.",
-        "Ability to manage multiple priorities and meet deadlines.",
-        "Excellent English proficiency.",
-        "ITBM delivers Engineering & Construction, Logistics, Facility Management, IT & Telecom, Healthcare, HR, and Support Services across Europe, Africa, and the Middle East.",
-        "Assistant Technical Writer - https://coms.darda.com/apply/assistant-technical-writer-bcf19c",
-        "Procurement Specialist - https://coms.darda.com/apply/procurement-specialist-6b6b46",
-        "Contact Number: +383 49 349 600",
-        "Join ITBM and become part of our growing team!"
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "ITBM Group"
-    },
-    {
       "slug": "72122",
       "title": "Bashkëpunëtor/e për Menaxhim dhe Zhvillim Artistik",
       "city": "Prishtinë",
@@ -10158,101 +9979,6 @@
       "company": "Rosegate Property Management"
     },
     {
-      "slug": "72111",
-      "title": "Shitëse në Showroom (4) (Prizren, Fushë Kosovë)",
-      "city": "Disa lokacione",
-      "url": "https://kosovajob.com/rrota-smart-electronics/shitese-ne-showroom-4-prizren-fushe-kosove",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1652086807.png",
-      "requirements": [
-        "Diplomë e shkollës së mesme (përparësi kanë kandidatët me shkollim të lartë ose universitar).",
-        "Përvojë paraprake në shitje me pakicë, veçanërisht në fushën e pajisjeve elektronike.",
-        "Aftësi të shkëlqyera komunikimi dhe bashkëpunimi me klientët.",
-        "Aftësi prezantuese dhe negociuese.",
-        "Njohuri bazike në përdorimin e kompjuterit dhe paketës MS Office.",
-        "Aftësi për punë ekipore, organizim dhe menaxhim efektiv të kohës.",
-        "Përgjegjësi, korrektësi dhe qasje profesionale ndaj punës."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "RROTA Smart Electronics"
-    },
-    {
-      "slug": "72103",
-      "title": "Customer Experience Specialist (English & German)",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/elara/customer-experience-specialist-english-german",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1789467323.png",
-      "requirements": [],
-      "qualifications": [
-        "Experience supporting German-speaking markets or international customers",
-        "Experience using CRM, ticketing or customer support platforms",
-        "Experience supporting software, digital products or online services",
-        "Experience working to customer satisfaction, quality and response-time targets",
-        "Phone, email and live chat support experience",
-        "Clear communication, problem-solving and organisation, with an empathetic, solutions-oriented approach"
-      ],
-      "criteriaInAttachment": false,
-      "image": "https://kosovajob.com/admin/uploads/1794407103-d4a0e3ecae70.png",
-      "company": "Elara",
-      "attachmentCriteria": {
-        "requirements": [],
-        "qualifications": [],
-        "urls": [
-          "https://kosovajob.com/admin/uploads/1794407103-d4a0e3ecae70.png"
-        ],
-        "checkedAt": 1796900516
-      }
-    },
-    {
-      "slug": "72102",
-      "title": "Sales Agent",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/jobs?id=72102",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1737716609.png",
-      "requirements": [],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Hyperactive"
-    },
-    {
-      "slug": "72100",
-      "title": "Content Creator",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/jobs?id=72100",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1641585709.png",
-      "requirements": [
-        "Eksperiencë në krijimin e përmbajtjeve për rrjete sociale.",
-        "Njohuri në editimin e videove dhe fotografive (CapCut, Canva, Adobe ose programe të ngjashme).",
-        "Kreativitet, iniciativë dhe sens estetik.",
-        "Njohuri të trendeve aktuale në rrjetet sociale.",
-        "Aftësi të mira organizative dhe për punë në ekip.",
-        "Interesim për industrinë e modës dhe krijimin e përmbajtjeve vizuale."
-      ],
-      "qualifications": [
-        "Eksperienca në industrinë e modës përbën përparësi."
-      ],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Minna Fashion"
-    },
-    {
       "slug": "72098",
       "title": "Sales Representative (Remote)",
       "city": "Gjithë Kosovën",
@@ -10267,33 +9993,6 @@
       "image": "",
       "attachmentUrls": [],
       "company": "Core Migration"
-    },
-    {
-      "slug": "72096",
-      "title": "Shitës Ambulantiv",
-      "city": "Prishtinë",
-      "url": "https://kosovajob.com/jobs?id=72096",
-      "deadline": "2026-12-11T23:55:00+01:00",
-      "publishedAt": "",
-      "field": "general",
-      "thumbnail": "https://cdn.kosovajob.com/admin/companyLogos/1792742110-2f5ba92ec050.jpg",
-      "requirements": [
-        "Kandidatët duhet të kenë të paktën të përfunduar shkollën e mesme;",
-        "Kandidatët duhet të kenë përvoje pune në shitje se paku një vit;",
-        "Kandidatët duhet të kenë aftësi të shkëlqyera komunikuese dhe aftësi për të punuar në ekip;",
-        "Kandidatët duhet të posedojnë patentë shofer të kategorisë B;",
-        "Inkurajohen të gjithë kandidatët e interesuar që plotësojnë kushtet, të aplikojnë duke dërguar CV-të e tyre përmes postës elektronike: hr@mokne.com apo përmes butonit më posht ‘’Apliko këtu’’.",
-        "Avancimi i karrierës: Ne vlerësojmë talentin dhe përkushtimin e punonjësve tanë. Punetorët e jashtëzakonshëm do të kenë mundësinë për të avancuar karrierën e tyre brenda kompanisë tonë.",
-        "Ne ofrojmë një rrugë të qartë dhe të strukturuar për karrierën, duke ju lejuar të arrini nivele të reja në aspektin profesional.",
-        "Pagat dhe benefitet: Ne ofrojmë paga dhe benefite të konkurrueshme për të tërhequr, mbajtur dhe zhvilluar talentët më të mirë.",
-        "Zhvillimi profesional: Ne besojmë në mësimin e vazhdueshëm dhe rritjen personale duke ofruar programe trajnimi dhe seminare për të përmirësuar aftësitë dhe njohuritë tuaja.",
-        "Ambienti inovativ i punës: Bashkohuni me një ekip profesionistësh të pasionuar pas kulturës bashkëpunuese. Inkurajojmë kreativitetin, iniciativën dhe ndarjen e ideve për të ndihmuar suksesin e kompanisë sonë."
-      ],
-      "qualifications": [],
-      "criteriaInAttachment": false,
-      "image": "",
-      "attachmentUrls": [],
-      "company": "Mokne"
     },
     {
       "slug": "72036",
